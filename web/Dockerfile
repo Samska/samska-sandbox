@@ -7,7 +7,7 @@ RUN npm ci --ignore-scripts
 COPY . .
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.29-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 ENV NGINX_ENVSUBST_FILTER="^(PORT|API_UPSTREAM|API_RESOLVER|LISTEN_IPV6)$"
 # Makes the stock entrypoint read the container's own DNS servers (/etc/resolv.conf) into NGINX_LOCAL_RESOLVERS.
 # Without it the start-up script falls back to Docker's 127.0.0.11, which does not exist on Railway, and every
