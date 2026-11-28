@@ -71,6 +71,27 @@ Switching modes is configuration only: set `WEB_ACCESS=none` on `web` and `SAMSK
 - `web` finds `backend` again after a redeploy because nginx resolves the name per request with the container's own DNS server.
 - Check the web start-up behavior without Railway: `deploy/verify-web-config.sh` (needs Docker).
 
+## Staging on Railway
+
+The Railway project has a second environment, `staging`, at <https://staging.samska.dev>. It always follows the release under development (`release/1.1` at the time of writing), so a change can be seen running before it reaches `main` and the production store.
+
+- **Same shape as production.** `web`, `backend` and `Postgres`, with the variables of [Railway](#railway). The staging database is its own: it started empty, ran every migration and the fixed catalog seed, and shares no data with production. New migrations run on the staging database first.
+- **Branch.** The `web` and `backend` services of the `staging` environment deploy from the release branch, so every push or merge into it publishes to staging. Production keeps deploying from `main`.
+- **Access.** `WEB_ACCESS=none`: the site is open and holds only synthetic data. Set `WEB_ACCESS=private` with `DEMO_ACCESS_USER` and `DEMO_ACCESS_HASH` on staging `web` to close it.
+- **Administrator.** The account was created from variables copied from production. The password is stored as a hash, so changing `SAMSKA_ADMIN_PASSWORD` later does not change it: sign in and change it in the application, or reset the staging database.
+- **Cost.** A second set of services consumes plan credits; remove the environment if staging is not needed.
+
+### Switch staging to the next release
+
+When a release ends and the next starts, point staging at the new release branch:
+
+1. In Railway, open the `staging` environment, then each of `web` and `backend`: Settings, Source, Branch, and select the new release branch (for example `release/1.2`).
+2. Redeploy both services and check <https://staging.samska.dev/healthz> and `/api/products`.
+3. If the new release has migrations that do not apply cleanly to the existing staging data, delete the staging `Postgres` volume contents (or recreate the service) so the schema is built from scratch.
+4. Update the branch name in this section.
+
+Never point a production service at a release branch; production follows `main` only.
+
 ## What you need to provide
 
 - A Linux VPS: Ubuntu 24.04 LTS, at least 2 vCPU, 4 GB RAM and 40 GB disk.
