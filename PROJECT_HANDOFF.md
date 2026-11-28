@@ -6,7 +6,7 @@ Update rule: this snapshot must be updated in the same change when project state
 
 ## SS-104 — v1.0.0 published (#210, 2026-11-28)
 
-- State: `release/1.0` is merged into `main` (#205), `v1.0.0` is tagged on `22ee15f` and the GitHub Release is the latest; Railway `web` and `backend` deploy from `main`, so every merge to `main` reaches https://store.samska.dev. The release notes record that the final check ran on the preceding commit and that Human Verification is not recorded.
+- State: `release/1.0` is merged into `main` (#205), `v1.0.0` is tagged on `22ee15f` and the GitHub Release is the latest; Railway `web` and `backend` deploy from `main`, so every merge to `main` reaches <https://store.samska.dev>. The release notes record that the final check ran on the preceding commit and that Human Verification is not recorded.
 
 ## SS-103 — Post-1.0 roadmap (#208)
 
