@@ -20,6 +20,10 @@ Concise guidance for preparing, approving, and publishing a Samska Sandbox produ
 - Release notes exist at `docs/releases/vX.Y.Z.md` with status "prepared; awaiting publication".
 - Current dependency alerts are reviewed with fresh evidence and recorded: advisory, affected resolved version and path, application-runtime exposure versus developer/CI exposure, exploit conditions, available fix, and release relevance. A source-only release does not remove dependency risk: the tagged source archive contains the committed lockfile, so installing dependencies from it reproduces the same resolved versions until the lockfile is updated. Remediation or acceptance of a material risk is an owner decision, and release preparation does not change dependencies.
 - Deliberate limitations are preserved accurately and never presented as resolved: synthetic data only and no payment, no authentication or authorization, no hosting or persistence, process-local state that is lost on restart, and no automated browser end-to-end suite.
+- Housekeeping is finished before the tag, not after it:
+  - **Issues.** Every Issue delivered in the release is closed with a comment naming its pull request. Pull requests merged into `staging` do not trigger automatic closing, because `staging` is not the default branch, so this is done by hand when the release pull request is prepared.
+  - **Version.** `backend/pom.xml` and `web/package.json` (with the two root entries of `web/package-lock.json`) are set to the release version in the preparation pull request, and the README and `docs/GITHUB.md` release references are updated.
+  - **Dependabot.** Open Dependabot pull requests are triaged: safe updates are merged through `staging` ahead of the release, major or failing ones are closed with a reason or scheduled in their own Issue, and none is left open without a decision.
 
 ## Release Notes And Release Body
 
