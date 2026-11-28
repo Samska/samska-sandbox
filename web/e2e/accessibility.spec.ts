@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { expectNoViolations } from "./axe";
 import { clearCart, createOrderViaApi, createProduct } from "./fixtures";
 import { xsrfHeaders } from "./session";
 
@@ -8,20 +8,6 @@ import { xsrfHeaders } from "./session";
 // complements and does not replace the manual keyboard and screen-reader pass.
 
 const schemes = ["light", "dark"] as const;
-
-async function expectNoViolations(page: Page, label: string) {
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .analyze();
-  const summary = results.violations.map(
-    (violation) =>
-      `${violation.id} (${violation.impact}): ${violation.nodes
-        .slice(0, 3)
-        .map((node) => node.target.join(" "))
-        .join(" | ")}`,
-  );
-  expect(summary, `${label} has accessibility violations`).toEqual([]);
-}
 
 test.describe("Accessibility (axe) on every screen", () => {
   for (const scheme of schemes) {
@@ -43,6 +29,7 @@ test.describe("Accessibility (axe) on every screen", () => {
         { name: "Admin edit", path: `/admin/products/${product.id}/edit` },
         { name: "Admin orders", path: "/admin/orders" },
         { name: "Operations", path: "/admin/operations" },
+        { name: "Security", path: "/admin/security" },
         { name: "Not found", path: "/does-not-exist" },
       ];
 

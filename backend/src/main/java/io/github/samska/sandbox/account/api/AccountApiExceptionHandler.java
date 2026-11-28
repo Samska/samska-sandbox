@@ -10,8 +10,12 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import io.github.samska.sandbox.account.application.EmailAlreadyRegisteredException;
 import io.github.samska.sandbox.account.application.InvalidAccountException;
 import io.github.samska.sandbox.account.application.InvalidCredentialsException;
+import io.github.samska.sandbox.account.application.InvalidTwoStepCodeException;
+import io.github.samska.sandbox.account.application.TwoStepLockedException;
+import io.github.samska.sandbox.account.application.TwoStepRequiredException;
+import io.github.samska.sandbox.account.application.TwoStepUnavailableException;
 
-@RestControllerAdvice(assignableTypes = AuthController.class)
+@RestControllerAdvice(assignableTypes = {AuthController.class, TwoStepController.class})
 public class AccountApiExceptionHandler {
 
     @ExceptionHandler(InvalidAccountException.class)
@@ -34,6 +38,29 @@ public class AccountApiExceptionHandler {
     public ResponseEntity<AccountErrorResponse> handleCredentials(InvalidCredentialsException exception) {
         return ResponseEntity.status(401)
                 .body(new AccountErrorResponse("invalid-credentials", exception.getMessage()));
+    }
+
+    @ExceptionHandler(TwoStepRequiredException.class)
+    public ResponseEntity<AccountErrorResponse> handleTwoStepRequired(TwoStepRequiredException exception) {
+        return ResponseEntity.status(401).body(new AccountErrorResponse("two-step-required", exception.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidTwoStepCodeException.class)
+    public ResponseEntity<AccountErrorResponse> handleInvalidCode(InvalidTwoStepCodeException exception) {
+        return ResponseEntity.status(422).body(new AccountErrorResponse("invalid-code", exception.getMessage()));
+    }
+
+    @ExceptionHandler(TwoStepLockedException.class)
+    public ResponseEntity<AccountErrorResponse> handleLocked(TwoStepLockedException exception) {
+        return ResponseEntity.status(429)
+                .header("Retry-After", Long.toString(exception.retryAfterSeconds()))
+                .body(new AccountErrorResponse("two-step-locked", exception.getMessage()));
+    }
+
+    @ExceptionHandler(TwoStepUnavailableException.class)
+    public ResponseEntity<AccountErrorResponse> handleUnavailableTwoStep(TwoStepUnavailableException exception) {
+        return ResponseEntity.status(409)
+                .body(new AccountErrorResponse("two-step-unavailable", exception.getMessage()));
     }
 
     @ExceptionHandler({DataAccessResourceFailureException.class, TransactionException.class})

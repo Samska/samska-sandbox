@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import io.github.samska.sandbox.account.application.AccountStore;
+import io.github.samska.sandbox.account.application.TwoStepStore;
 
 @Configuration(proxyBeanMethods = false)
 public class AccountPersistenceConfiguration {
@@ -22,5 +23,17 @@ public class AccountPersistenceConfiguration {
     @Profile("no-database")
     AccountStore inMemoryAccountStore() {
         return new InMemoryAccountStore();
+    }
+
+    @Bean
+    @Profile("!no-database")
+    TwoStepStore twoStepStore(DataSource dataSource) {
+        return new JdbcTwoStepStore(JdbcClient.create(dataSource));
+    }
+
+    @Bean
+    @Profile("no-database")
+    TwoStepStore inMemoryTwoStepStore() {
+        return new InMemoryTwoStepStore();
     }
 }

@@ -66,3 +66,5 @@ The first accepted decision is [ADR 0001: Adopt a Modular Monolith for v0.1](000
 [ADR 0021: Remove The Simulated Payment And Place The Order Directly](0021-remove-the-simulated-payment.md) records the removal of the Payment module, the request-ID idempotency of Order placement, the end of stock reservations and the single Place order step; it supersedes ADRs 0005 and 0010 and parts of 0006, 0007 and 0015.
 
 [ADR 0022: The Administrator Sets Order Status And It Is Stored As Events](0022-administrator-sets-order-status.md) records the stored status events, the administrator endpoints, corrections allowed and cancelling as final with stock returned, and the removal of the simulated courier.
+
+[ADR 0023: Adopt Optional TOTP Two-Step Sign-In For The Administrator](0023-adopt-optional-totp-for-the-administrator.md) records the JDK-only TOTP, the encrypted secret with a deployment key, the stateless setup token, replay protection, the wrong-code wait and the recovery codes.

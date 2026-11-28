@@ -22,6 +22,7 @@ There is no real customer data, no card data and no real payment or courier inte
 | Threat | Control | Residual risk |
 | --- | --- | --- |
 | Credential stuffing and password guessing | BCrypt hashes; identical sign-in failures; strict per-client limit on sign-in with `429` and `Retry-After` | A distributed attacker has many addresses; limits are per process and in memory |
+| Stolen or guessed administrator password | Optional two-step sign-in (SS-115): a TOTP code is needed after the password, each code works once, five wrong codes stop all codes for five minutes, secrets are stored AES-256-GCM encrypted and recovery codes only as hashes | Optional, so it protects only if the administrator turns it on; losing the phone and all recovery codes needs a database edit; the encryption key is a deployment secret |
 | Account lockout abuse | No per-account lockout, so nobody can lock a victim out | Guessing against one account is bounded only by the per-client limit |
 | Session theft | HttpOnly, SameSite Lax session cookie; `Secure` in production; sessions are stored in PostgreSQL, expire after 30 idle minutes and end on sign-out | A stolen cookie works until sign-out or the idle timeout, including across restarts |
 | Cross-site request forgery | Cookie-to-header token on every state-changing request | None known |
@@ -37,4 +38,4 @@ There is no real customer data, no card data and no real payment or courier inte
 
 ## Known limitations at v1.0.0
 
-Sessions live in PostgreSQL and survive a restart; rate limits live in one process and are lost on restart. There is no email verification, no password reset, no multi-factor sign-in and no external identity provider. The demo trusts the forwarded client address only behind a proxy the operator controls.
+Sessions live in PostgreSQL and survive a restart; rate limits live in one process and are lost on restart. There is no email verification, no password reset and no external identity provider. Multi-factor sign-in exists for the administrator only and is optional (SS-115). The demo trusts the forwarded client address only behind a proxy the operator controls.

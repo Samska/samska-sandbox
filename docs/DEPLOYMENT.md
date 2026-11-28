@@ -37,6 +37,7 @@ On Railway the project has three services, all built from this repository's Dock
 | `SPRING_DATASOURCE_USERNAME` | `${{Postgres.PGUSER}}` |
 | `SPRING_DATASOURCE_PASSWORD` | `${{Postgres.PGPASSWORD}}` |
 | `SAMSKA_ADMIN_EMAIL`, `SAMSKA_ADMIN_PASSWORD` | The administrator account; the password has at least 12 characters. |
+| `SAMSKA_SECURITY_TWO_STEP_KEY` | Optional. Base64 of 32 random bytes (`openssl rand -base64 32`) that encrypts the administrator's authenticator secret. Without it two-step sign-in is unavailable. Keep it out of version control, and do not change it while two-step is on: the stored secret could no longer be read and sign-in would fail until two-step is reset in the database. |
 | `SAMSKA_DEMO_ENABLED` | `false` while private; `true` only changes the wording the web shows. `SAMSKA_DEMO_RESET_CRON` is no longer read and can be deleted. |
 | `SAMSKA_DEMO_SEED_PRODUCTS` | Optional: `true` creates the sample Products when the catalog is empty (see [Demo mode](#demo-mode)). |
 
@@ -70,6 +71,12 @@ Switching modes is configuration only: set `WEB_ACCESS=none` on `web` and `SAMSK
 - `web` trusts the client address header only from private and Railway address ranges (`10.0.0.0/8`, `100.64.0.0/10`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`), so the rate limiter sees each visitor; check after the first deployment that repeated sign-in failures from one address are limited and a second address is not.
 - `web` finds `backend` again after a redeploy because nginx resolves the name per request with the container's own DNS server.
 - Check the web start-up behavior without Railway: `deploy/verify-web-config.sh` (needs Docker).
+
+## Smoke Test And Uptime Check (SS-117)
+
+`scripts/smoke-test.sh <base-url>` sends a few read-only requests and exits with 1 if any check fails: the web health path, the single-page application and a client route, HSTS on https, the catalog readable, an anonymous visitor with no session, and `401` for the orders and admin endpoints. It signs in nowhere and changes nothing. Run it by hand after a deploy (`scripts/smoke-test.sh https://store.samska.dev`); `SMOKE_WAIT_SECONDS=120` waits for a deploy that is still starting, and `SMOKE_TARGET=backend` checks a backend started locally (`http://127.0.0.1:8080`).
+
+The workflow `.github/workflows/smoke-test.yml` runs it against production and staging every two hours and on demand (Actions, Smoke test, Run workflow, with an address). A failed run is the alarm: GitHub emails the repository owner. GitHub runs scheduled workflows only from the default branch, so the schedule starts once the release is on `main`. This covers uptime only; database backups and Railway alerts are a Railway setting.
 
 ## Staging on Railway
 
