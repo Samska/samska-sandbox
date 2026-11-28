@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Samska Bench — Two-step sign-in (TOTP) for the administrator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root { --ground:#e4e7e4; --paper:#f7f8f5; --paper2:#dde1de; --ink:#111518; --muted:#5a6560; --hair:#b8beb9; --signal:#ff4a1c; --focus:#0a58ff; --ok:#0b6b37; --okbg:#dcefe3; --warn:#7a4a00; --warnbg:#f8e8bd; --info:#1a3f8f; --infobg:#dfe8fb; --bad:#a3141f; --badbg:#f9dcdc; --display:"Archivo","Arial Narrow",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace; --r:6px; }
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ground:#0e1114;--paper:#171b1f;--paper2:#1f252a;--ink:#eef0ec;--muted:#98a39d;--hair:#343c43;--signal:#ff5a2e;--focus:#7aa6ff;--ok:#6fd49b;--okbg:#12301f;--warn:#f0c46a;--warnbg:#3a2d0c;--info:#9db9ff;--infobg:#17274a;--bad:#ff9a9a;--badbg:#3d1519;color-scheme:dark}}
+:root[data-theme="dark"]{--ground:#0e1114;--paper:#171b1f;--paper2:#1f252a;--ink:#eef0ec;--muted:#98a39d;--hair:#343c43;--signal:#ff5a2e;--focus:#7aa6ff;--ok:#6fd49b;--okbg:#12301f;--warn:#f0c46a;--warnbg:#3a2d0c;--info:#9db9ff;--infobg:#17274a;--bad:#ff9a9a;--badbg:#3d1519;color-scheme:dark}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--display);line-height:1.5}
+button{font:inherit;color:inherit;cursor:pointer} a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.proto{display:flex;gap:8px;flex-wrap:wrap;padding:8px 16px;background:var(--paper);border-bottom:1.5px dashed var(--ink);font-family:var(--mono);font-size:.7rem;position:sticky;top:0;z-index:20}
+.proto button{border:1.5px solid var(--ink);background:transparent;border-radius:var(--r);padding:4px 8px}
+.proto button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+.proto i{font-style:normal;opacity:.6;align-self:center}
+header.shell{border-bottom:1.5px solid var(--ink);background:var(--ground)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:0 16px;max-width:76rem;margin:0 auto}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none}.brand svg{width:32px;height:32px}
+.brand b{font-weight:900;font-stretch:125%;font-size:1.3rem;letter-spacing:.02em;text-transform:uppercase}
+.menu-btn{min-height:44px;padding:0 12px;border:1.5px solid var(--ink);border-radius:var(--r);background:transparent;font-family:var(--mono);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+h1{margin:0;font-weight:900;font-stretch:75%;text-transform:uppercase;font-size:clamp(2.2rem,6vw,3.6rem);line-height:.95}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);font-family:var(--mono);font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;text-decoration:none}
+.btn.primary{background:var(--signal);color:#111518;box-shadow:0 3px 0 var(--ink)}
+.btn.quiet{border-color:transparent;background:transparent;text-decoration:underline}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sm{min-height:40px;padding:0 12px;font-size:.72rem}
+header.shell.admin-bar{background:var(--ink);color:var(--ground)}.admin-bar .brand{color:var(--ground)}.admin-bar .tag{color:var(--ground);background:transparent}
+.tag{display:inline-flex;align-items:center;padding:0 8px;border:1.5px solid currentColor;border-radius:999px;font-family:var(--mono);font-size:.66rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;line-height:1.5}
+.tag.ok{color:var(--ok);background:var(--okbg)}.tag.warn{color:var(--warn);background:var(--warnbg)}.tag.info{color:var(--info);background:var(--infobg)}.tag.bad{color:var(--bad);background:var(--badbg)}.tag.neutral{color:var(--muted);background:var(--paper2)}
+.card{border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);padding:14px;display:grid;gap:8px}
+h2{margin:0;font-weight:800;text-transform:uppercase;font-stretch:90%;font-size:1.1rem}
+.note{font-size:.85rem;color:var(--muted)}
+/* TOTP screens */
+main{max-width:76rem;margin:0 auto;padding:20px 16px 48px}
+.stage{display:grid;gap:18px;max-width:34rem}
+.wide{max-width:76rem}
+.steps{display:flex;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.steps b{color:var(--ink)}
+label.f{font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:block;margin-bottom:4px}
+input.t{width:100%;min-height:44px;padding:0 12px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);font:inherit;color:inherit}
+input.code{font-family:var(--mono);font-size:1.6rem;letter-spacing:.35em;text-align:center;min-height:56px}
+input[aria-invalid="true"]{border-color:var(--bad);box-shadow:0 0 0 1.5px var(--bad)}
+.err{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--bad);border-radius:var(--r);background:var(--badbg);color:var(--bad);font-size:.9rem}
+.okbox{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--ok);border-radius:var(--r);background:var(--okbg);color:var(--ok);font-size:.9rem}
+.qr{display:grid;place-items:center;width:200px;height:200px;border:1.5px solid var(--ink);border-radius:var(--r);background:#fff}
+.qr svg{width:176px;height:176px}
+.key{font-family:var(--mono);font-size:1.05rem;letter-spacing:.12em;padding:10px 12px;border:1.5px dashed var(--ink);border-radius:var(--r);background:var(--paper2);word-break:break-all}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.codes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-family:var(--mono);font-size:1.05rem}
+.codes li{padding:8px 10px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);text-align:center;letter-spacing:.08em}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:.95rem}
+.check input{width:22px;height:22px;margin-top:2px;accent-color:var(--ink)}
+.btn.danger{border-color:var(--bad);color:var(--bad)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.9rem;margin:0}.kv dt{font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}.kv dd{margin:0}
+.fieldgrid{display:grid;gap:14px}
+@media(min-width:48rem){.two{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:start}}
+.nav a{font-family:var(--mono);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;margin-left:14px}
+.states{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="proto"><i>Screen</i>
+ <button data-s="sec-off" aria-pressed="true">Security · off</button>
+ <button data-s="setup1" aria-pressed="false">Setup 1 · scan</button>
+ <button data-s="setup2" aria-pressed="false">Setup 2 · confirm</button>
+ <button data-s="setup2e" aria-pressed="false">Setup 2 · wrong code</button>
+ <button data-s="recov" aria-pressed="false">Recovery codes</button>
+ <button data-s="sec-on" aria-pressed="false">Security · on</button>
+ <button data-s="disable" aria-pressed="false">Turn off</button>
+ <button data-s="login" aria-pressed="false">Sign-in · code</button>
+ <button data-s="logine" aria-pressed="false">Sign-in · wrong code</button>
+ <button data-s="loginw" aria-pressed="false">Sign-in · wait</button>
+ <button data-s="loginr" aria-pressed="false">Sign-in · recovery code</button>
+ <i>Theme</i><button data-t="auto" aria-pressed="true">Auto</button><button data-t="light" aria-pressed="false">Light</button><button data-t="dark" aria-pressed="false">Dark</button></div>
+
+<header class="shell admin-bar"><div class="bar"><a class="brand" href="#"><b>Samska</b><span class="tag" style="color:var(--ground)">Admin</span></a><nav class="nav" aria-label="Admin"><a href="#">Products</a><a href="#">Orders</a><a href="#">Operations</a><a href="#" aria-current="page"><u>Security</u></a><a href="#">Sign out</a></nav></div></header>
+
+<!-- 1. Security, two-step off -->
+<main id="sec-off"><div class="stage">
+ <div><div class="eyebrow">Admin · Security</div><h1>Security</h1></div>
+ <section class="card"><h2>Two-step sign-in <span class="tag warn">Off</span></h2>
+  <p class="note">Your account controls the catalog and every order, and today it is protected by a password only. Two-step sign-in asks for a 6-digit code from an authenticator app (Google Authenticator, 1Password, Authy and others) each time you sign in.</p>
+  <div class="row"><button class="btn primary">Set up two-step sign-in</button></div></section>
+ <p class="note">Optional. You can turn it off again with a current code.</p></div></main>
+
+<!-- 2. Setup step 1 -->
+<main id="setup1" hidden><div class="stage">
+ <div class="steps"><b>1 Scan</b><span>2 Confirm</span><span>3 Save recovery codes</span></div>
+ <h1>Scan the code</h1>
+ <section class="card two"><div class="qr" role="img" aria-label="QR code for the authenticator app. The same key is written below as text."><svg viewBox="0 0 21 21" shape-rendering="crispEdges" aria-hidden="true"><rect width="21" height="21" fill="#fff"/><g fill="#111518"><rect x="0" y="0" width="7" height="1"/><rect x="0" y="6" width="7" height="1"/><rect x="0" y="0" width="1" height="7"/><rect x="6" y="0" width="1" height="7"/><rect x="2" y="2" width="3" height="3"/><rect x="14" y="0" width="7" height="1"/><rect x="14" y="6" width="7" height="1"/><rect x="14" y="0" width="1" height="7"/><rect x="20" y="0" width="1" height="7"/><rect x="16" y="2" width="3" height="3"/><rect x="0" y="14" width="7" height="1"/><rect x="0" y="20" width="7" height="1"/><rect x="0" y="14" width="1" height="7"/><rect x="6" y="14" width="1" height="7"/><rect x="2" y="16" width="3" height="3"/><rect x="9" y="1" width="2" height="2"/><rect x="9" y="5" width="1" height="3"/><rect x="11" y="8" width="3" height="1"/><rect x="8" y="10" width="2" height="2"/><rect x="12" y="11" width="2" height="3"/><rect x="16" y="9" width="3" height="2"/><rect x="9" y="14" width="2" height="2"/><rect x="13" y="16" width="4" height="1"/><rect x="18" y="14" width="2" height="3"/><rect x="10" y="18" width="3" height="2"/><rect x="16" y="19" width="2" height="1"/><rect x="1" y="9" width="3" height="1"/><rect x="4" y="11" width="2" height="2"/></g></svg></div>
+  <div class="fieldgrid"><p class="note" style="margin:0">Open your authenticator app, add an account and scan this code. The picture is a placeholder in this prototype.</p>
+   <div><label class="f">Can't scan? Type this key instead</label><div class="key" aria-label="Setup key">JBSW Y3DP EHPK 3PXP</div></div>
+   <div class="row"><button class="btn sm">Copy key</button></div></div></section>
+ <div class="row"><button class="btn primary">Next</button><button class="btn quiet">Cancel</button></div>
+ <p class="note">Account name shown in the app: Samska Store (admin@…). The key is shown once and is not stored until you confirm in the next step.</p></div></main>
+
+<!-- 3. Setup step 2 -->
+<main id="setup2" hidden><div class="stage">
+ <div class="steps"><span>1 Scan</span><b>2 Confirm</b><span>3 Save recovery codes</span></div>
+ <h1>Confirm the code</h1>
+ <section class="card"><p class="note" style="margin:0">Enter the 6-digit code your app shows now. This proves the app is set up correctly.</p>
+  <div><label class="f" for="c2">6-digit code</label><input id="c2" class="t code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-describedby="h2"><p id="h2" class="note" style="margin:4px 0 0">Codes change every 30 seconds.</p></div>
+  <div class="row"><button class="btn primary">Turn on</button><button class="btn quiet">Back</button></div></section></div></main>
+<main id="setup2e" hidden><div class="stage">
+ <div class="steps"><span>1 Scan</span><b>2 Confirm</b><span>3 Save recovery codes</span></div>
+ <h1>Confirm the code</h1>
+ <section class="card"><div class="err" role="alert">That code did not work. Check the time on your phone and try the newest code.</div>
+  <div><label class="f" for="c2e">6-digit code</label><input id="c2e" class="t code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="482913" aria-invalid="true" aria-describedby="h2e"><p id="h2e" class="note" style="margin:4px 0 0">Codes change every 30 seconds.</p></div>
+  <div class="row"><button class="btn primary">Turn on</button><button class="btn quiet">Back</button></div></section></div></main>
+
+<!-- 4. Recovery codes -->
+<main id="recov" hidden><div class="stage">
+ <div class="steps"><span>1 Scan</span><span>2 Confirm</span><b>3 Save recovery codes</b></div>
+ <h1>Save your recovery codes</h1>
+ <section class="card"><div class="okbox" role="status">Two-step sign-in is on.</div>
+  <p class="note" style="margin:0">If you lose your phone, each code below signs you in once. They are shown only now. Store them somewhere safe, such as a password manager.</p>
+  <ul class="codes" aria-label="Recovery codes"><li>7QK2-M9XD</li><li>H4TR-8WNB</li><li>C6VE-2PLA</li><li>Z9FJ-5SGU</li><li>3MBY-KD7H</li><li>R8NA-4XQE</li><li>W2CT-9JVP</li><li>L5UD-6RZK</li></ul>
+  <div class="row"><button class="btn sm">Copy all</button><button class="btn sm">Download .txt</button></div>
+  <label class="check"><input type="checkbox"><span>I saved these codes. I understand they will not be shown again.</span></label>
+  <div class="row"><button class="btn primary" disabled>Done</button></div></section></div></main>
+
+<!-- 5. Security, two-step on -->
+<main id="sec-on" hidden><div class="stage">
+ <div><div class="eyebrow">Admin · Security</div><h1>Security</h1></div>
+ <section class="card"><h2>Two-step sign-in <span class="tag ok">On</span></h2>
+  <dl class="kv"><dt>Turned on</dt><dd>28 Nov 2026, 17:12</dd><dt>Recovery codes</dt><dd>8 of 8 unused</dd></dl>
+  <div class="row"><button class="btn">Make new recovery codes</button><button class="btn danger">Turn off</button></div>
+  <p class="note">New recovery codes replace the old ones. Turning off asks for a current code.</p></section></div></main>
+<main id="disable" hidden><div class="stage">
+ <div><div class="eyebrow">Admin · Security</div><h1>Turn off two-step sign-in</h1></div>
+ <section class="card"><p class="note" style="margin:0">Your account will be protected by the password only. Enter a current code to confirm it is you.</p>
+  <div><label class="f" for="cd">6-digit code</label><input id="cd" class="t code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></div>
+  <div class="row"><button class="btn danger">Turn off</button><button class="btn quiet">Keep it on</button></div></section></div></main>
+
+<!-- 6. Sign-in step 2 -->
+<main id="login" hidden><div class="stage">
+ <div><div class="eyebrow">Member area</div><h1>Enter your code</h1></div>
+ <section class="card"><p class="note" style="margin:0">Your password was correct. Open your authenticator app and enter the 6-digit code for Samska Store.</p>
+  <div><label class="f" for="cl">6-digit code</label><input id="cl" class="t code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" autofocus></div>
+  <div class="row"><button class="btn primary">Sign in</button><button class="btn quiet">Use a recovery code</button></div>
+  <button class="btn quiet" style="justify-self:start">Start over</button></section></div></main>
+<main id="logine" hidden><div class="stage">
+ <div><div class="eyebrow">Member area</div><h1>Enter your code</h1></div>
+ <section class="card"><div class="err" role="alert">That code did not work. Try the newest code, or use a recovery code.</div>
+  <div><label class="f" for="cle">6-digit code</label><input id="cle" class="t code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="118204" aria-invalid="true"></div>
+  <div class="row"><button class="btn primary">Sign in</button><button class="btn quiet">Use a recovery code</button></div></section></div></main>
+<main id="loginw" hidden><div class="stage">
+ <div><div class="eyebrow">Member area</div><h1>Enter your code</h1></div>
+ <section class="card"><div class="err" role="alert">Too many wrong codes. Wait 5 minutes before trying again.</div>
+  <div><label class="f" for="clw">6-digit code</label><input id="clw" class="t code" inputmode="numeric" maxlength="6" placeholder="000000" disabled></div>
+  <div class="row"><button class="btn primary" disabled>Sign in</button></div>
+  <p class="note">The wait grows after repeated failures from the same place. A correct password alone never signs you in.</p></section></div></main>
+<main id="loginr" hidden><div class="stage">
+ <div><div class="eyebrow">Member area</div><h1>Use a recovery code</h1></div>
+ <section class="card"><p class="note" style="margin:0">Enter one of the recovery codes you saved. Each code works once. After signing in, make new codes under Security.</p>
+  <div><label class="f" for="clr">Recovery code</label><input id="clr" class="t" style="font-family:var(--mono);letter-spacing:.1em" placeholder="XXXX-XXXX" autocomplete="off"></div>
+  <div class="row"><button class="btn primary">Sign in</button><button class="btn quiet">Use my authenticator app</button></div></section></div></main>
+
+<script>
+const mains=[...document.querySelectorAll('main')];
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));mains.forEach(m=>m.hidden=m.id!==b.dataset.s)});
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(b.dataset.t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=b.dataset.t});
+const ck=document.querySelector('.check input'),done=document.querySelector('#recov .btn.primary');ck.onchange=()=>{done.disabled=!ck.checked};
+</script>
+</body></html>
