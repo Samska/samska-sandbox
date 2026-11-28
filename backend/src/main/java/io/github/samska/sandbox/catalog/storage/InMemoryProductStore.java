@@ -1,5 +1,8 @@
 package io.github.samska.sandbox.catalog.storage;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -18,6 +21,7 @@ import io.github.samska.sandbox.catalog.application.MediaChange;
 import io.github.samska.sandbox.catalog.application.MediaChangeResult;
 import io.github.samska.sandbox.catalog.application.MediaLimits;
 import io.github.samska.sandbox.catalog.application.ProductSnapshot;
+import io.github.samska.sandbox.catalog.application.ProductSort;
 import io.github.samska.sandbox.catalog.application.ProductStore;
 import io.github.samska.sandbox.catalog.application.UploadedMedia;
 import io.github.samska.sandbox.paging.Page;
@@ -105,19 +109,37 @@ public class InMemoryProductStore implements ProductStore {
     }
 
     @Override
-    public Page<ProductSnapshot> findPage(String nameQuery, PageRequest request) {
+    public Page<ProductSnapshot> findPage(
+            String nameQuery, String category, ProductSort sort, PageRequest request) {
         lock.lock();
         try {
             var needle = nameQuery == null ? null : nameQuery.toLowerCase(Locale.ROOT);
             var matching = products.values().stream()
                     .filter(stored -> needle == null
                             || stored.toSnapshot().product().name().toLowerCase(Locale.ROOT).contains(needle))
+                    .filter(stored -> category == null || category.equals(stored.product().category()))
                     .map(StoredProduct::toSnapshot)
                     .toList();
+            matching = sorted(matching, sort);
             return Page.of(matching, request);
         } finally {
             lock.unlock();
         }
+    }
+
+    private static List<ProductSnapshot> sorted(List<ProductSnapshot> catalogOrder, ProductSort sort) {
+        Comparator<ProductSnapshot> byName = Comparator.comparing(
+                (ProductSnapshot snapshot) -> snapshot.product().name().toLowerCase(Locale.ROOT));
+        Comparator<ProductSnapshot> byPrice = Comparator.comparing(snapshot -> snapshot.product().price());
+        var ordered = new ArrayList<>(catalogOrder);
+        // The sort is stable, so equal keys keep catalog position order.
+        switch (sort) {
+            case NAME -> ordered.sort(byName);
+            case PRICE_ASC -> ordered.sort(byPrice);
+            case PRICE_DESC -> ordered.sort(byPrice.reversed());
+            case NEWEST -> java.util.Collections.reverse(ordered);
+        }
+        return ordered;
     }
 
     @Override

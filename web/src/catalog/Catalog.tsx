@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
-import { listProducts, type ProductResponse } from "./catalogApi";
+import {
+  isProductCategory,
+  isProductSort,
+  listProducts,
+  type ProductCategory,
+  type ProductResponse,
+  type ProductSort,
+} from "./catalogApi";
+import { listQuery } from "../paging";
 import useDebounced from "../useDebounced";
 import {
   addCartItem,
@@ -25,6 +33,31 @@ import { checkoutPath, marketPath, navigateTo, usePath } from "../journey/routes
 /** The server returns eight Products a page unless asked otherwise; used until the first reply. */
 const defaultPageSize = 8;
 
+/** The Market view a visitor has chosen: search, category, sort and page. It lives in the URL query. */
+interface ProductView {
+  query: string;
+  page: number;
+  category: ProductCategory | "";
+  sort: ProductSort;
+}
+
+const defaultView: ProductView = { query: "", page: 1, category: "", sort: "name" };
+
+/** Reads the view from the URL query; anything unknown or out of range falls back to the default. */
+function viewFromLocation(): ProductView {
+  const params = new URLSearchParams(window.location.search);
+  const page = Number(params.get("page"));
+  const category = params.get("category");
+  const sort = params.get("sort");
+
+  return {
+    query: (params.get("q") ?? "").trim().slice(0, 100),
+    page: Number.isInteger(page) && page >= 1 && page <= 100000 ? page : 1,
+    category: isProductCategory(category) ? category : "",
+    sort: isProductSort(sort) ? sort : "name",
+  };
+}
+
 export default function Catalog() {
   const auth = useAuth();
   const anonymous = auth.state.status === "anonymous";
@@ -34,11 +67,12 @@ export default function Catalog() {
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [productTotal, setProductTotal] = useState(0);
   const [productPageSize, setProductPageSize] = useState(defaultPageSize);
-  const [productView, setProductView] = useState({ query: "", page: 1 });
+  const [initialView] = useState(viewFromLocation);
+  const [productView, setProductView] = useState<ProductView>(initialView);
   const [productsReload, setProductsReload] = useState(0);
   const [productsPending, setProductsPending] = useState(true);
   const [productsError, setProductsError] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState(initialView.query);
   const trimmedTerm = searchTerm.trim();
   const debouncedTerm = useDebounced(trimmedTerm);
   // Clearing the search applies at once; typing waits for a pause.
@@ -66,15 +100,39 @@ export default function Catalog() {
 
   // A new search starts again from the first page.
   useEffect(() => {
-    setProductView((current) => (current.query === query ? current : { query, page: 1 }));
+    setProductView((current) =>
+      current.query === query ? current : { ...current, query, page: 1 },
+    );
   }, [query]);
+
+  // The chosen view is kept in the URL, so a reload or a shared link shows the same list.
+  useEffect(() => {
+    if (path !== marketPath) {
+      return;
+    }
+    const next = `${window.location.pathname}${listQuery({
+      q: productView.query,
+      category: productView.category,
+      sort: productView.sort === "name" ? undefined : productView.sort,
+      page: productView.page,
+    })}`;
+
+    if (next !== `${window.location.pathname}${window.location.search}`) {
+      window.history.replaceState(window.history.state, "", next);
+    }
+  }, [productView, path]);
 
   useEffect(() => {
     let active = true;
     setProductsPending(true);
     setProductsError(null);
 
-    listProducts({ page: productView.page, q: productView.query }).then(
+    listProducts({
+      page: productView.page,
+      q: productView.query,
+      category: productView.category === "" ? undefined : productView.category,
+      sort: productView.sort,
+    }).then(
       (result) => {
         if (active) {
           setProducts(result.items);
@@ -96,6 +154,19 @@ export default function Catalog() {
       active = false;
     };
   }, [productView, productsReload]);
+
+  function handleCategoryChange(category: ProductCategory | "") {
+    setProductView((current) => ({ ...current, category, page: 1 }));
+  }
+
+  function handleSortChange(sort: ProductSort) {
+    setProductView((current) => ({ ...current, sort, page: 1 }));
+  }
+
+  function handleClearFilters() {
+    setSearchTerm("");
+    setProductView(defaultView);
+  }
 
   function handleProductPageChange(page: number) {
     setProductView((current) => ({ ...current, page }));
@@ -405,6 +476,11 @@ export default function Catalog() {
           pageSize={productPageSize}
           onPageChange={handleProductPageChange}
           searchable={catalogHasProducts}
+          category={productView.category}
+          onCategoryChange={handleCategoryChange}
+          sort={productView.sort}
+          onSortChange={handleSortChange}
+          onClearFilters={handleClearFilters}
           isPending={productsPending || productView.query !== query}
           error={productsError}
           isCartPending={cartPending}

@@ -22,8 +22,15 @@ class SampleCatalogSeedTest {
             var products = app.client().get("/api/products");
             assertThat((int) JsonPath.read(products.body(), "$.total")).isEqualTo(18);
             assertThat((int) JsonPath.read(products.body(), "$.items.length()")).isEqualTo(8);
-            assertThat((String) JsonPath.read(products.body(), "$.items[0].mediaKey")).isEqualTo("art-tote");
-            assertThat((int) JsonPath.read(products.body(), "$.items[0].stock")).isEqualTo(25);
+            assertThat(JsonPath.<java.util.List<String>>read(products.body(),
+                    "$.items[?(@.name=='Canvas Market Tote')].mediaKey")).containsExactly("art-tote");
+            assertThat(JsonPath.<java.util.List<Integer>>read(products.body(),
+                    "$.items[?(@.name=='Canvas Market Tote')].stock")).containsExactly(25);
+            for (var expected : java.util.Map.of("Bags", 2, "Kitchen", 5, "Home", 7, "Workshop", 4).entrySet()) {
+                var filtered = app.client().get("/api/products?category=" + expected.getKey());
+                assertThat((int) JsonPath.read(filtered.body(), "$.total")).as(expected.getKey())
+                        .isEqualTo(expected.getValue());
+            }
         }
     }
 

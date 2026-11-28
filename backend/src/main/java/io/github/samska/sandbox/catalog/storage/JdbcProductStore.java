@@ -13,6 +13,7 @@ import io.github.samska.sandbox.catalog.application.DuplicateProductIdException;
 import io.github.samska.sandbox.catalog.application.MediaChange;
 import io.github.samska.sandbox.catalog.application.MediaChangeResult;
 import io.github.samska.sandbox.catalog.application.ProductSnapshot;
+import io.github.samska.sandbox.catalog.application.ProductSort;
 import io.github.samska.sandbox.catalog.application.ProductStore;
 import io.github.samska.sandbox.catalog.application.UploadedMedia;
 import io.github.samska.sandbox.paging.Page;
@@ -24,7 +25,7 @@ public class JdbcProductStore implements ProductStore {
     private static final long MEDIA_BUDGET_LOCK = 0x5341_4D53_4B41_0001L;
 
     private static final String SNAPSHOT_COLUMNS = """
-            p.product_id, p.name, p.description, p.price, p.media_key, m.media_id
+            p.product_id, p.name, p.description, p.price, p.media_key, p.category, m.media_id
             """;
 
     private final JdbcClient jdbc;
@@ -39,8 +40,8 @@ public class JdbcProductStore implements ProductStore {
     @Transactional
     public void save(Product product) {
         int inserted = jdbc.sql("""
-                        INSERT INTO products (product_id, name, description, price, media_key)
-                        VALUES (:id, :name, :description, :price, :mediaKey)
+                        INSERT INTO products (product_id, name, description, price, media_key, category)
+                        VALUES (:id, :name, :description, :price, :mediaKey, :category)
                         ON CONFLICT (product_id) DO NOTHING
                         """)
                 .param("id", product.id().value())
@@ -48,6 +49,7 @@ public class JdbcProductStore implements ProductStore {
                 .param("description", product.description())
                 .param("price", product.price())
                 .param("mediaKey", product.mediaKey())
+                .param("category", product.category(), java.sql.Types.VARCHAR)
                 .update();
         if (inserted == 0) {
             throw new DuplicateProductIdException();
@@ -59,7 +61,8 @@ public class JdbcProductStore implements ProductStore {
     public Optional<ProductSnapshot> replaceProduct(Product product) {
         int updated = jdbc.sql("""
                         UPDATE products
-                        SET name = :name, description = :description, price = :price, media_key = :mediaKey
+                        SET name = :name, description = :description, price = :price, media_key = :mediaKey,
+                            category = :category
                         WHERE product_id = :id
                         """)
                 .param("id", product.id().value())
@@ -67,6 +70,7 @@ public class JdbcProductStore implements ProductStore {
                 .param("description", product.description())
                 .param("price", product.price())
                 .param("mediaKey", product.mediaKey())
+                .param("category", product.category(), java.sql.Types.VARCHAR)
                 .update();
         return updated == 0 ? Optional.empty() : findById(product.id());
     }
@@ -109,23 +113,28 @@ public class JdbcProductStore implements ProductStore {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ProductSnapshot> findPage(String nameQuery, PageRequest request) {
+    public Page<ProductSnapshot> findPage(
+            String nameQuery, String category, ProductSort sort, PageRequest request) {
         var pattern = nameQuery == null ? null : "%" + escapeLike(nameQuery) + "%";
         long total = jdbc.sql("""
                         SELECT COUNT(*) FROM products p
-                        WHERE CAST(:pattern AS text) IS NULL OR p.name ILIKE :pattern ESCAPE '\\'
+                        WHERE (CAST(:pattern AS text) IS NULL OR p.name ILIKE :pattern ESCAPE '\\')
+                          AND (CAST(:category AS text) IS NULL OR p.category = :category)
                         """)
                 .param("pattern", pattern, java.sql.Types.VARCHAR)
+                .param("category", category, java.sql.Types.VARCHAR)
                 .query(Long.class)
                 .single();
         // Listing carries media IDs only; image bytes are loaded for a single Product on demand.
         var items = jdbc.sql("SELECT " + SNAPSHOT_COLUMNS + """
                         FROM products p LEFT JOIN product_media m ON m.product_id = p.product_id
-                        WHERE CAST(:pattern AS text) IS NULL OR p.name ILIKE :pattern ESCAPE '\\'
-                        ORDER BY p.position
+                        WHERE (CAST(:pattern AS text) IS NULL OR p.name ILIKE :pattern ESCAPE '\\')
+                          AND (CAST(:category AS text) IS NULL OR p.category = :category)
+                        ORDER BY\s""" + orderBy(sort) + "\n" + """
                         LIMIT :limit OFFSET :offset
                         """)
                 .param("pattern", pattern, java.sql.Types.VARCHAR)
+                .param("category", category, java.sql.Types.VARCHAR)
                 .param("limit", request.size())
                 .param("offset", request.offset())
                 .query((resultSet, rowNumber) -> row(resultSet))
@@ -134,6 +143,16 @@ public class JdbcProductStore implements ProductStore {
                 .map(row -> new ProductSnapshot(row.product(), row.mediaId(), null))
                 .toList();
         return new Page<>(items, request.page(), request.size(), total);
+    }
+
+    /** A fixed ORDER BY fragment per sort; the user's value is never concatenated into SQL. */
+    private static String orderBy(ProductSort sort) {
+        return switch (sort) {
+            case NAME -> "lower(p.name), p.position";
+            case PRICE_ASC -> "p.price, p.position";
+            case PRICE_DESC -> "p.price DESC, p.position";
+            case NEWEST -> "p.position DESC";
+        };
     }
 
     /** Makes a search term literal inside a LIKE pattern. */
@@ -226,7 +245,8 @@ public class JdbcProductStore implements ProductStore {
                 resultSet.getString("name"),
                 resultSet.getString("description"),
                 resultSet.getBigDecimal("price"),
-                resultSet.getString("media_key"));
+                resultSet.getString("media_key"),
+                resultSet.getString("category"));
         return new Row(product, resultSet.getObject("media_id", UUID.class));
     }
 

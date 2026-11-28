@@ -13,12 +13,21 @@ public final class Product {
     private String description;
     private BigDecimal price;
     private final String mediaKey;
+    private final String category;
+
+    /** The fixed set of categories; a Product has at most one. */
+    public static final java.util.List<String> CATEGORIES = java.util.List.of("Bags", "Kitchen", "Home", "Workshop");
 
     public Product(ProductId id, String name, String description, BigDecimal price) {
-        this(id, name, description, price, null);
+        this(id, name, description, price, null, null);
     }
 
     public Product(ProductId id, String name, String description, BigDecimal price, String mediaKey) {
+        this(id, name, description, price, mediaKey, null);
+    }
+
+    public Product(
+            ProductId id, String name, String description, BigDecimal price, String mediaKey, String category) {
         if (id == null) {
             throw new InvalidProductException("Product ID must not be null");
         }
@@ -28,6 +37,7 @@ public final class Product {
         this.description = validatedDescription(description);
         this.price = validatedPrice(price);
         this.mediaKey = validatedMediaKey(mediaKey);
+        this.category = validatedCategory(category);
     }
 
     public ProductId id() {
@@ -48,6 +58,11 @@ public final class Product {
 
     public String mediaKey() {
         return mediaKey;
+    }
+
+    /** The Product's category, or null when it has none. */
+    public String category() {
+        return category;
     }
 
     public void rename(String name) {
@@ -96,6 +111,16 @@ public final class Product {
             throw new InvalidProductException("Product price must not be negative");
         }
         return price;
+    }
+
+    private static String validatedCategory(String category) {
+        if (category == null) {
+            return null;
+        }
+        if (!CATEGORIES.contains(category)) {
+            throw new InvalidProductException("Product category must be one of " + CATEGORIES);
+        }
+        return category;
     }
 
     private static String validatedMediaKey(String mediaKey) {

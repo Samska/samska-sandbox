@@ -1,6 +1,13 @@
 import { useRef, type ReactNode } from "react";
 import StockBadge, { isSoldOut } from "./StockBadge";
-import type { ProductResponse } from "./catalogApi";
+import {
+  productCategories,
+  productSortLabels,
+  productSorts,
+  type ProductCategory,
+  type ProductResponse,
+  type ProductSort,
+} from "./catalogApi";
 import ProductMedia from "./ProductMedia";
 import Button from "../ui/Button";
 import StatusMessage from "../ui/StatusMessage";
@@ -15,6 +22,11 @@ export default function ProductBrowse({
   pageSize,
   onPageChange,
   searchable,
+  category,
+  onCategoryChange,
+  sort,
+  onSortChange,
+  onClearFilters,
   isPending,
   error,
   isCartPending,
@@ -36,6 +48,13 @@ export default function ProductBrowse({
   onPageChange: (page: number) => void;
   /** True once any Product has been seen, so the search field stays when a search finds nothing. */
   searchable: boolean;
+  /** The chosen category, or "" for every category. */
+  category: ProductCategory | "";
+  onCategoryChange: (category: ProductCategory | "") => void;
+  sort: ProductSort;
+  onSortChange: (sort: ProductSort) => void;
+  /** Clears the search, the category and the sort at once. */
+  onClearFilters: () => void;
   isPending: boolean;
   error: string | null;
   isCartPending: boolean;
@@ -50,7 +69,8 @@ export default function ProductBrowse({
 }) {
   const trimmedTerm = searchTerm.trim();
   const searching = trimmedTerm.length > 0;
-  const showSearch = error === null && (searchable || total > 0 || searching);
+  const filtering = searching || category !== "";
+  const showSearch = error === null && (searchable || total > 0 || filtering);
   const searchInputNodeRef = useRef<HTMLInputElement | null>(null);
   const registerSearchInput = (node: HTMLInputElement | null) => {
     searchInputNodeRef.current = node;
@@ -68,7 +88,7 @@ export default function ProductBrowse({
         aria-live="polite"
         className="font-mono text-xs font-medium uppercase tracking-[0.12em] text-muted"
       >
-        {`${total} ${total === 1 ? "product" : "products"}${searching ? " found" : ""}`}
+        {`${total} ${total === 1 ? "product" : "products"}${filtering ? " found" : ""}`}
       </p>
     ) : (
       <span aria-hidden="true" />
@@ -111,6 +131,40 @@ export default function ProductBrowse({
           ) : null}
         </div>
       ) : null}
+      {showSearch ? (
+        <div className="grid gap-3">
+          <div role="group" aria-label="Filter by category" className="flex flex-wrap gap-2">
+            {(["", ...productCategories] as const).map((value) => (
+              <button
+                key={value || "all"}
+                type="button"
+                aria-pressed={category === value}
+                onClick={() => onCategoryChange(value)}
+                className="min-h-11 rounded-full border-[1.5px] border-ink px-4 font-mono text-[0.72rem] uppercase tracking-[0.06em] aria-pressed:bg-ink aria-pressed:text-canvas"
+              >
+                {value === "" ? "All" : value}
+              </button>
+            ))}
+          </div>
+          <div className="max-w-[16rem]">
+            <FormField id="market-sort" label="Sort by" error={null}>
+              {(control) => (
+                <select
+                  {...control}
+                  value={sort}
+                  onChange={(event) => onSortChange(event.target.value as ProductSort)}
+                >
+                  {productSorts.map((value) => (
+                    <option key={value} value={value}>
+                      {productSortLabels[value]}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </FormField>
+          </div>
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {countBadge}
         {cartTrigger}
@@ -124,7 +178,7 @@ export default function ProductBrowse({
           </Button>
         </div>
       ) : null}
-      {!isPending && error === null && total === 0 && !searching && !searchable ? (
+      {!isPending && error === null && total === 0 && !filtering && !searchable ? (
         <div className="grid gap-2 rounded-sm border-[1.5px] border-dashed border-ink bg-surface p-6">
           <p className="font-bold text-ink">No Products are available yet.</p>
           <p className="text-muted">
@@ -139,10 +193,15 @@ export default function ProductBrowse({
           </a>
         </div>
       ) : null}
-      {!isPending && error === null && total === 0 && (searching || searchable) ? (
-        <div className="grid gap-2 rounded-sm border-[1.5px] border-dashed border-ink bg-surface p-6">
-          <p className="font-bold text-ink">No Products match &quot;{trimmedTerm}&quot;.</p>
-          <p className="text-muted">Clear the search to see the full Product list.</p>
+      {!isPending && error === null && total === 0 && (filtering || searchable) ? (
+        <div className="grid justify-items-start gap-2 rounded-sm border-[1.5px] border-dashed border-ink bg-surface p-6">
+          <p className="font-bold text-ink">
+            {searching ? `No Products match "${trimmedTerm}".` : "No Products match these filters."}
+          </p>
+          <p className="text-muted">Try another search or clear the filters.</p>
+          <Button variant="secondary" onClick={onClearFilters}>
+            Clear filters
+          </Button>
         </div>
       ) : null}
       {!isPending && error === null && products.length > 0 ? (

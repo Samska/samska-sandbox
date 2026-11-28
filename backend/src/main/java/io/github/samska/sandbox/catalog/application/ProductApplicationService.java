@@ -27,14 +27,24 @@ public class ProductApplicationService implements ProductCatalog {
     }
 
     public Product createProduct(String name, String description, BigDecimal price, String mediaKey) {
-        var product = new Product(ProductId.generate(), name, description, price, mediaKey);
+        return createProduct(name, description, price, mediaKey, null);
+    }
+
+    public Product createProduct(
+            String name, String description, BigDecimal price, String mediaKey, String category) {
+        var product = new Product(ProductId.generate(), name, description, price, mediaKey, category);
         productStore.save(product);
         return product;
     }
 
     public ProductSnapshot updateProduct(
             ProductId id, String name, String description, BigDecimal price, String mediaKey) {
-        var updatedProduct = new Product(id, name, description, price, mediaKey);
+        return updateProduct(id, name, description, price, mediaKey, null);
+    }
+
+    public ProductSnapshot updateProduct(
+            ProductId id, String name, String description, BigDecimal price, String mediaKey, String category) {
+        var updatedProduct = new Product(id, name, description, price, mediaKey, category);
         return productStore.replaceProduct(updatedProduct)
                 .orElseThrow(() -> new ProductNotFoundException(id));
     }
@@ -59,7 +69,23 @@ public class ProductApplicationService implements ProductCatalog {
     }
 
     public Page<ProductSnapshot> listProducts(String nameQuery, PageRequest request) {
-        return productStore.findPage(normalizeQuery(nameQuery), request);
+        return listProducts(nameQuery, null, null, request);
+    }
+
+    public Page<ProductSnapshot> listProducts(
+            String nameQuery, String category, String sort, PageRequest request) {
+        return productStore.findPage(normalizeQuery(nameQuery), normalizeCategory(category), ProductSort.parse(sort),
+                request);
+    }
+
+    private static String normalizeCategory(String category) {
+        if (category == null || category.isBlank()) {
+            return null;
+        }
+        if (!Product.CATEGORIES.contains(category)) {
+            throw new InvalidPageRequestException("Category must be one of " + Product.CATEGORIES);
+        }
+        return category;
     }
 
     private static String normalizeQuery(String nameQuery) {

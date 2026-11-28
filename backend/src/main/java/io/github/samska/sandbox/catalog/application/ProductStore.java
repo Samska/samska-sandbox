@@ -20,8 +20,11 @@ public interface ProductStore {
 
     Collection<ProductSnapshot> findAll();
 
-    /** One page of Products in catalog order whose name contains {@code nameQuery} (any case); null matches all. */
-    Page<ProductSnapshot> findPage(String nameQuery, PageRequest request);
+    /**
+     * One page of Products whose name contains {@code nameQuery} (any case) and whose category equals
+     * {@code category}; null matches all. Ordered by {@code sort}.
+     */
+    Page<ProductSnapshot> findPage(String nameQuery, String category, ProductSort sort, PageRequest request);
 
     MediaChange replaceMedia(ProductId id, UploadedMedia media);
 

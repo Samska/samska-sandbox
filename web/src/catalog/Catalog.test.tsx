@@ -375,7 +375,7 @@ const stockedCart = {
   revision: 1,
 };
 
-type StubProduct = (typeof searchProducts)[number];
+type StubProduct = (typeof searchProducts)[number] & { category?: string | null };
 
 /** Stands in for the server: filters by `q` (any case) and slices the requested page. */
 function stubCatalogFetch({
@@ -396,7 +396,16 @@ function stubCatalogFetch({
       const query = new URLSearchParams(path.split("?")[1] ?? "");
       const needle = (query.get("q") ?? "").toLowerCase();
       const page = Number(query.get("page") ?? "1");
-      const matching = products.filter((product) => product.name.toLowerCase().includes(needle));
+      const category = query.get("category");
+      const sort = query.get("sort");
+      const matching = products
+        .filter((product) => product.name.toLowerCase().includes(needle))
+        .filter((product) => category === null || product.category === category);
+      if (sort === "price_asc") {
+        matching.sort((a, b) => a.price - b.price);
+      } else if (sort === "price_desc") {
+        matching.sort((a, b) => b.price - a.price);
+      }
 
       return Promise.resolve(
         response(
@@ -482,7 +491,7 @@ describe("Catalog product search", () => {
     fireEvent.change(input, { target: { value: "zzz" } });
 
     expect(await screen.findByText('No Products match "zzz".')).toBeInTheDocument();
-    expect(screen.getByText("Clear the search to see the full Product list.")).toBeInTheDocument();
+    expect(screen.getByText("Try another search or clear the filters.")).toBeInTheDocument();
     expect(screen.queryByText("No Products are available yet.")).not.toBeInTheDocument();
     expect(screen.queryByText("The Product service failed. Try again.")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retry Products" })).not.toBeInTheDocument();
@@ -702,6 +711,95 @@ describe("Catalog product search", () => {
     expect(filteredBadge).not.toHaveAttribute("role");
     expect(screen.getByRole("heading", { name: "Enamel Pin" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Clear search" })).not.toHaveAttribute("aria-live");
+  });
+});
+
+describe("Catalog category, sort and URL", () => {
+  const stocked: StubProduct[] = [
+    { ...searchProducts[0], category: "Bags" },
+    { ...searchProducts[1], category: "Kitchen", price: 5 },
+    { ...searchProducts[2], category: "Kitchen", price: 30 },
+    { ...searchProducts[3], category: "Home" },
+  ];
+
+  it("narrows by category on the server, shows it in the URL and starts again from page 1", async () => {
+    const fetchMock = stubCatalogFetch({ products: stocked });
+    render(<Catalog />);
+
+    expect(await screen.findByText("4 products")).toBeInTheDocument();
+    const chips = within(screen.getByRole("group", { name: "Filter by category" }));
+    expect(chips.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(chips.getByRole("button", { name: "Kitchen" }));
+
+    expect(await screen.findByText("2 products found")).toBeInTheDocument();
+    expect(requestedPaths(fetchMock)).toContain("/api/products?category=Kitchen");
+    expect(chips.getByRole("button", { name: "Kitchen" })).toHaveAttribute("aria-pressed", "true");
+    expect(window.location.search).toBe("?category=Kitchen");
+  });
+
+  it("sorts on the server and keeps search, category, sort and page in the URL", async () => {
+    const fetchMock = stubCatalogFetch({ products: stocked });
+    render(<Catalog />);
+
+    await screen.findByText("4 products");
+    fireEvent.click(screen.getByRole("button", { name: "Kitchen" }));
+    await screen.findByText("2 products found");
+    fireEvent.change(screen.getByLabelText("Sort by"), { target: { value: "price_desc" } });
+
+    await waitFor(() =>
+      expect(requestedPaths(fetchMock)).toContain("/api/products?category=Kitchen&sort=price_desc"),
+    );
+    await waitFor(() =>
+      expect(screen.getAllByRole("heading", { level: 3 })[0]).toHaveTextContent(stocked[2].name),
+    );
+    expect(window.location.search).toBe("?category=Kitchen&sort=price_desc");
+
+    fireEvent.change(screen.getByLabelText("Search Products by name"), {
+      target: { value: "tote" },
+    });
+    await waitFor(() =>
+      expect(window.location.search).toBe("?q=tote&category=Kitchen&sort=price_desc"),
+    );
+  });
+
+  it("restores the view from the URL on load and ignores values it does not know", async () => {
+    window.history.replaceState({}, "", "/?q=tote&category=Kitchen&sort=price_asc&page=1");
+    const fetchMock = stubCatalogFetch({ products: stocked });
+    render(<Catalog />);
+
+    expect(await screen.findByText("1 product found")).toBeInTheDocument();
+    expect(requestedPaths(fetchMock)[0]).toBe(
+      "/api/products?q=tote&category=Kitchen&sort=price_asc",
+    );
+    expect(screen.getByLabelText("Search Products by name")).toHaveValue("tote");
+    expect(screen.getByLabelText("Sort by")).toHaveValue("price_asc");
+    expect(screen.getByRole("button", { name: "Kitchen" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("falls back to the plain list for an unknown category, sort or page", async () => {
+    window.history.replaceState({}, "", "/?category=Garden&sort=cheapest&page=-3");
+    const fetchMock = stubCatalogFetch({ products: stocked });
+    render(<Catalog />);
+
+    expect(await screen.findByText("4 products")).toBeInTheDocument();
+    expect(requestedPaths(fetchMock)[0]).toBe("/api/products");
+    expect(window.location.search).toBe("");
+  });
+
+  it("explains an empty result and Clear filters resets search, category and sort", async () => {
+    window.history.replaceState({}, "", "/?q=tote&category=Home&sort=price_desc");
+    stubCatalogFetch({ products: stocked });
+    render(<Catalog />);
+
+    expect(await screen.findByText('No Products match "tote".')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+
+    expect(await screen.findByText("4 products")).toBeInTheDocument();
+    expect(screen.getByLabelText("Search Products by name")).toHaveValue("");
+    expect(screen.getByLabelText("Sort by")).toHaveValue("name");
+    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+    expect(window.location.search).toBe("");
   });
 });
 
