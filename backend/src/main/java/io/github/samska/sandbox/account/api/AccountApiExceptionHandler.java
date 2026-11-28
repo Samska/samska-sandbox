@@ -1,5 +1,7 @@
 package io.github.samska.sandbox.account.api;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -14,6 +16,7 @@ import io.github.samska.sandbox.account.application.InvalidTwoStepCodeException;
 import io.github.samska.sandbox.account.application.TwoStepLockedException;
 import io.github.samska.sandbox.account.application.TwoStepRequiredException;
 import io.github.samska.sandbox.account.application.TwoStepUnavailableException;
+import io.github.samska.sandbox.security.RateLimitFilter;
 
 @RestControllerAdvice(assignableTypes = {AuthController.class, TwoStepController.class})
 public class AccountApiExceptionHandler {
@@ -41,7 +44,9 @@ public class AccountApiExceptionHandler {
     }
 
     @ExceptionHandler(TwoStepRequiredException.class)
-    public ResponseEntity<AccountErrorResponse> handleTwoStepRequired(TwoStepRequiredException exception) {
+    public ResponseEntity<AccountErrorResponse> handleTwoStepRequired(
+            TwoStepRequiredException exception, HttpServletRequest request) {
+        request.setAttribute(RateLimitFilter.PASSWORD_ACCEPTED, Boolean.TRUE);
         return ResponseEntity.status(401).body(new AccountErrorResponse("two-step-required", exception.getMessage()));
     }
 

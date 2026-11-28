@@ -24,10 +24,13 @@ export interface SecondStep {
 
 export class AuthApiError extends Error {
   readonly kind: AuthErrorKind;
+  /** How long to wait before trying again, when the server said so (kind "locked"). */
+  readonly retryAfterSeconds: number | null;
 
-  constructor(kind: AuthErrorKind) {
+  constructor(kind: AuthErrorKind, retryAfterSeconds: number | null = null) {
     super(kind);
     this.kind = kind;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -57,6 +60,12 @@ export async function signIn(
     if (isErrorCode(payload, "two-step-required")) {
       throw new AuthApiError("two-step-required");
     }
+  }
+
+  if (response.status === 429) {
+    const seconds = Number.parseInt(response.headers.get("Retry-After") ?? "", 10);
+
+    throw new AuthApiError("locked", Number.isFinite(seconds) && seconds > 0 ? seconds : null);
   }
 
   return readAccount(response, 200);

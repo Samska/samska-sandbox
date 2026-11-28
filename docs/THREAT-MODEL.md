@@ -21,9 +21,9 @@ There is no real customer data, no card data and no real payment or courier inte
 
 | Threat | Control | Residual risk |
 | --- | --- | --- |
-| Credential stuffing and password guessing | BCrypt hashes; identical sign-in failures; strict per-client limit on sign-in with `429` and `Retry-After` | A distributed attacker has many addresses; limits are per process and in memory |
+| Credential stuffing and password guessing | BCrypt hashes; identical sign-in failures; strict per-client limit on sign-in with `429` and `Retry-After`; repeated failed sign-ins from one client address earn a growing wait of 1, 2, 4 up to 15 minutes (SS-116) | A distributed attacker has many addresses; waits and limits are per process and in memory, and restart clears them |
 | Stolen or guessed administrator password | Optional two-step sign-in (SS-115): a TOTP code is needed after the password, each code works once, five wrong codes stop all codes for five minutes, secrets are stored AES-256-GCM encrypted and recovery codes only as hashes | Optional, so it protects only if the administrator turns it on; losing the phone and all recovery codes needs a database edit; the encryption key is a deployment secret |
-| Account lockout abuse | No per-account lockout, so nobody can lock a victim out | Guessing against one account is bounded only by the per-client limit |
+| Account lockout abuse | No per-account lockout, so nobody can lock a victim out; the growing wait is per client address and a successful sign-in clears it | Guessing against one account is bounded only by the per-client limit |
 | Session theft | HttpOnly, SameSite Lax session cookie; `Secure` in production; sessions are stored in PostgreSQL, expire after 30 idle minutes and end on sign-out | A stolen cookie works until sign-out or the idle timeout, including across restarts |
 | Cross-site request forgery | Cookie-to-header token on every state-changing request | None known |
 | Cross-account access | Every Cart, Order and shipment read is scoped to the signed-in account; others answer 404 | Tests cover it; guessing UUIDs gains nothing |
