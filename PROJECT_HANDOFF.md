@@ -22,8 +22,12 @@ Update rule: this snapshot must be updated in the same change when project state
 ## Pending
 
 - Owner actions: run `scripts/setup-database-backup.ps1` once (secret and variable for the daily backup, SS-121) and practise a restore; Railway alerts and the two-step key variable in production and staging.
-- Owner decisions: keep or retire the VPS and Caddy path; the P2 items left from v1.1 (CodeQL results review, `security.txt` and audit log, coverage, Firefox and WebKit E2E, faster CI, release workflow, ADR index review).
+- Owner decision: keep or retire the VPS and Caddy path (SS-141). The other P2 items left from v1.1 are now v1.2 Issues.
+
+## v1.2 "A Better Store"
+
+The owner chose the full scope on 2026-11-28: all v1.2 candidate items plus the P2 items left from v1.1 (Issues SS-126 to SS-147, listed with the build order in the [roadmap](docs/ROADMAP.md)). Work lands on `staging`.
 
 ## Next step
 
-The owner finishes the pending actions, then chooses the scope of v1.2 from the [roadmap](docs/ROADMAP.md).
+The owner approves, or comments on, the v1.2 prototypes (SS-127) so Build can start with pagination (SS-129); items without a visible change (SS-141 to SS-145, SS-147) can start at any time.
