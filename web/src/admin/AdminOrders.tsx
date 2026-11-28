@@ -150,9 +150,13 @@ function OrderRow({
   const final = order.status === "CANCELLED";
   const selectId = `status-${order.orderId}`;
 
-  useEffect(() => {
+  // Follow the saved status when it changes. Done while rendering instead of in an
+  // effect: a mount effect could run after the administrator's first choice and reset it.
+  const [seenStatus, setSeenStatus] = useState(order.status);
+  if (seenStatus !== order.status) {
+    setSeenStatus(order.status);
     setSelected(order.status);
-  }, [order.status]);
+  }
 
   const update = async () => {
     setWorking(true);
