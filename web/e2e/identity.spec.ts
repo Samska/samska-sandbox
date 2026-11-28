@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clearCart, createProduct } from "./fixtures";
+import { clearCart, createProduct, searchMarket } from "./fixtures";
 
 // Bench identity (SS-064): visual-contract checks that need a real browser.
 // They assert computed styles, layout and accessibility basics rather than
@@ -99,6 +99,7 @@ test.describe("Bench identity in a real browser", () => {
   }) => {
     const product = await createProduct(request, `Identity Card ${Date.now()}`, 42);
     await page.goto("/");
+    await searchMarket(page, product.name);
     const card = page.getByRole("listitem").filter({ hasText: product.name });
 
     await expect(card).toBeVisible();
@@ -133,6 +134,7 @@ test.describe("Bench identity in a real browser", () => {
     ] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto("/");
+      await searchMarket(page, product.name);
       const add = page.getByRole("button", { name: `Add to Cart: ${product.name}` });
       // The Cart loads after the session is known; Add stays disabled, and unfocusable, until then.
       await expect(add).toBeEnabled();
@@ -162,6 +164,7 @@ test.describe("Bench identity in a real browser", () => {
     const product = await createProduct(request, `Identity Drawer ${Date.now()}`, 15);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
+    await searchMarket(page, product.name);
     await page.getByRole("button", { name: `Add to Cart: ${product.name}` }).click();
     await expect(page.getByText(`${product.name} added to your Cart.`)).toBeVisible();
 

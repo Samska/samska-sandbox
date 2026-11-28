@@ -20,6 +20,7 @@ test.describe("Stock in a real browser", () => {
     await create(`Rare ${stamp}`, 2);
 
     await page.goto("/");
+    await page.getByRole("searchbox", { name: "Search Products by name" }).fill(String(stamp));
     const rare = page.getByRole("listitem").filter({ hasText: `Rare ${stamp}` });
     await expect(rare).toContainText("2 left");
     await expect(rare.getByRole("button", { name: /^Add/ })).toBeEnabled();

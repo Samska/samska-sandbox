@@ -6,10 +6,15 @@ import Button from "../ui/Button";
 import StatusMessage from "../ui/StatusMessage";
 import FormField from "../ui/FormField";
 import { formatAmount } from "../formatAmount";
-import { filterProductsByName } from "./productSearch";
+import Pager from "../ui/Pager";
 
 export default function ProductBrowse({
   products,
+  total,
+  page,
+  pageSize,
+  onPageChange,
+  searchable,
   isPending,
   error,
   isCartPending,
@@ -22,7 +27,15 @@ export default function ProductBrowse({
   onSearchTermChange,
   onSearchInputRef,
 }: {
+  /** The Products of the current page; the server has already applied the search. */
   products: ProductResponse[];
+  /** Every Product that matches the search, over all pages. */
+  total: number;
+  page: number;
+  pageSize: number;
+  onPageChange: (page: number) => void;
+  /** True once any Product has been seen, so the search field stays when a search finds nothing. */
+  searchable: boolean;
   isPending: boolean;
   error: string | null;
   isCartPending: boolean;
@@ -35,10 +48,9 @@ export default function ProductBrowse({
   onSearchTermChange: (value: string) => void;
   onSearchInputRef: (node: HTMLInputElement | null) => void;
 }) {
-  const productCount = products.length;
-  const visibleProducts = filterProductsByName(products, searchTerm);
   const trimmedTerm = searchTerm.trim();
-  const showSearch = !isPending && error === null && productCount > 0;
+  const searching = trimmedTerm.length > 0;
+  const showSearch = error === null && (searchable || total > 0 || searching);
   const searchInputNodeRef = useRef<HTMLInputElement | null>(null);
   const registerSearchInput = (node: HTMLInputElement | null) => {
     searchInputNodeRef.current = node;
@@ -51,14 +63,12 @@ export default function ProductBrowse({
   }
 
   const countBadge =
-    !isPending && error === null && productCount > 0 ? (
+    !isPending && error === null && total > 0 ? (
       <p
         aria-live="polite"
         className="font-mono text-xs font-medium uppercase tracking-[0.12em] text-muted"
       >
-        {trimmedTerm.length === 0
-          ? `${productCount} ${productCount === 1 ? "product" : "products"}`
-          : `${visibleProducts.length} of ${productCount} ${productCount === 1 ? "product" : "products"}`}
+        {`${total} ${total === 1 ? "product" : "products"}${searching ? " found" : ""}`}
       </p>
     ) : (
       <span aria-hidden="true" />
@@ -114,7 +124,7 @@ export default function ProductBrowse({
           </Button>
         </div>
       ) : null}
-      {!isPending && error === null && productCount === 0 ? (
+      {!isPending && error === null && total === 0 && !searching && !searchable ? (
         <div className="grid gap-2 rounded-sm border-[1.5px] border-dashed border-ink bg-surface p-6">
           <p className="font-bold text-ink">No Products are available yet.</p>
           <p className="text-muted">
@@ -129,15 +139,15 @@ export default function ProductBrowse({
           </a>
         </div>
       ) : null}
-      {!isPending && error === null && productCount > 0 && visibleProducts.length === 0 ? (
+      {!isPending && error === null && total === 0 && (searching || searchable) ? (
         <div className="grid gap-2 rounded-sm border-[1.5px] border-dashed border-ink bg-surface p-6">
           <p className="font-bold text-ink">No Products match &quot;{trimmedTerm}&quot;.</p>
           <p className="text-muted">Clear the search to see the full Product list.</p>
         </div>
       ) : null}
-      {!isPending && error === null && visibleProducts.length > 0 ? (
+      {!isPending && error === null && products.length > 0 ? (
         <ul className="grid list-none gap-6 p-0 m-0 min-[32rem]:grid-cols-2 min-[47rem]:grid-cols-3 min-[62rem]:grid-cols-4">
-          {visibleProducts.map((product) => (
+          {products.map((product) => (
             <li key={product.id} className="grid grid-rows-[auto_minmax(0,1fr)_auto] gap-3">
               <div className="relative">
                 <ProductMedia product={product} variant="card" />
@@ -181,6 +191,15 @@ export default function ProductBrowse({
             </li>
           ))}
         </ul>
+      ) : null}
+      {error === null ? (
+        <Pager
+          page={page}
+          size={pageSize}
+          total={total}
+          onPageChange={onPageChange}
+          label="Products pagination"
+        />
       ) : null}
     </section>
   );

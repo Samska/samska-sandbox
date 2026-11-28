@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { listProducts, type ProductResponse } from "./catalogApi";
+import useDebounced from "../useDebounced";
 import {
   addCartItem,
   getCart,
@@ -21,6 +22,9 @@ import Button from "../ui/Button";
 import { catalogBrowseErrorMessage, cartErrorMessage } from "./messages";
 import { checkoutPath, marketPath, navigateTo, usePath } from "../journey/routes";
 
+/** The server returns eight Products a page unless asked otherwise; used until the first reply. */
+const defaultPageSize = 8;
+
 export default function Catalog() {
   const auth = useAuth();
   const anonymous = auth.state.status === "anonymous";
@@ -28,9 +32,19 @@ export default function Catalog() {
   const isCheckoutPath = path === checkoutPath;
 
   const [products, setProducts] = useState<ProductResponse[]>([]);
+  const [productTotal, setProductTotal] = useState(0);
+  const [productPageSize, setProductPageSize] = useState(defaultPageSize);
+  const [productView, setProductView] = useState({ query: "", page: 1 });
+  const [productsReload, setProductsReload] = useState(0);
   const [productsPending, setProductsPending] = useState(true);
   const [productsError, setProductsError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const trimmedTerm = searchTerm.trim();
+  const debouncedTerm = useDebounced(trimmedTerm);
+  // Clearing the search applies at once; typing waits for a pause.
+  const query = trimmedTerm === "" ? "" : debouncedTerm;
+  // Once any Product has been seen the search field stays, even when a search finds nothing.
+  const [catalogHasProducts, setCatalogHasProducts] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<ProductResponse | null>(null);
   const [cart, setCart] = useState<CartResponse | null>(null);
   const [cartPending, setCartPending] = useState(true);
@@ -50,17 +64,42 @@ export default function Catalog() {
   const cartSeqRef = useRef(0);
   const previousPathRef = useRef(path);
 
-  async function refreshProducts() {
+  // A new search starts again from the first page.
+  useEffect(() => {
+    setProductView((current) => (current.query === query ? current : { query, page: 1 }));
+  }, [query]);
+
+  useEffect(() => {
+    let active = true;
     setProductsPending(true);
     setProductsError(null);
 
-    try {
-      setProducts(await listProducts());
-    } catch (caughtError) {
-      setProductsError(catalogBrowseErrorMessage(caughtError));
-    } finally {
-      setProductsPending(false);
-    }
+    listProducts({ page: productView.page, q: productView.query }).then(
+      (result) => {
+        if (active) {
+          setProducts(result.items);
+          setProductTotal(result.total);
+          setProductPageSize(result.size);
+          setCatalogHasProducts((seen) => seen || result.total > 0);
+          setProductsPending(false);
+        }
+      },
+      (caughtError: unknown) => {
+        if (active) {
+          setProductsError(catalogBrowseErrorMessage(caughtError));
+          setProductsPending(false);
+        }
+      },
+    );
+
+    return () => {
+      active = false;
+    };
+  }, [productView, productsReload]);
+
+  function handleProductPageChange(page: number) {
+    setProductView((current) => ({ ...current, page }));
+    document.getElementById("products")?.scrollIntoView?.({ block: "start" });
   }
 
   async function refreshCart() {
@@ -93,10 +132,6 @@ export default function Catalog() {
       }
     }
   }
-
-  useEffect(() => {
-    void refreshProducts();
-  }, []);
 
   useEffect(() => {
     if (auth.state.status !== "loading") {
@@ -365,10 +400,15 @@ export default function Catalog() {
       ) : (
         <ProductBrowse
           products={products}
-          isPending={productsPending}
+          total={productTotal}
+          page={productView.page}
+          pageSize={productPageSize}
+          onPageChange={handleProductPageChange}
+          searchable={catalogHasProducts}
+          isPending={productsPending || productView.query !== query}
           error={productsError}
           isCartPending={cartPending}
-          onRetry={() => void refreshProducts()}
+          onRetry={() => setProductsReload((count) => count + 1)}
           onAdd={handleAddToCart}
           onSelect={handleSelectProduct}
           onViewDetailsRef={registerViewDetailsButton}

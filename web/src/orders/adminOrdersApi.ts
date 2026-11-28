@@ -1,4 +1,5 @@
 import { apiFetch } from "../http";
+import { isPage, listQuery, type Page } from "../paging";
 import { shipmentStatuses, type ShipmentStatus } from "./ordersApi";
 
 export interface AdminOrderLine {
@@ -16,7 +17,8 @@ export interface AdminOrder {
   lines: AdminOrderLine[];
 }
 
-export type AdminOrdersErrorKind = "forbidden" | "not-found" | "final" | "network" | "server";
+export type AdminOrdersErrorKind =
+  "bad-request" | "forbidden" | "not-found" | "final" | "network" | "server";
 
 export class AdminOrdersError extends Error {
   readonly kind: AdminOrdersErrorKind;
@@ -27,10 +29,21 @@ export class AdminOrdersError extends Error {
   }
 }
 
-export async function listAdminOrders(): Promise<AdminOrder[]> {
-  const payload = await send("/api/admin/orders");
+export interface ListAdminOrdersOptions {
+  page?: number;
+  status?: ShipmentStatus;
+  /** An order number such as SK-000128, or its digits. */
+  q?: string;
+}
 
-  if (!Array.isArray(payload) || !payload.every(isAdminOrder)) {
+export async function listAdminOrders(
+  options: ListAdminOrdersOptions = {},
+): Promise<Page<AdminOrder>> {
+  const payload = await send(
+    `/api/admin/orders${listQuery({ page: options.page, status: options.status, q: options.q?.trim() })}`,
+  );
+
+  if (!isPage(payload, isAdminOrder)) {
     throw new AdminOrdersError("server");
   }
 
@@ -63,6 +76,7 @@ async function send(path: string, init?: RequestInit): Promise<unknown> {
     throw new AdminOrdersError("network");
   }
 
+  if (response.status === 400) throw new AdminOrdersError("bad-request");
   if (response.status === 403) throw new AdminOrdersError("forbidden");
   if (response.status === 404) throw new AdminOrdersError("not-found");
   if (response.status === 409) throw new AdminOrdersError("final");

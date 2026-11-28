@@ -3,6 +3,7 @@ package io.github.samska.sandbox.catalog.storage;
 import java.util.Optional;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -19,6 +20,8 @@ import io.github.samska.sandbox.catalog.application.MediaLimits;
 import io.github.samska.sandbox.catalog.application.ProductSnapshot;
 import io.github.samska.sandbox.catalog.application.ProductStore;
 import io.github.samska.sandbox.catalog.application.UploadedMedia;
+import io.github.samska.sandbox.paging.Page;
+import io.github.samska.sandbox.paging.PageRequest;
 
 /** Process-local store used by the {@code no-database} test profile and pure unit tests. */
 @Component
@@ -96,6 +99,22 @@ public class InMemoryProductStore implements ProductStore {
         lock.lock();
         try {
             return products.values().stream().map(StoredProduct::toSnapshot).toList();
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    @Override
+    public Page<ProductSnapshot> findPage(String nameQuery, PageRequest request) {
+        lock.lock();
+        try {
+            var needle = nameQuery == null ? null : nameQuery.toLowerCase(Locale.ROOT);
+            var matching = products.values().stream()
+                    .filter(stored -> needle == null
+                            || stored.toSnapshot().product().name().toLowerCase(Locale.ROOT).contains(needle))
+                    .map(StoredProduct::toSnapshot)
+                    .toList();
+            return Page.of(matching, request);
         } finally {
             lock.unlock();
         }

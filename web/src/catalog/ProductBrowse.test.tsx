@@ -26,6 +26,11 @@ function renderBrowse(overrides: Partial<Parameters<typeof ProductBrowse>[0]> = 
   return render(
     <ProductBrowse
       products={products}
+      total={overrides.products?.length ?? products.length}
+      page={1}
+      pageSize={8}
+      onPageChange={() => undefined}
+      searchable={(overrides.products?.length ?? products.length) > 0}
       isPending={false}
       error={null}
       isCartPending={false}
@@ -85,6 +90,25 @@ describe("ProductBrowse (Bench catalog)", () => {
     renderBrowse();
 
     expect(screen.getByText("2 products").className).toContain("font-mono");
+  });
+
+  it("keeps the search field and offers a way out when a search finds nothing", () => {
+    renderBrowse({ products: [], total: 0, searchTerm: "zzz" });
+
+    expect(screen.getByRole("searchbox", { name: "Search Products by name" })).toHaveValue("zzz");
+    expect(screen.getByText(/No Products match/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Clear search" })).toBeInTheDocument();
+    expect(screen.queryByText(/No Products are available yet/)).not.toBeInTheDocument();
+  });
+
+  it("counts the matches over all pages and shows the pager", () => {
+    const onPageChange = vi.fn();
+    renderBrowse({ total: 18, searchTerm: "a", onPageChange });
+
+    expect(screen.getByText("18 products found")).toBeInTheDocument();
+    expect(screen.getByText("1–8 / 18")).toBeInTheDocument();
+    screen.getByRole("button", { name: "Page 2" }).click();
+    expect(onPageChange).toHaveBeenCalledWith(2);
   });
 
   it("announces loading without cards", () => {

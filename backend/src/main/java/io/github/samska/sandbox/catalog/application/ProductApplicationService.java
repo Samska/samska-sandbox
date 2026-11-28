@@ -9,9 +9,14 @@ import org.springframework.stereotype.Service;
 
 import io.github.samska.sandbox.catalog.Product;
 import io.github.samska.sandbox.catalog.ProductId;
+import io.github.samska.sandbox.paging.InvalidPageRequestException;
+import io.github.samska.sandbox.paging.Page;
+import io.github.samska.sandbox.paging.PageRequest;
 
 @Service
 public class ProductApplicationService implements ProductCatalog {
+
+    static final int MAX_QUERY_LENGTH = 100;
 
     private final ProductStore productStore;
     private final ProductMediaNormalizer productMediaNormalizer;
@@ -51,6 +56,21 @@ public class ProductApplicationService implements ProductCatalog {
 
     public List<ProductSnapshot> listProducts() {
         return productStore.findAll().stream().toList();
+    }
+
+    public Page<ProductSnapshot> listProducts(String nameQuery, PageRequest request) {
+        return productStore.findPage(normalizeQuery(nameQuery), request);
+    }
+
+    private static String normalizeQuery(String nameQuery) {
+        if (nameQuery == null || nameQuery.isBlank()) {
+            return null;
+        }
+        var trimmed = nameQuery.strip();
+        if (trimmed.length() > MAX_QUERY_LENGTH) {
+            throw new InvalidPageRequestException("Search is limited to " + MAX_QUERY_LENGTH + " characters");
+        }
+        return trimmed;
     }
 
     public ProductSnapshot uploadMedia(ProductId id, byte[] content) {

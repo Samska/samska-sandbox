@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
+import { pageOf } from "./test/pages";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -13,7 +14,7 @@ function stubFetch() {
     "fetch",
     vi.fn((input: RequestInfo | URL) => {
       if (String(input) === "/api/products") {
-        return Promise.resolve(response(200, []));
+        return Promise.resolve(response(200, pageOf([])));
       }
 
       return Promise.resolve(response(200, { items: [], total: 0, revision: 0 }));

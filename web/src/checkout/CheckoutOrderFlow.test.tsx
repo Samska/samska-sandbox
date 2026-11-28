@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Catalog from "../catalog/Catalog";
+import { pageOf } from "../test/pages";
 
 const productId = "f84c1a1d-6d7a-4c07-b40f-3c5ca66ab612";
 const cart = {
@@ -33,7 +34,7 @@ function stubApi(orders: Array<() => Promise<Response>>) {
     const path = String(input);
 
     if (path === "/api/products") {
-      return Promise.resolve(response(200, []));
+      return Promise.resolve(response(200, pageOf([])));
     }
 
     if (path === "/api/cart") {

@@ -11,6 +11,10 @@ Orders and Inventory are in-process module boundaries persisted in PostgreSQL. N
 
 The initial technology direction uses React and TypeScript with Vite for the web application and Java and Spring Boot for the backend. Docker Compose provides the local PostgreSQL runtime used by the Order boundary. The Order schema, JDBC/Flyway choice, transactions, local application credentials, and connectivity are recorded in [ADR 0008](adr/0008-adopt-postgresql-order-persistence.md); persistence decisions for other modules remain future work tied to actual behavior.
 
+## Paged Lists (SS-129)
+
+List endpoints for Products, the account's Orders and Admin Orders return `{items, page, size, total}`. Callers pass `page` (1 to 100000), `size` (at most 50), `q` and, for Orders, `status`; an invalid value is a `400`. Products default to 8 per page and Orders to 10. Product search matches the name case-insensitively; Order search matches the number (`SK-000128`, `sk-128` or `128`). Paging lives in the shared `paging` package (`PageRequest`, `Page`) and each module's store port takes a `PageRequest`; `LIKE` wildcards in search text are escaped. The web client omits default parameters, and Admin Product management reads every page through `listAllProducts`.
+
 ## Evidence-Driven Evolution
 
 Architecture evolves when observed engineering problems justify a change. Examples include catalog read pressure motivating cache evaluation, problematic synchronous processing motivating message-broker evaluation, concurrent stock updates requiring transaction and locking strategy, or independently evolving boundaries motivating service-extraction evaluation.

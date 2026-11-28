@@ -3,7 +3,6 @@ package io.github.samska.sandbox.catalog.api;
 import java.io.IOException;
 import java.net.URI;
 import java.util.UUID;
-import java.util.List;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -26,12 +25,15 @@ import io.github.samska.sandbox.catalog.application.ProductApplicationService;
 import io.github.samska.sandbox.catalog.application.ProductSnapshot;
 import io.github.samska.sandbox.coordination.CatalogCartCoordinator;
 import io.github.samska.sandbox.inventory.application.Inventory;
+import io.github.samska.sandbox.paging.PageRequest;
+import io.github.samska.sandbox.paging.PageResponse;
 
 @RestController
 @RequestMapping("/api/products")
 public class ProductController {
 
     static final int DEFAULT_STOCK = 25;
+    static final int DEFAULT_PAGE_SIZE = 8;
 
     private final ProductApplicationService productApplicationService;
     private final CatalogCartCoordinator catalogCartCoordinator;
@@ -116,16 +118,18 @@ public class ProductController {
     }
 
     @GetMapping
-    public List<ProductResponse> listProducts() {
-        var snapshots = productApplicationService.listProducts();
-        var available = inventory.available(snapshots.stream().map(snapshot -> snapshot.product().id().value()).toList());
+    public PageResponse<ProductResponse> listProducts(
+            @RequestParam(name = "page", required = false) Integer page,
+            @RequestParam(name = "size", required = false) Integer size,
+            @RequestParam(name = "q", required = false) String query) {
+        var result = productApplicationService.listProducts(query, PageRequest.of(page, size, DEFAULT_PAGE_SIZE));
+        var available = inventory.available(
+                result.items().stream().map(snapshot -> snapshot.product().id().value()).toList());
 
-        return snapshots.stream()
-                .map(snapshot -> ProductResponse.from(
-                        snapshot.product(),
-                        snapshot.uploadedMediaId(),
-                        available.getOrDefault(snapshot.product().id().value(), 0)))
-                .toList();
+        return PageResponse.from(result.map(snapshot -> ProductResponse.from(
+                snapshot.product(),
+                snapshot.uploadedMediaId(),
+                available.getOrDefault(snapshot.product().id().value(), 0))));
     }
 
     private static int validStock(int stock) {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatAmount } from "../formatAmount";
 import {
   AdminOrdersError,
@@ -10,37 +10,63 @@ import { shipmentStatuses, type ShipmentStatus } from "../orders/ordersApi";
 import { formatWhen, statusLabel } from "../orders/shipmentText";
 import StatusPill from "../orders/StatusPill";
 import Button from "../ui/Button";
+import FormField from "../ui/FormField";
+import Pager from "../ui/Pager";
 import StatusMessage from "../ui/StatusMessage";
+import useDebounced from "../useDebounced";
 
 export const adminOrdersPath = "/admin/orders";
 
 type Load =
   | { state: "loading" }
-  | { state: "error"; forbidden: boolean }
-  | { state: "ready"; orders: AdminOrder[] };
+  | { state: "error"; kind: "forbidden" | "bad-request" | "other" }
+  | { state: "ready"; orders: AdminOrder[]; page: number; size: number; total: number };
 type Filter = ShipmentStatus | "ALL";
 type Notice = { tone: "success" | "error"; text: string } | null;
 
 export default function AdminOrders() {
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [filter, setFilter] = useState<Filter>("ALL");
+  const [page, setPage] = useState(1);
+  const [searchTerm, setSearchTerm] = useState("");
+  const query = useDebounced(searchTerm.trim());
   const [notice, setNotice] = useState<Notice>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  const refresh = useCallback(async () => {
-    try {
-      setLoad({ state: "ready", orders: await listAdminOrders() });
-    } catch (error) {
-      setLoad({
-        state: "error",
-        forbidden: error instanceof AdminOrdersError && error.kind === "forbidden",
-      });
-    }
-  }, []);
-
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let active = true;
+    setLoad((current) => (current.state === "ready" ? current : { state: "loading" }));
+
+    listAdminOrders({ page, status: filter === "ALL" ? undefined : filter, q: query }).then(
+      (result) => {
+        if (active) {
+          setLoad({
+            state: "ready",
+            orders: result.items,
+            page: result.page,
+            size: result.size,
+            total: result.total,
+          });
+        }
+      },
+      (error: unknown) => {
+        if (active) {
+          setLoad({
+            state: "error",
+            kind:
+              error instanceof AdminOrdersError &&
+              (error.kind === "forbidden" || error.kind === "bad-request")
+                ? error.kind
+                : "other",
+          });
+        }
+      },
+    );
+
+    return () => {
+      active = false;
+    };
+  }, [page, filter, query]);
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -50,7 +76,7 @@ export default function AdminOrders() {
     setLoad((current) =>
       current.state === "ready"
         ? {
-            state: "ready",
+            ...current,
             orders: current.orders.map((order) =>
               order.orderId === updated.orderId ? updated : order,
             ),
@@ -58,8 +84,15 @@ export default function AdminOrders() {
         : current,
     );
 
-  const orders = load.state === "ready" ? load.orders : [];
-  const shown = filter === "ALL" ? orders : orders.filter((order) => order.status === filter);
+  const changeFilter = (value: Filter) => {
+    setFilter(value);
+    setPage(1);
+  };
+  const changeSearch = (value: string) => {
+    setSearchTerm(value);
+    setPage(1);
+  };
+  const filtering = filter !== "ALL" || query !== "";
 
   return (
     <section className="grid gap-5">
@@ -79,48 +112,67 @@ export default function AdminOrders() {
           sees it on their tracking page.
         </p>
       </div>
+      <div className="max-w-sm">
+        <FormField id="admin-order-search" label="Search by order number" error={null}>
+          {(control) => (
+            <input
+              {...control}
+              type="search"
+              placeholder="SK-000128"
+              value={searchTerm}
+              onChange={(event) => changeSearch(event.target.value)}
+            />
+          )}
+        </FormField>
+      </div>
+      <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
+        {(["ALL", ...shipmentStatuses] as Filter[]).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={filter === value}
+            onClick={() => changeFilter(value)}
+            className="min-h-10 rounded-full border-[1.5px] border-ink px-3 font-mono text-[0.72rem] uppercase tracking-[0.06em] aria-pressed:bg-ink aria-pressed:text-canvas"
+          >
+            {value === "ALL" ? "All" : statusLabel[value]}
+          </button>
+        ))}
+      </div>
       {load.state === "loading" ? (
         <StatusMessage tone="pending">Loading orders...</StatusMessage>
       ) : null}
       {load.state === "error" ? (
         <StatusMessage tone="error">
-          {load.forbidden
+          {load.kind === "forbidden"
             ? "Your account cannot manage orders."
-            : "Orders could not be loaded. Reload the page to try again."}
+            : load.kind === "bad-request"
+              ? "Enter an order number such as SK-000128."
+              : "Orders could not be loaded. Reload the page to try again."}
         </StatusMessage>
       ) : null}
       {notice !== null ? <StatusMessage tone={notice.tone}>{notice.text}</StatusMessage> : null}
       {load.state === "ready" ? (
         <>
-          <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
-            {(["ALL", ...shipmentStatuses] as Filter[]).map((value) => {
-              const count =
-                value === "ALL"
-                  ? orders.length
-                  : orders.filter((order) => order.status === value).length;
-
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={filter === value}
-                  onClick={() => setFilter(value)}
-                  className="min-h-10 rounded-full border-[1.5px] border-ink px-3 font-mono text-[0.72rem] uppercase tracking-[0.06em] aria-pressed:bg-ink aria-pressed:text-canvas"
-                >
-                  {value === "ALL" ? "All" : statusLabel[value]} · {count}
-                </button>
-              );
-            })}
-          </div>
-          {shown.length === 0 ? (
-            <div className="rounded-sm border-[1.5px] border-dashed border-ink px-5 py-8">
+          {load.orders.length === 0 ? (
+            <div className="grid justify-items-start gap-3 rounded-sm border-[1.5px] border-dashed border-ink px-5 py-8">
               <h2 className="text-2xl font-black uppercase">
-                {orders.length === 0 ? "No orders yet" : "No orders in this status"}
+                {filtering ? "No orders match" : "No orders yet"}
               </h2>
+              {filtering ? (
+                <Button
+                  onClick={() => {
+                    setFilter("ALL");
+                    setSearchTerm("");
+                    setPage(1);
+                  }}
+                >
+                  Clear filters
+                </Button>
+              ) : null}
             </div>
           ) : (
             <ul aria-label="Orders, newest first" className="m-0 grid list-none gap-2.5 p-0">
-              {shown.map((order) => (
+              {load.orders.map((order) => (
                 <OrderRow
                   key={order.orderId}
                   order={order}
@@ -130,6 +182,13 @@ export default function AdminOrders() {
               ))}
             </ul>
           )}
+          <Pager
+            page={load.page}
+            size={load.size}
+            total={load.total}
+            onPageChange={setPage}
+            label="Orders pagination"
+          />
         </>
       ) : null}
     </section>
