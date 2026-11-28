@@ -81,6 +81,10 @@ warning for the same reason.
 
 `scripts/smoke-test.sh` is checked by running it against a local backend (all checks pass) and against a closed port (every check fails with a message and exit code 1). It is a deployment check and not part of the pull request pipeline; see [Deployment](DEPLOYMENT.md#smoke-test-and-uptime-check-ss-117).
 
+## Database Backup (SS-121)
+
+`scripts/backup-database-test.sh` runs in the `Backup script` CI job against a throwaway PostgreSQL 18 and covers: a good backup is age-encrypted, decrypts with its key and restores to identical row counts; a wrong key cannot decrypt it; a private key given as the recipient is refused; an unreachable source, a non-empty verification database and a source without migration history each fail and leave no output file. The scheduled run against production is not a test: its restore check and a failure email are the control. The restore drill with the real private key is a Human Verification step ([Operations Runbook](OPERATIONS.md#automatic-daily-backup)).
+
 ## Accessibility Checks (SS-108)
 
 `web/e2e/accessibility.spec.ts` runs axe-core (WCAG 2.0 and 2.1 level A and
