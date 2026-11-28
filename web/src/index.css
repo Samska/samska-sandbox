@@ -8,6 +8,8 @@
   --color-muted: #4f5a55;
   --color-brand: #ff4a1c;
   --color-brand-dark: #111518;
+  /* Orange used as text on a panel that is dark in this theme; darker in Dark, where the panel is light. */
+  --color-brand-text: #ff4a1c;
   --color-on-brand: #111518;
   --color-on-danger: #ffffff;
   --color-focus: #0a58ff;
@@ -50,6 +52,7 @@
     --color-muted: #98a39d;
     --color-brand: #ff5a2e;
     --color-brand-dark: #eef0ec;
+    --color-brand-text: #b8340c;
     --color-on-brand: #111518;
     --color-on-danger: #111518;
     --color-focus: #7aa6ff;
@@ -79,6 +82,7 @@
   --color-muted: #98a39d;
   --color-brand: #ff5a2e;
   --color-brand-dark: #eef0ec;
+  --color-brand-text: #b8340c;
   --color-on-brand: #111518;
   --color-on-danger: #111518;
   --color-focus: #7aa6ff;
