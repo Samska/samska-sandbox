@@ -167,15 +167,9 @@ Update rule: this snapshot must be updated in the same change when project state
 
 ## SS-061 — Build and pull request creation no longer need separate approval (#117)
 
-- Owner decision (2026-11-27): the owner does not approve each Build or pull request creation; the owner reviews the open pull request and authorizes merge. `docs/AI-GOVERNANCE.md` and `AGENTS.md` now say so, with a dated supersession note linking the prior wording at commit `1425873`. `CLAUDE.md` follows.
+- Owner decision (2026-11-27): the owner does not approve each Build or pull request creation; the owner reviews the open pull request and authorizes merge. `docs/AI-GOVERNANCE.md` and `AGENTS.md` now say so, with a dated supersession note linking the prior wording at commit `1425873`.
 - Unchanged: explicit merge authorization, Human Verification before the pull request where required, the stop conditions, and historical records of earlier gates.
 - Next step: owner review and merge authorization.
-
-## SS-058 — Adopt Claude as the agent harness (#111)
-
-- The owner moved from ChatGPT and OpenCode to Claude (Claude Desktop and Claude Code). `AGENTS.md` remains the shared, tool-independent source; a thin root `CLAUDE.md` imports it so Claude Code loads the same rules. No rule, provider, model, permission, or tooling configuration was added.
-- The "Agent Runtime" section below stays as history. Historical Learning Records and `docs/design/` are unchanged. Branch `chore/agent-tooling-official-restore` (SS-048, vendored OpenCode skills) is not to proceed and is deleted by owner authorization after merge; no `.claude/` configuration is part of this work.
-- Next step: pull request creation and merge each need separate explicit owner authorization.
 
 ## SS-057 — HTML prototypes as the design source (#110)
 
