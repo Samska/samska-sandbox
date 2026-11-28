@@ -113,7 +113,7 @@ Never point a production service at a release branch; production follows `main` 
 - **Backup:** `deploy/backup.sh` writes a compressed dump to `backups/` and keeps the newest 14. Schedule it, for example `30 3 * * * /home/you/samska-sandbox/deploy/backup.sh`, and copy dumps off the server.
 - **Restore:** `deploy/restore.sh backups/<file>.sql.gz` asks for confirmation, replaces the database contents and restarts the backend.
 - **Logs:** `docker compose --env-file .env.demo -f compose.demo.yaml logs -f backend`. Each request has an `X-Request-Id` that is also returned in the response header.
-- **Rate limits and sessions** live in the backend process and reset when it restarts.
+- **Sessions** are stored in PostgreSQL and survive a restart or deploy; **rate limits** live in the backend process and reset when it restarts. Backups therefore contain session rows: restoring one signs in only the sessions that were active then and unexpired.
 
 ## Demo mode
 
