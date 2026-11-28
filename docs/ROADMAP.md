@@ -36,6 +36,7 @@ never renumbered.
 | Order creation | SS-037 |
 | First Order end-to-end journey | SS-039 |
 | Release v0.1.0 — First Order (published 2026-10-15) | SS-040, SS-041 |
+| Release v1.0.0 — Secured Public Demo (published 2026-11-28) | SS-068 to SS-103 |
 
 ### Future Product Sequence
 
@@ -117,7 +118,7 @@ Design baseline for every release is the owner-approved [Bench prototype](design
 
 Limits that remain true at v1.0.0 and are never presented as resolved: synthetic data only with no payment, a single application process, no email or real couriers, no real identity provider. The mobile phone layout in Bench stays a responsive-web design; a native app is not part of 1.0.
 
-Delivery state (2026-11-27): v0.2.0 to v1.0.0 are built on `release/1.0` and await the owner's validation; see the [v1.0.0 release notes](releases/v1.0.0.md). The owner added to v1.0.0 on 2026-11-27: sign-up and sign-in and two roles (buyer and administrator, delivered in v0.3.0), a manageable area separate from the customer area, and hosting on a VPS (SS-075, [Deployment](DEPLOYMENT.md)). On 2026-11-28 the owner removed self sign-up (SS-095): the administrator is the only user.
+Delivery state (2026-11-28): v0.2.0 to v1.0.0 are merged on `main` and `v1.0.0` is published; see the [v1.0.0 release notes](releases/v1.0.0.md). The owner added to v1.0.0 on 2026-11-27: sign-up and sign-in and two roles (buyer and administrator, delivered in v0.3.0), a manageable area separate from the customer area, and hosting on a VPS (SS-075, [Deployment](DEPLOYMENT.md)). On 2026-11-28 the owner removed self sign-up (SS-095): the administrator is the only user.
 
 ## Beyond v1.0.0
 
