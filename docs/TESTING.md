@@ -68,3 +68,13 @@ Java check deliberately does not reformat code layout. The newer React
 Compiler lint rules (for example `set-state-in-effect`) are not enabled
 because they need refactors of existing effects; `exhaustive-deps` is a
 warning for the same reason.
+
+## Accessibility Checks (SS-108)
+
+`web/e2e/accessibility.spec.ts` runs axe-core (WCAG 2.0 and 2.1 level A and
+AA rules) in the browser E2E job on every screen in light and dark: Market,
+Product detail, Cart drawer, Checkout, Orders, Tracking, Account and sign-in,
+Admin list, create, edit and Orders, Operations, and the not-found pages. A
+violation fails the job and names the rule and elements. Automated checks find
+only part of the problems; keyboard use, screen readers, reduced motion and
+200 percent zoom stay a manual pass (planned for v1.2).
