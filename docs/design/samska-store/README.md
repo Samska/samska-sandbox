@@ -49,6 +49,19 @@ Status: **Implemented for owner local validation (2026-11-27). The owner approve
 - Deviations from the prototype: the catalog number is derived from the Product id because Products have no catalog number yet; the fallback stage uses a monogram because there are no illustrations; the success text color was darkened from `#0d7a3f` to `#0b6b37` in the app, the prototype and the tokens to reach 4.5:1 on its surface (found by the new contrast test).
 - Verification: unit and component tests, a contrast test over the token pairs, and Playwright checks at 1280 and 390 px in light and dark, as described in [TESTING.md](../../TESTING.md).
 
+## SS-127 — v1.2 "A Better Store": design system page and prototypes (for owner approval)
+
+Status: **Awaiting owner approval (2026-11-28). Design only. Not production adoption.**
+
+- Issue: SS-127 (#271). It gates the user-facing v1.2 Issues SS-128 to SS-139 and SS-146 listed in [ROADMAP.md](../../ROADMAP.md).
+- Files (each self-contained, opens in a browser with no build step, same Bench tokens; a bar at the top switches screen, state and theme, and every screen is addressable by hash such as `v1-2-store.html#checkout/errors`):
+  - [prototypes/design-system.html](prototypes/design-system.html): colour tokens with live contrast ratios in the current theme, type, shape and spacing, every component with its states, accessibility rules, and a map from each v1.2 item to the components and screens that use it.
+  - [prototypes/v1-2-store.html](prototypes/v1-2-store.html): Market with search, sort, category chips and pager (working over the 18 products; empty, loading and error states); Product detail with gallery and variants; Cart with a discount code; Checkout with a remembered shipping address and note; Order with a printable receipt; Orders with status filter, search and pager; the EN / PT-BR switch (working on the strings of these screens, draft Portuguese for the owner to correct); the PWA install banner and offline notice.
+  - [prototypes/v1-2-admin.html](prototypes/v1-2-admin.html): Orders with search, status filter and pager; Stock with low-stock indicator, adjustment dialog and history; Product edit with category, variants and image gallery; Discount codes; Catalog CSV export and import with preview and errors; Audit log.
+- Assumptions to confirm: categories Bags (2), Kitchen (5), Home (7), Workshop (4) for the 18 products; 8 products per page on the Market and 10 Orders per page; a limit of six images per product; one global low-stock threshold; one discount code per Order. Product art in these files is a simple geometric stand-in; the approved Bench illustrations in [product-art.html](prototypes/product-art.html) stay as they are.
+- Agent Verification: every screen and state loaded in Chromium at 390 and 1280 px in light and dark with no console errors and no horizontal page overflow; the design system page measures every text pair as AA in both themes.
+- Not changed: `web/` code, backend behavior and earlier prototypes.
+
 ## SS-085 — Market list, payment-resume notice, Orders and Order number (for owner review)
 
 Status: **Owner-approved (2026-11-28, project thread: "Eu aprovo"). Applied in SS-090. Design only until built.**
