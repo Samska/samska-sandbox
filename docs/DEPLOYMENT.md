@@ -67,7 +67,7 @@ Switching modes is configuration only: set `WEB_ACCESS=none` on `web` and `SAMSK
 
 - With the repository connected, every push to the chosen branch deploys automatically. Use a branch you control, and expect the trial plan's credits to be consumed from the first deployment.
 - Setting variables from PowerShell through standard input can add an invisible byte-order mark to the value; pass the value as an argument or check it after setting.
-- Railway PostgreSQL keeps its own volume and backups policy; `deploy/backup.sh` is for the Compose stack. Take a dump with `pg_dump` against the Railway connection string before risky changes.
+- Railway PostgreSQL keeps its own volume and backups policy; `deploy/backup.sh` is for the Compose stack. Take a dump with `pg_dump` against the Railway connection string before risky changes (see the [Operations Runbook](OPERATIONS.md#back-up-and-restore-the-database)).
 - `web` trusts the client address header only from private and Railway address ranges (`10.0.0.0/8`, `100.64.0.0/10`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`), so the rate limiter sees each visitor; check after the first deployment that repeated sign-in failures from one address are limited and a second address is not.
 - `web` finds `backend` again after a redeploy because nginx resolves the name per request with the container's own DNS server.
 - Check the web start-up behavior without Railway: `deploy/verify-web-config.sh` (needs Docker).
@@ -85,7 +85,7 @@ The Railway project has a second environment, `staging`, at <https://staging.sam
 - **Same shape as production.** `web`, `backend` and `Postgres`, with the variables of [Railway](#railway). The staging database is its own: it started empty, ran every migration and the fixed catalog seed, and shares no data with production. New migrations run on the staging database first.
 - **Branch.** The `web` and `backend` services of the `staging` environment deploy from the release branch, so every push or merge into it publishes to staging. Production keeps deploying from `main`.
 - **Access.** `WEB_ACCESS=none`: the site is open and holds only synthetic data. Set `WEB_ACCESS=private` with `DEMO_ACCESS_USER` and `DEMO_ACCESS_HASH` on staging `web` to close it.
-- **Administrator.** The account was created from variables copied from production. The password is stored as a hash, so changing `SAMSKA_ADMIN_PASSWORD` later does not change it: sign in and change it in the application, or reset the staging database.
+- **Administrator.** The account was created from variables copied from production. The password is stored as a hash, so changing `SAMSKA_ADMIN_PASSWORD` later does not change it, and the application has no change-password screen: follow "Rotate Secrets" in the [Operations Runbook](OPERATIONS.md#rotate-secrets), or reset the staging database.
 - **Cost.** A second set of services consumes plan credits; remove the environment if staging is not needed.
 
 ### Switch staging to the next release

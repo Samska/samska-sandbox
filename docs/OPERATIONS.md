@@ -1,0 +1,96 @@
+# Operations Runbook
+
+How to run, check, change and recover the hosted store. It is written for the owner and for whoever helps the owner, and it assumes the [Railway](DEPLOYMENT.md#railway) setup. Nothing here is automatic: each procedure names who needs which access. Commands that change Railway run in the owner's own signed-in Railway CLI or dashboard.
+
+## Where Things Run
+
+| Environment | Address | Deploys from | When it changes |
+| --- | --- | --- | --- |
+| Production | <https://store.samska.dev> | branch `main` | Every merge into `main` goes live. |
+| Staging | <https://staging.samska.dev> | the release branch under development (`release/1.1` now) | Every push or merge into that branch. |
+
+Each environment has `web` (nginx and the application), `backend` (Spring Boot) and `Postgres`. The database holds everything: Products, Carts, Orders, accounts, sessions and Order status history. The backend applies database migrations (Flyway) when it starts.
+
+## Deploy
+
+1. Work lands in the release branch through pull requests with green CI; staging redeploys from it.
+2. Check staging: run the [smoke test](DEPLOYMENT.md#smoke-test-and-uptime-check-ss-117) against it, then use the changed screens by hand.
+3. A release is one pull request from the release branch into `main`, merged only with the owner's explicit authorization. The merge deploys production.
+4. Check production the same way, and read the backend logs for start-up errors.
+
+A deploy that fails its health check (`/actuator/health` on `backend`, `/healthz` on `web`) is not switched in: Railway keeps the previous deployment serving.
+
+## Check A Deploy
+
+```bash
+scripts/smoke-test.sh https://store.samska.dev
+```
+
+It passes or lists what failed. A scheduled run of the same script checks production and staging every two hours once it is on `main`, and a failed run emails the repository owner.
+
+## Roll Back
+
+1. **Code only.** In Railway open the service, Deployments, and redeploy the previous successful deployment of `web` and `backend`. Then open a pull request that reverts the change, so `main` matches what runs.
+2. **A release with migrations.** Migrations only move forward: a redeployed old version meets a newer schema. It is safe only when the new migrations were additive (new tables or nullable columns) and the old code ignores them, which is the rule for this repository. If a migration changed or removed something the old code needs, restore the database from the dump taken before the deploy ([below](#back-up-and-restore-the-database)) and redeploy the old version together.
+3. Run the smoke test after either path.
+
+## Back Up And Restore The Database
+
+Take a dump before every release and before any manual change to the database. Railway's own backups policy is separate and not a substitute.
+
+```bash
+# Production or staging: copy the public connection string from Railway, Postgres, Variables.
+pg_dump "$DATABASE_URL" --format=custom --file "samska-$(date +%Y%m%d-%H%M).dump"
+```
+
+Restore into the same database (this replaces its content) or, better, first into an empty one to prove the dump is good:
+
+```bash
+pg_restore --clean --if-exists --no-owner --dbname "$DATABASE_URL" samska-20261128-1200.dump
+```
+
+Keep dumps off the repository and out of chat: they hold hashed passwords and encrypted secrets. Practise a restore into a throwaway database before you need one.
+
+## Rotate Secrets
+
+There is no change-password screen. The administrator password and the other secrets change as follows.
+
+**Administrator password.**
+
+1. Make a BCrypt hash: `docker run --rm caddy:2-alpine caddy hash-password --plaintext '<new password>'` (keep the password in single quotes; use at least 12 characters).
+2. In the database, replace the hash for the administrator, then end every session so the old password stops working everywhere:
+
+   ```sql
+   UPDATE accounts SET password_hash = '<hash>' WHERE role = 'ADMIN';
+   DELETE FROM spring_session;
+   ```
+
+3. Set `SAMSKA_ADMIN_PASSWORD` to the new value on `backend` for consistency. It is only read when the account does not exist yet, so changing the variable alone changes nothing.
+
+**Database password.** Rotate it in Railway on the `Postgres` service; the `backend` variables refer to it, so redeploy `backend` and run the smoke test.
+
+**Two-step key (`SAMSKA_SECURITY_TWO_STEP_KEY`).** The key encrypts the stored authenticator secret, so it cannot change while two-step is on. Turn two-step off in Admin, Security, change the key, redeploy `backend`, and turn two-step on again with new recovery codes.
+
+**Sign everyone out.** `DELETE FROM spring_session;`
+
+## Locked Out Of The Administrator Account
+
+- **Lost authenticator and all recovery codes.** Turn two-step off in the database, then sign in with the password and set it up again:
+
+  ```sql
+  DELETE FROM account_recovery_codes WHERE account_id = (SELECT account_id FROM accounts WHERE role = 'ADMIN');
+  DELETE FROM account_two_step WHERE account_id = (SELECT account_id FROM accounts WHERE role = 'ADMIN');
+  ```
+
+- **"Too many attempts. Wait ..."** After repeated failed sign-ins the wait grows up to 15 minutes per client address, and five wrong two-step codes stop all codes for five minutes. Both are kept in memory: waiting works, and restarting `backend` clears them at once.
+- **Forgotten password.** Use the password rotation above.
+
+## Logs And Health
+
+- Each request logs method, path, status, duration and a request id; every response carries the same id in its `X-Request-Id` header, so a reported problem can be found in the logs. Read logs in Railway, service, Logs. They never contain passwords, codes or secrets.
+- The Operations screen in Admin shows request counts, status classes and latency since the last start.
+- `GET /actuator/health` (backend) and `GET /healthz` (web) are public and show only up or down.
+
+## Who Can Do What
+
+Pull requests, CI and the staging branch are normal repository work. Anything in Railway (variables, backups, alerts, branch switches) and any merge into `main` needs the owner's own action or explicit written approval naming it.
