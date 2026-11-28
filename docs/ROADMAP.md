@@ -42,7 +42,7 @@ Decided on 2026-11-28 at the owner's request: after 1.0 the roadmap covers the w
 
 Starting point (v1.0.0): a single-owner store on Railway at `store.samska.dev`; orders are approved at checkout and the administrator sets their status; a fixed catalog of 18 example Products with Bench illustrations; PostgreSQL holds all state; sessions, rate limits and request metrics live in one process; there is no Dependabot, code scanning, linter, accessibility automation, pagination, backup schedule or uptime monitor yet. Those gaps drive the order below.
 
-Rules for every release: each release is a milestone with a theme, scope and exit criteria; a user-facing item needs an owner-approved HTML prototype before Build; work lands on a `release/x.y` branch and the release merges into `main` once, then is tagged; priorities are P1 (do first), P2 (do if the theme has room), P3 (candidate). Items are one line with the reason; Issues receive their SS identifier only when created.
+Rules for every release: each release is a milestone with a theme, scope and exit criteria; a user-facing item needs an owner-approved HTML prototype before Build; work lands on the permanent `staging` branch and the release merges into `main` once, then is tagged; priorities are P1 (do first), P2 (do if the theme has room), P3 (candidate). Items are one line with the reason; Issues receive their SS identifier only when created.
 
 ### v1.1 — Solid Ground (trust what is already live)
 
