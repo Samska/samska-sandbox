@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { adminEmail, adminPassword, authStatePath } from "./e2e/session";
+import { adminEmail, adminPassword, authStatePath, twoStepKey } from "./e2e/session";
 
 const webHost = "127.0.0.1";
 const webPort = 5173;
@@ -49,6 +49,7 @@ export default defineConfig({
         SAMSKA_ADMIN_EMAIL: adminEmail,
         SAMSKA_ADMIN_PASSWORD: adminPassword,
         SAMSKA_RATELIMIT_ENABLED: "false",
+        SAMSKA_SECURITY_TWO_STEP_KEY: twoStepKey,
       },
       timeout: 300_000,
       reuseExistingServer: false,

@@ -201,4 +201,118 @@ describe("accounts in the application shell", () => {
     expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
     expect(screen.queryByText(/open an account|create account/i)).not.toBeInTheDocument();
   });
+
+  describe("two-step sign-in", () => {
+    const loginReplies = (replies: Response[]) => {
+      let next = 0;
+      return (path: string, init?: RequestInit) =>
+        path === "/api/auth/login" && init?.method === "POST"
+          ? replies[Math.min(next++, replies.length - 1)]
+          : undefined;
+    };
+
+    async function enterPassword() {
+      fireEvent.change(await screen.findByLabelText("Email"), {
+        target: { value: "admin@example.test" },
+      });
+      fireEvent.change(screen.getByLabelText("Password"), {
+        target: { value: "correct-horse-battery" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    }
+
+    it("asks for the code after the password and sends everything together", async () => {
+      const calls = stubApi(
+        null,
+        loginReplies([json(401, { code: "two-step-required" }), json(200, admin)]),
+      );
+      window.history.replaceState({}, "", "/account");
+      renderApp();
+
+      await enterPassword();
+      expect(await screen.findByRole("heading", { name: "Enter your code" })).toBeInTheDocument();
+      expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+
+      fireEvent.change(screen.getByLabelText("6-digit code"), { target: { value: "123456" } });
+      fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+      await waitFor(() => expect(window.location.pathname).toBe("/admin/products"));
+      const logins = calls.filter((call) => call.path === "/api/auth/login");
+      expect(JSON.parse(String(logins[1].init?.body))).toEqual({
+        email: "admin@example.test",
+        password: "correct-horse-battery",
+        code: "123456",
+      });
+    });
+
+    it("shows a message for a wrong code and keeps the code step", async () => {
+      stubApi(
+        null,
+        loginReplies([
+          json(401, { code: "two-step-required" }),
+          json(422, { code: "invalid-code" }),
+        ]),
+      );
+      window.history.replaceState({}, "", "/account");
+      renderApp();
+
+      await enterPassword();
+      fireEvent.change(await screen.findByLabelText("6-digit code"), {
+        target: { value: "000000" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+      expect(await screen.findByText(/That code did not work/)).toBeInTheDocument();
+      expect(screen.getByLabelText("6-digit code")).toBeInTheDocument();
+    });
+
+    it("signs in with a recovery code instead", async () => {
+      const calls = stubApi(
+        null,
+        loginReplies([json(401, { code: "two-step-required" }), json(200, admin)]),
+      );
+      window.history.replaceState({}, "", "/account");
+      renderApp();
+
+      await enterPassword();
+      fireEvent.click(await screen.findByRole("button", { name: "Use a recovery code" }));
+      fireEvent.change(screen.getByLabelText("Recovery code"), { target: { value: "7QK2-M9XD" } });
+      fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+      await waitFor(() => expect(window.location.pathname).toBe("/admin/products"));
+      const logins = calls.filter((call) => call.path === "/api/auth/login");
+      expect(JSON.parse(String(logins[1].init?.body))).toMatchObject({ recoveryCode: "7QK2-M9XD" });
+    });
+
+    it("goes back to the password with Start over", async () => {
+      stubApi(null, loginReplies([json(401, { code: "two-step-required" })]));
+      window.history.replaceState({}, "", "/account");
+      renderApp();
+
+      await enterPassword();
+      fireEvent.click(await screen.findByRole("button", { name: "Start over" }));
+
+      expect(await screen.findByLabelText("Password")).toHaveValue("");
+    });
+
+    it("tells the person to wait after too many wrong codes", async () => {
+      stubApi(
+        null,
+        loginReplies([
+          json(401, { code: "two-step-required" }),
+          json(429, { code: "two-step-locked" }),
+        ]),
+      );
+      window.history.replaceState({}, "", "/account");
+      renderApp();
+
+      await enterPassword();
+      fireEvent.change(await screen.findByLabelText("6-digit code"), {
+        target: { value: "000000" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+      expect(await screen.findByText(/Wait 5 minutes/)).toBeInTheDocument();
+    });
+  });
 });

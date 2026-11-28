@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import io.github.samska.sandbox.account.Account;
 import io.github.samska.sandbox.account.application.AccountService;
+import io.github.samska.sandbox.account.application.TwoStepService;
 import io.github.samska.sandbox.account.security.AccountPrincipal;
 
 @RestController
@@ -23,10 +24,13 @@ import io.github.samska.sandbox.account.security.AccountPrincipal;
 public class AuthController {
 
     private final AccountService accounts;
+    private final TwoStepService twoStep;
     private final SecurityContextRepository contextRepository;
 
-    public AuthController(AccountService accounts, SecurityContextRepository contextRepository) {
+    public AuthController(
+            AccountService accounts, TwoStepService twoStep, SecurityContextRepository contextRepository) {
         this.accounts = accounts;
+        this.twoStep = twoStep;
         this.contextRepository = contextRepository;
     }
 
@@ -34,6 +38,7 @@ public class AuthController {
     public AccountResponse login(
             @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
         var account = accounts.authenticate(body.email(), body.password());
+        twoStep.verifySignIn(account, body.code(), body.recoveryCode());
         signIn(account, request, response);
         return AccountResponse.from(account);
     }

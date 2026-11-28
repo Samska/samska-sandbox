@@ -7,7 +7,20 @@ export interface Account {
   role: "CUSTOMER" | "ADMIN";
 }
 
-export type AuthErrorKind = "invalid" | "credentials" | "network" | "server";
+export type AuthErrorKind =
+  | "invalid"
+  | "credentials"
+  | "two-step-required"
+  | "invalid-code"
+  | "locked"
+  | "network"
+  | "server";
+
+/** The second step of sign-in: a code from the authenticator app, or one recovery code. */
+export interface SecondStep {
+  code?: string;
+  recoveryCode?: string;
+}
 
 export class AuthApiError extends Error {
   readonly kind: AuthErrorKind;
@@ -28,8 +41,33 @@ export async function currentAccount(): Promise<Account | null> {
   return readAccount(response, 200);
 }
 
-export async function signIn(email: string, password: string): Promise<Account> {
-  return readAccount(await call("/api/auth/login", { email, password }), 200);
+export async function signIn(
+  email: string,
+  password: string,
+  secondStep: SecondStep = {},
+): Promise<Account> {
+  const response = await call("/api/auth/login", { email, password, ...secondStep });
+
+  if (response.status === 401) {
+    const payload: unknown = await response
+      .clone()
+      .json()
+      .catch(() => null);
+
+    if (isErrorCode(payload, "two-step-required")) {
+      throw new AuthApiError("two-step-required");
+    }
+  }
+
+  return readAccount(response, 200);
+}
+
+function isErrorCode(payload: unknown, code: string): boolean {
+  return (
+    typeof payload === "object" &&
+    payload !== null &&
+    (payload as Record<string, unknown>).code === code
+  );
 }
 
 export async function signOut(): Promise<void> {
@@ -74,6 +112,8 @@ async function readAccount(response: Response, expected: number): Promise<Accoun
 function kindFor(status: number): AuthErrorKind {
   if (status === 400) return "invalid";
   if (status === 401) return "credentials";
+  if (status === 422) return "invalid-code";
+  if (status === 429) return "locked";
   return "server";
 }
 

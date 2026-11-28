@@ -37,6 +37,7 @@ On Railway the project has three services, all built from this repository's Dock
 | `SPRING_DATASOURCE_USERNAME` | `${{Postgres.PGUSER}}` |
 | `SPRING_DATASOURCE_PASSWORD` | `${{Postgres.PGPASSWORD}}` |
 | `SAMSKA_ADMIN_EMAIL`, `SAMSKA_ADMIN_PASSWORD` | The administrator account; the password has at least 12 characters. |
+| `SAMSKA_SECURITY_TWO_STEP_KEY` | Optional. Base64 of 32 random bytes (`openssl rand -base64 32`) that encrypts the administrator's authenticator secret. Without it two-step sign-in is unavailable. Keep it out of version control, and do not change it while two-step is on: the stored secret could no longer be read and sign-in would fail until two-step is reset in the database. |
 | `SAMSKA_DEMO_ENABLED` | `false` while private; `true` only changes the wording the web shows. `SAMSKA_DEMO_RESET_CRON` is no longer read and can be deleted. |
 | `SAMSKA_DEMO_SEED_PRODUCTS` | Optional: `true` creates the sample Products when the catalog is empty (see [Demo mode](#demo-mode)). |
 
