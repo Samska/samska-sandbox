@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { adminEmail, adminPassword, authStatePath } from "./e2e/session";
+import { adminEmail, adminPassword, authStatePath, twoStepKey } from "./e2e/session";
 
 const webHost = "127.0.0.1";
 const webPort = 5173;
@@ -21,26 +21,23 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   timeout: 90_000,
   expect: {
-    timeout: 10_000
+    timeout: 10_000,
   },
   globalSetup: "./e2e/global-setup.ts",
-  reporter: [
-    ["list"],
-    ["html", { open: "never", outputFolder: "playwright-report" }]
-  ],
+  reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]],
   outputDir: "test-results",
   use: {
     baseURL: webUrl,
     storageState: authStatePath,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    video: "off"
+    video: "off",
   },
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] }
-    }
+      use: { ...devices["Desktop Chrome"] },
+    },
   ],
   webServer: [
     {
@@ -51,12 +48,13 @@ export default defineConfig({
       env: {
         SAMSKA_ADMIN_EMAIL: adminEmail,
         SAMSKA_ADMIN_PASSWORD: adminPassword,
-        SAMSKA_RATELIMIT_ENABLED: "false"
+        SAMSKA_RATELIMIT_ENABLED: "false",
+        SAMSKA_SECURITY_TWO_STEP_KEY: twoStepKey,
       },
       timeout: 300_000,
       reuseExistingServer: false,
       stdout: "pipe",
-      stderr: "pipe"
+      stderr: "pipe",
     },
     {
       name: "frontend",
@@ -66,7 +64,7 @@ export default defineConfig({
       timeout: 120_000,
       reuseExistingServer: false,
       stdout: "pipe",
-      stderr: "pipe"
-    }
-  ]
+      stderr: "pipe",
+    },
+  ],
 });

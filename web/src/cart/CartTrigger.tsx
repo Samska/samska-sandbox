@@ -6,7 +6,7 @@ export default function CartTrigger({
   total,
   isOpen,
   onClick,
-  buttonRef
+  buttonRef,
 }: {
   itemCount: number;
   total: number | null;
@@ -15,9 +15,9 @@ export default function CartTrigger({
   buttonRef: Ref<HTMLButtonElement>;
 }) {
   const itemLabel = itemCount === 1 ? "item" : "items";
+  // Starts with the visible text so the name contains what sighted users read (WCAG 2.5.3).
   const accessibleName =
-    total === null ? "Cart" : `Cart, ${itemCount} ${itemLabel}, total ${formatAmount(total)}`;
-
+    total === null ? "Cart" : `Cart ${itemCount} ${itemLabel} · ${formatAmount(total)}`;
   return (
     <button
       ref={buttonRef}
@@ -30,9 +30,11 @@ export default function CartTrigger({
     >
       <span>Cart</span>
       {total === null ? null : (
-        <span className="font-medium opacity-80">
+        <span className="font-medium">
+          {" "}
           {itemCount}
-          <span className="max-[29.99rem]:sr-only"> {itemLabel}</span> &middot; {formatAmount(total)}
+          <span className="max-[29.99rem]:sr-only"> {itemLabel}</span> &middot;{" "}
+          {formatAmount(total)}
         </span>
       )}
     </button>

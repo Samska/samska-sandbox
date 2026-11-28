@@ -17,7 +17,11 @@ describe("apiFetch", () => {
     document.cookie = "XSRF-TOKEN=token%20value; path=/";
     const fetchMock = stubFetch();
 
-    await apiFetch("/api/cart/items", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    await apiFetch("/api/cart/items", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
 
     const options = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     const headers = new Headers(options[1].headers);

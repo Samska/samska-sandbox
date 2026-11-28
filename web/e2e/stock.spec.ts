@@ -3,13 +3,16 @@ import { clearCart } from "./fixtures";
 import { xsrfHeaders } from "./session";
 
 test.describe("Stock in a real browser", () => {
-  test("a Product with no stock is sold out and low stock is flagged", async ({ page, request }) => {
+  test("a Product with no stock is sold out and low stock is flagged", async ({
+    page,
+    request,
+  }) => {
     await clearCart(request);
     const stamp = Date.now();
     const create = async (name: string, stock: number) => {
       const response = await request.post("/api/products", {
         data: { name, description: "Synthetic stock fixture", price: 9, stock },
-        headers: await xsrfHeaders(request)
+        headers: await xsrfHeaders(request),
       });
       expect(response.status()).toBe(201);
     };
@@ -23,6 +26,6 @@ test.describe("Stock in a real browser", () => {
 
     const gone = page.getByRole("listitem").filter({ hasText: `Gone ${stamp}` });
     await expect(gone).toContainText("Sold out");
-    await expect(gone.getByRole("button", { name: /^Add/ })).toBeDisabled();
+    await expect(gone.getByRole("button", { name: /^Sold out:/ })).toBeDisabled();
   });
 });

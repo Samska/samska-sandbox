@@ -7,20 +7,20 @@ const stageClassName = [
   "bg-media-teal",
   "bg-media-olive",
   "bg-media-rose",
-  "bg-media-slate"
+  "bg-media-slate",
 ] as const;
 
 const toneClassName: Record<ProductArtTone, string> = {
   teal: "bg-media-teal",
   olive: "bg-media-olive",
   rose: "bg-media-rose",
-  slate: "bg-media-slate"
+  slate: "bg-media-slate",
 };
 
 const stageGridStyle = {
   backgroundImage:
     "linear-gradient(to right, color-mix(in srgb, var(--color-ink) 14%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--color-ink) 14%, transparent) 1px, transparent 1px)",
-  backgroundSize: "25% 25%"
+  backgroundSize: "25% 25%",
 } as const;
 
 type ProductMediaVariant = "card" | "detail" | "thumbnail" | "square";
@@ -29,14 +29,14 @@ const mediaVariantClassName: Record<ProductMediaVariant, string> = {
   card: "aspect-square rounded-sm",
   detail: "aspect-[4/3] rounded-lg",
   thumbnail: "h-12 w-12 shrink-0 rounded-sm",
-  square: "aspect-square rounded-md"
+  square: "aspect-square rounded-md",
 };
 
 const monogramVariantClassName: Record<ProductMediaVariant, string> = {
   card: "h-28 w-28 text-6xl",
   detail: "h-32 w-32 text-7xl",
   thumbnail: "h-8 w-8 text-sm",
-  square: "h-20 w-20 text-4xl"
+  square: "h-20 w-20 text-4xl",
 };
 
 type ProductMediaProduct = Pick<ProductResponse, "id" | "name" | "mediaKey" | "uploadedMediaId">;
@@ -44,7 +44,7 @@ type ProductMediaProduct = Pick<ProductResponse, "id" | "name" | "mediaKey" | "u
 export default function ProductMedia({
   product,
   variant,
-  sourceOverride
+  sourceOverride,
 }: {
   product: ProductMediaProduct;
   variant: ProductMediaVariant;

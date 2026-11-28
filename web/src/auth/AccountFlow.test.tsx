@@ -28,27 +28,30 @@ function stubApi(session: unknown | null, extra: Handler = () => undefined) {
       }
       if (path === "/api/auth/me") {
         return Promise.resolve(
-          session === null ? new Response(null, { status: 204 }) : json(200, session)
+          session === null ? new Response(null, { status: 204 }) : json(200, session),
         );
       }
       if (path === "/api/products") {
         return Promise.resolve(json(200, []));
       }
       return Promise.resolve(json(200, { items: [], total: 0, revision: 0 }));
-    })
+    }),
   );
   return calls;
 }
 
 function json(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 }
 
 function renderApp() {
   return render(
     <AuthProvider>
       <App />
-    </AuthProvider>
+    </AuthProvider>,
   );
 }
 
@@ -58,7 +61,10 @@ describe("accounts in the application shell", () => {
     renderApp();
 
     const navigation = screen.getByRole("navigation", { name: "Primary" });
-    expect(await within(navigation).findByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/account");
+    expect(await within(navigation).findByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/account",
+    );
     expect(within(navigation).queryByRole("link", { name: "Admin" })).not.toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Products", level: 1 })).toBeInTheDocument();
     expect(calls.some((call) => call.path === "/api/cart")).toBe(false);
@@ -110,15 +116,25 @@ describe("accounts in the application shell", () => {
   });
 
   it("sends an administrator to the Admin area after sign-in and a customer to the Market", async () => {
-    const admin = { ...customer, id: "9", email: "admin@example.test", displayName: "Admin", role: "ADMIN" };
+    const admin = {
+      ...customer,
+      id: "9",
+      email: "admin@example.test",
+      displayName: "Admin",
+      role: "ADMIN",
+    };
     stubApi(null, (path, init) =>
-      path === "/api/auth/login" && init?.method === "POST" ? json(200, admin) : undefined
+      path === "/api/auth/login" && init?.method === "POST" ? json(200, admin) : undefined,
     );
     window.history.replaceState({}, "", "/account");
     renderApp();
 
-    fireEvent.change(await screen.findByLabelText("Email"), { target: { value: "admin@example.test" } });
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "correct-horse-battery" } });
+    fireEvent.change(await screen.findByLabelText("Email"), {
+      target: { value: "admin@example.test" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "correct-horse-battery" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
     await waitFor(() => expect(window.location.pathname).toBe("/admin/products"));
@@ -136,12 +152,14 @@ describe("accounts in the application shell", () => {
 
   it("signs in from the account page and returns to the Market", async () => {
     const calls = stubApi(null, (path, init) =>
-      path === "/api/auth/login" && init?.method === "POST" ? json(200, customer) : undefined
+      path === "/api/auth/login" && init?.method === "POST" ? json(200, customer) : undefined,
     );
     window.history.replaceState({}, "", "/account");
     renderApp();
 
-    fireEvent.change(await screen.findByLabelText("Email"), { target: { value: "ana@example.test" } });
+    fireEvent.change(await screen.findByLabelText("Email"), {
+      target: { value: "ana@example.test" },
+    });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "correct-horse" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
@@ -149,21 +167,27 @@ describe("accounts in the application shell", () => {
     const login = calls.find((call) => call.path === "/api/auth/login");
     expect(JSON.parse(String(login?.init?.body))).toEqual({
       email: "ana@example.test",
-      password: "correct-horse"
+      password: "correct-horse",
     });
     expect(await screen.findByRole("button", { name: "Sign out" })).toBeInTheDocument();
   });
 
   it("explains wrong credentials without saying which part was wrong", async () => {
-    stubApi(null, (path) => (path === "/api/auth/login" ? json(401, { code: "invalid-credentials" }) : undefined));
+    stubApi(null, (path) =>
+      path === "/api/auth/login" ? json(401, { code: "invalid-credentials" }) : undefined,
+    );
     window.history.replaceState({}, "", "/account");
     renderApp();
 
-    fireEvent.change(await screen.findByLabelText("Email"), { target: { value: "ana@example.test" } });
+    fireEvent.change(await screen.findByLabelText("Email"), {
+      target: { value: "ana@example.test" },
+    });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "wrong-password" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("The email or password is not right.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The email or password is not right.",
+    );
     expect(window.location.pathname).toBe("/account");
   });
 
@@ -176,5 +200,140 @@ describe("accounts in the application shell", () => {
     expect(screen.queryByRole("button", { name: /create/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
     expect(screen.queryByText(/open an account|create account/i)).not.toBeInTheDocument();
+  });
+
+  describe("two-step sign-in", () => {
+    const loginReplies = (replies: Response[]) => {
+      let next = 0;
+      return (path: string, init?: RequestInit) =>
+        path === "/api/auth/login" && init?.method === "POST"
+          ? replies[Math.min(next++, replies.length - 1)]
+          : undefined;
+    };
+
+    async function enterPassword() {
+      fireEvent.change(await screen.findByLabelText("Email"), {
+        target: { value: "admin@example.test" },
+      });
+      fireEvent.change(screen.getByLabelText("Password"), {
+        target: { value: "correct-horse-battery" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    }
+
+    it("asks for the code after the password and sends everything together", async () => {
+      const calls = stubApi(
+        null,
+        loginReplies([json(401, { code: "two-step-required" }), json(200, admin)]),
+      );
+      window.history.replaceState({}, "", "/account");
+      renderApp();
+
+      await enterPassword();
+      expect(await screen.findByRole("heading", { name: "Enter your code" })).toBeInTheDocument();
+      expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+
+      fireEvent.change(screen.getByLabelText("6-digit code"), { target: { value: "123456" } });
+      fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+      await waitFor(() => expect(window.location.pathname).toBe("/admin/products"));
+      const logins = calls.filter((call) => call.path === "/api/auth/login");
+      expect(JSON.parse(String(logins[1].init?.body))).toEqual({
+        email: "admin@example.test",
+        password: "correct-horse-battery",
+        code: "123456",
+      });
+    });
+
+    it("shows a message for a wrong code and keeps the code step", async () => {
+      stubApi(
+        null,
+        loginReplies([
+          json(401, { code: "two-step-required" }),
+          json(422, { code: "invalid-code" }),
+        ]),
+      );
+      window.history.replaceState({}, "", "/account");
+      renderApp();
+
+      await enterPassword();
+      fireEvent.change(await screen.findByLabelText("6-digit code"), {
+        target: { value: "000000" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+      expect(await screen.findByText(/That code did not work/)).toBeInTheDocument();
+      expect(screen.getByLabelText("6-digit code")).toBeInTheDocument();
+    });
+
+    it("signs in with a recovery code instead", async () => {
+      const calls = stubApi(
+        null,
+        loginReplies([json(401, { code: "two-step-required" }), json(200, admin)]),
+      );
+      window.history.replaceState({}, "", "/account");
+      renderApp();
+
+      await enterPassword();
+      fireEvent.click(await screen.findByRole("button", { name: "Use a recovery code" }));
+      fireEvent.change(screen.getByLabelText("Recovery code"), { target: { value: "7QK2-M9XD" } });
+      fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+      await waitFor(() => expect(window.location.pathname).toBe("/admin/products"));
+      const logins = calls.filter((call) => call.path === "/api/auth/login");
+      expect(JSON.parse(String(logins[1].init?.body))).toMatchObject({ recoveryCode: "7QK2-M9XD" });
+    });
+
+    it("goes back to the password with Start over", async () => {
+      stubApi(null, loginReplies([json(401, { code: "two-step-required" })]));
+      window.history.replaceState({}, "", "/account");
+      renderApp();
+
+      await enterPassword();
+      fireEvent.click(await screen.findByRole("button", { name: "Start over" }));
+
+      expect(await screen.findByLabelText("Password")).toHaveValue("");
+    });
+
+    it("tells a visitor how long to wait after repeated failed sign-ins", async () => {
+      stubApi(
+        null,
+        loginReplies([
+          new Response(JSON.stringify({ code: "sign-in-wait" }), {
+            status: 429,
+            headers: { "Content-Type": "application/json", "Retry-After": "90" },
+          }),
+        ]),
+      );
+      window.history.replaceState({}, "", "/account");
+      renderApp();
+
+      await enterPassword();
+
+      expect(await screen.findByText(/Wait 2 minutes before trying again/)).toBeInTheDocument();
+    });
+
+    it("tells the person to wait after too many wrong codes", async () => {
+      stubApi(
+        null,
+        loginReplies([
+          json(401, { code: "two-step-required" }),
+          new Response(JSON.stringify({ code: "two-step-locked" }), {
+            status: 429,
+            headers: { "Content-Type": "application/json", "Retry-After": "300" },
+          }),
+        ]),
+      );
+      window.history.replaceState({}, "", "/account");
+      renderApp();
+
+      await enterPassword();
+      fireEvent.change(await screen.findByLabelText("6-digit code"), {
+        target: { value: "000000" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+      expect(await screen.findByText(/Wait 5 minutes/)).toBeInTheDocument();
+    });
   });
 });

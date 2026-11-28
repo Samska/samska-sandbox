@@ -26,9 +26,10 @@ not necessarily change on the same date.
 | Push Protection | Enabled | Push Protection is enabled. | Owner-verified, API-unverified; recorded 2026-08-30 |
 | Private Vulnerability Reporting | Enabled | Private vulnerability reports can be submitted through GitHub. | API-verified 2026-08-30 |
 | Security Advisories | Enabled | Available to maintainers for private vulnerability remediation and coordinated disclosure. | Owner-verified, API-unverified; recorded 2026-08-30 |
-| GitHub Actions / CI | Configured | The `CI` workflow runs on pull request events (`opened`, `synchronize`, `reopened`, `edited`) targeting `main` with independent Repository validation, Backend, and Frontend jobs. Repository validation has `contents: read` and checks Markdown, local relative links, EditorConfig, the rendered Docker Compose configuration, and required pull request handoff headings; Backend and Frontend additionally have narrowly scoped `checks: write` for structured result Check Runs. | `.github/workflows/ci.yml`; runtime verification occurs on the PR that introduces or changes the workflow. |
+| GitHub Actions / CI | Configured | The `CI` workflow runs on pull request events (`opened`, `synchronize`, `reopened`, `edited`) targeting `main` or a `release/**` branch with independent Repository validation, Backend, and Frontend jobs. Repository validation has `contents: read` and checks Markdown, local relative links, EditorConfig, the rendered Docker Compose configuration, and required pull request handoff headings; Backend and Frontend additionally have narrowly scoped `checks: write` for structured result Check Runs. | `.github/workflows/ci.yml`; runtime verification occurs on the PR that introduces or changes the workflow. |
 | Issue Forms | Configured | One generic Issue Form defines the canonical Issue Handoff ordered items, and blank issues are disabled; created issue bodies contain the submitted items in order, while the form's `markdown` introduction is display-only. | `.github/ISSUE_TEMPLATE/`; becomes effective on the default branch when merged. |
 | CodeQL | Configured | GitHub-managed CodeQL analysis is active. Current successful checks analyze GitHub Actions, Java/Kotlin, and JavaScript/TypeScript. | GitHub Advanced Security CodeQL check and dynamic `github-code-scanning/codeql` workflow observed on PR #37, 2026-09-19. |
+| Dependabot | Configured | `.github/dependabot.yml` (SS-106) opens weekly update pull requests for Maven (`/backend`), npm (`/web`), Docker (`/backend`, `/web`), and GitHub Actions; minor and patch updates are grouped. Alerts and update pull requests are reviewed like any other change; none merges without the owner. Earlier alert history (SS-040, SS-041, SS-059) is in the release notes and learning records. | Configuration added 2026-11-28; first runs observed after merge. |
 | GitGuardian | Configured | GitGuardian Security Checks are active as a separate secret-related PR check. | Successful GitGuardian Security Checks observed on PR #37, 2026-09-19. |
 | Releases | Configured | The first versioned release, `v0.1.0 — First Order`, is published (2026-10-15) from commit `23cebe2e08912d22f7364ad9f20198f9c92d2241` as a source-only release with GitHub-generated archives and no additional assets; the annotated `v0.1.0` tag peels to that commit. `v1.0.0 — Secured Public Demo` is published (2026-11-28) from commit `22ee15fb4d7474dabaafe678d0cbc6cc62e38963`, source-only and marked latest. | API-verified 2026-11-28 |
 
@@ -37,7 +38,6 @@ not necessarily change on the same date.
 | Control | Status | Rationale |
 | --- | --- | --- |
 | Required status checks | Deferred | The active `Main` ruleset does not require named status checks. |
-| Dependabot | Deferred | Dependency-update automation is not configured. GitHub dependency alerts are active for the public repository, and current open alerts are reviewed and recorded during release preparation (SS-040, 2026-10-14: seven `undici` findings in the development/test dependency path; application runtime exposure is none, while developer/CI exposure remained). A separate lockfile-only remediation (SS-041, PR #75) updated the resolved `undici` to 8.10.2, the first patched version for all seven advisories, and, under an owner-approved extension, the resolved `source-map-js` to 1.2.2 for CVE-2026-93749; `npm audit` and `npm audit --omit=dev` report 0 vulnerabilities. After the fix reached `main`, the previously open `undici` alerts are `fixed` and the repository shows 0 open Dependabot alerts (observed 2026-10-15); the `source-map-js` advisory was never listed. |
 | Dependency Review | Deferred | Dependency-change automation is not configured. |
 | GitHub Environments | Deferred | Deployment environments do not exist yet. |
 | GitHub Container Registry | Deferred | Image distribution is not justified yet. |
@@ -75,3 +75,15 @@ not necessarily change on the same date.
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md) for contribution expectations and
 [SECURITY.md](../SECURITY.md) for vulnerability reporting.
+
+## Pull Request Attribution Cleanup (SS-109)
+
+Tooling that creates pull requests can add a tool attribution header or a
+"Generated by" footer, which the project forbids. The workflow
+`.github/workflows/strip-pr-attribution.yml` runs on `pull_request`
+(opened, edited, reopened) and removes those lines with
+`scripts/strip-pr-attribution.py`. It checks out only the `scripts/` folder, passes the body through an environment variable, and
+only has `pull-requests: write`. A body that is already clean is not edited, so
+the workflow cannot loop. It uses `pull_request`, not `pull_request_target`, because GitHub runs
+the latter only from the default branch and it would not run for
+pull requests into `release/**` (SS-114).

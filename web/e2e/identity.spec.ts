@@ -9,12 +9,12 @@ const surfaces = [
   { name: "Market", path: "/" },
   { name: "Admin list", path: "/admin/products" },
   { name: "Admin create", path: "/admin/products/new" },
-  { name: "Not found", path: "/does-not-exist" }
+  { name: "Not found", path: "/does-not-exist" },
 ];
 
 const viewports = [
   { name: "desktop", width: 1280, height: 800 },
-  { name: "phone", width: 390, height: 844 }
+  { name: "phone", width: 390, height: 844 },
 ] as const;
 
 const schemes = ["light", "dark"] as const;
@@ -47,7 +47,7 @@ test.describe("Bench identity in a real browser", () => {
     for (const viewport of viewports) {
       test(`every surface fits without overflow or errors (${viewport.name}, ${scheme})`, async ({
         page,
-        request
+        request,
       }) => {
         await createProduct(request, `Identity ${viewport.name} ${scheme} ${Date.now()}`, 19.5);
         const errors = collectConsoleErrors(page);
@@ -76,7 +76,7 @@ test.describe("Bench identity in a real browser", () => {
         background: getComputedStyle(document.body).backgroundColor,
         headingFont: heading.fontFamily,
         headingTransform: heading.textTransform,
-        headingWeight: heading.fontWeight
+        headingWeight: heading.fontWeight,
       };
     });
     expect(light.background).toBe("rgb(228, 231, 228)");
@@ -87,7 +87,7 @@ test.describe("Bench identity in a real browser", () => {
     await page.emulateMedia({ colorScheme: "dark" });
     const dark = await page.evaluate(() => ({
       background: getComputedStyle(document.body).backgroundColor,
-      colorScheme: getComputedStyle(document.documentElement).colorScheme
+      colorScheme: getComputedStyle(document.documentElement).colorScheme,
     }));
     expect(dark.background).toBe("rgb(14, 17, 20)");
     expect(dark.colorScheme).toBe("dark");
@@ -95,7 +95,7 @@ test.describe("Bench identity in a real browser", () => {
 
   test("renders object cards with catalog numbers, price tags and mono buttons", async ({
     page,
-    request
+    request,
   }) => {
     const product = await createProduct(request, `Identity Card ${Date.now()}`, 42);
     await page.goto("/");
@@ -105,14 +105,14 @@ test.describe("Bench identity in a real browser", () => {
     await expect(card).toContainText(/No\. \d{4}/);
     await expect(card.getByText("$42.00")).toBeVisible();
 
-    const button = card.getByRole("button", { name: `Add ${product.name} to Cart` });
+    const button = card.getByRole("button", { name: `Add to Cart: ${product.name}` });
     const style = await button.evaluate((node) => {
       const computed = getComputedStyle(node);
       return {
         font: computed.fontFamily,
         transform: computed.textTransform,
         background: computed.backgroundColor,
-        shadow: computed.boxShadow
+        shadow: computed.boxShadow,
       };
     });
     expect(style.font).toContain("IBM Plex Mono");
@@ -121,16 +121,19 @@ test.describe("Bench identity in a real browser", () => {
     expect(style.shadow).not.toBe("none");
   });
 
-  test("shows a visible focus ring on keyboard focus in both schemes", async ({ page, request }) => {
+  test("shows a visible focus ring on keyboard focus in both schemes", async ({
+    page,
+    request,
+  }) => {
     const product = await createProduct(request, `Identity Focus ${Date.now()}`, 8);
 
     for (const [scheme, expected] of [
       ["light", "rgb(10, 88, 255)"],
-      ["dark", "rgb(122, 166, 255)"]
+      ["dark", "rgb(122, 166, 255)"],
     ] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto("/");
-      const add = page.getByRole("button", { name: `Add ${product.name} to Cart` });
+      const add = page.getByRole("button", { name: `Add to Cart: ${product.name}` });
       // The Cart loads after the session is known; Add stays disabled, and unfocusable, until then.
       await expect(add).toBeEnabled();
       await add.focus();
@@ -143,7 +146,7 @@ test.describe("Bench identity in a real browser", () => {
         return {
           style: computed.outlineStyle,
           color: computed.outlineColor,
-          width: computed.outlineWidth
+          width: computed.outlineWidth,
         };
       });
       expect(outline.style).toBe("solid");
@@ -154,12 +157,12 @@ test.describe("Bench identity in a real browser", () => {
 
   test("keeps the Cart drawer inside the phone viewport and closable with Escape", async ({
     page,
-    request
+    request,
   }) => {
     const product = await createProduct(request, `Identity Drawer ${Date.now()}`, 15);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    await page.getByRole("button", { name: `Add ${product.name} to Cart` }).click();
+    await page.getByRole("button", { name: `Add to Cart: ${product.name}` }).click();
     await expect(page.getByText(`${product.name} added to your Cart.`)).toBeVisible();
 
     await page.getByRole("button", { name: /^Cart\b/ }).click();
@@ -179,7 +182,7 @@ test.describe("Bench identity in a real browser", () => {
 
   test("exposes names for every control and one level-one heading per surface", async ({
     page,
-    request
+    request,
   }) => {
     await createProduct(request, `Identity A11y ${Date.now()}`, 5);
 

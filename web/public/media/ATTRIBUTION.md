@@ -4,11 +4,11 @@ These images are the repository-owned local assets behind the storefront media r
 
 Each file is a locally stored copy of the source below, resized to 800 pixels wide and re-encoded as a progressive JPEG at quality 82. No other changes were made.
 
-| Media key | File | Source page | Author | License |
-| --- | --- | --- | --- | --- |
-| `canvas-market-tote` | `canvas-market-tote.jpg` | [Canvas two-tone tote Navy and Natural7 (9038437258).jpg](https://commons.wikimedia.org/wiki/File:Canvas_two-tone_tote_Navy_and_Natural7_(9038437258).jpg) | Tom Beatty | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `stoneware-pour-over-set` | `stoneware-pour-over-set.jpg` | [Manual drip (pour-over) coffee.jpg](https://commons.wikimedia.org/wiki/File:Manual_drip_(pour-over)_coffee.jpg) | Kim Sanso | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `workshop-workbench` | `workshop-workbench.jpg` | [Joinery workbench 1 - 19c - Technical museum, Nizhny Novgorod.jpg](https://commons.wikimedia.org/wiki/File:Joinery_workbench_1_-_19c_-_Technical_museum,_Nizhny_Novgorod.jpg) | Лапоть | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Media key                 | File                          | Source page                                                                                                                                                                    | Author     | License                                                       |
+| ------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------------- |
+| `canvas-market-tote`      | `canvas-market-tote.jpg`      | [Canvas two-tone tote Navy and Natural7 (9038437258).jpg](<https://commons.wikimedia.org/wiki/File:Canvas_two-tone_tote_Navy_and_Natural7_(9038437258).jpg>)                   | Tom Beatty | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)     |
+| `stoneware-pour-over-set` | `stoneware-pour-over-set.jpg` | [Manual drip (pour-over) coffee.jpg](<https://commons.wikimedia.org/wiki/File:Manual_drip_(pour-over)_coffee.jpg>)                                                             | Kim Sanso  | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `workshop-workbench`      | `workshop-workbench.jpg`      | [Joinery workbench 1 - 19c - Technical museum, Nizhny Novgorod.jpg](https://commons.wikimedia.org/wiki/File:Joinery_workbench_1_-_19c_-_Technical_museum,_Nizhny_Novgorod.jpg) | Лапоть     | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 Notes:
 

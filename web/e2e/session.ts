@@ -6,6 +6,9 @@ export const authStatePath = ".auth/admin.json";
 export const adminEmail = "admin@samska.test";
 export const adminPassword = "synthetic-e2e-admin-pass";
 
+// A synthetic 32-byte key (base64) for the throwaway backend, so two-step sign-in can be exercised.
+export const twoStepKey = "c3ludGhldGljLXR3by1zdGVwLWtleS0zMi1ieXRlcyE=";
+
 export function adminCredentials(): { email: string; password: string } {
   return { email: adminEmail, password: adminPassword };
 }

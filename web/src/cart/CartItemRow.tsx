@@ -7,7 +7,7 @@ export default function CartItemRow({
   item,
   isPending,
   onUpdateQuantity,
-  onRemoveItem
+  onRemoveItem,
 }: {
   item: CartItemResponse;
   isPending: boolean;

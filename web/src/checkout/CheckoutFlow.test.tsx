@@ -8,7 +8,7 @@ const product = {
   description: "A sturdy everyday tote for groceries and market runs.",
   price: 12.5,
   mediaKey: null,
-  uploadedMediaId: null
+  uploadedMediaId: null,
 };
 
 const emptyCart = { items: [], total: 0, revision: 0 };
@@ -18,7 +18,7 @@ const toteItem = {
   name: product.name,
   quantity: 2,
   unitPrice: 12.5,
-  lineSubtotal: 25
+  lineSubtotal: 25,
 };
 
 const pourOverItem = {
@@ -26,14 +26,26 @@ const pourOverItem = {
   name: "Pour-Over Set",
   quantity: 1,
   unitPrice: 68.5,
-  lineSubtotal: 68.5
+  lineSubtotal: 68.5,
 };
 
 const cartWithTote = { items: [toteItem], total: 25, revision: 1 };
 const cartWithTwoItems = { items: [toteItem, pourOverItem], total: 93.5, revision: 1 };
-const increasedCart = { items: [{ ...toteItem, quantity: 3, lineSubtotal: 37.5 }], total: 37.5, revision: 2 };
-const decreasedCart = { items: [{ ...toteItem, quantity: 1, lineSubtotal: 12.5 }], total: 12.5, revision: 2 };
-const quadrupledCart = { items: [{ ...toteItem, quantity: 4, lineSubtotal: 50 }], total: 50, revision: 2 };
+const increasedCart = {
+  items: [{ ...toteItem, quantity: 3, lineSubtotal: 37.5 }],
+  total: 37.5,
+  revision: 2,
+};
+const decreasedCart = {
+  items: [{ ...toteItem, quantity: 1, lineSubtotal: 12.5 }],
+  total: 12.5,
+  revision: 2,
+};
+const quadrupledCart = {
+  items: [{ ...toteItem, quantity: 4, lineSubtotal: 50 }],
+  total: 50,
+  revision: 2,
+};
 const oneItemCart = { items: [pourOverItem], total: 68.5, revision: 2 };
 
 afterEach(() => {
@@ -45,14 +57,16 @@ afterEach(() => {
 function response(status: number, body?: unknown): Response {
   return {
     status,
-    json: async () => body
+    json: async () => body,
   } as Response;
 }
 
-function createFetchMock(overrides: {
-  cart?: () => Promise<Response>;
-  cartMutation?: () => Promise<Response>;
-} = {}) {
+function createFetchMock(
+  overrides: {
+    cart?: () => Promise<Response>;
+    cartMutation?: () => Promise<Response>;
+  } = {},
+) {
   return vi.fn((input: RequestInfo | URL, options?: RequestInit) => {
     const path = String(input);
 
@@ -66,7 +80,7 @@ function createFetchMock(overrides: {
 
     if (path.startsWith("/api/cart/items")) {
       return Promise.resolve(
-        overrides.cartMutation ? overrides.cartMutation() : response(200, cartWithTwoItems)
+        overrides.cartMutation ? overrides.cartMutation() : response(200, cartWithTwoItems),
       );
     }
 
@@ -83,7 +97,10 @@ async function enterCheckout() {
 
 describe("Checkout review flow", () => {
   it("hides the Checkout action for an empty Cart", async () => {
-    vi.stubGlobal("fetch", createFetchMock({ cart: () => Promise.resolve(response(200, emptyCart)) }));
+    vi.stubGlobal(
+      "fetch",
+      createFetchMock({ cart: () => Promise.resolve(response(200, emptyCart)) }),
+    );
     render(<Catalog />);
 
     fireEvent.click(await screen.findByRole("button", { expanded: false }));
@@ -94,7 +111,9 @@ describe("Checkout review flow", () => {
   });
 
   it("enters Checkout from Product Browse and renders the current editable Cart", async () => {
-    const fetchMock = createFetchMock({ cart: () => Promise.resolve(response(200, cartWithTwoItems)) });
+    const fetchMock = createFetchMock({
+      cart: () => Promise.resolve(response(200, cartWithTwoItems)),
+    });
     vi.stubGlobal("fetch", fetchMock);
     render(<Catalog />);
 
@@ -110,7 +129,10 @@ describe("Checkout review flow", () => {
   });
 
   it("returns to Product Browse with Cart trigger focus from Back to Market", async () => {
-    vi.stubGlobal("fetch", createFetchMock({ cart: () => Promise.resolve(response(200, cartWithTote)) }));
+    vi.stubGlobal(
+      "fetch",
+      createFetchMock({ cart: () => Promise.resolve(response(200, cartWithTote)) }),
+    );
     render(<Catalog />);
 
     await enterCheckout();
@@ -122,14 +144,19 @@ describe("Checkout review flow", () => {
   });
 
   it("enters Checkout from Product Detail and clears the detail context", async () => {
-    vi.stubGlobal("fetch", createFetchMock({ cart: () => Promise.resolve(response(200, cartWithTote)) }));
+    vi.stubGlobal(
+      "fetch",
+      createFetchMock({ cart: () => Promise.resolve(response(200, cartWithTote)) }),
+    );
     render(<Catalog />);
 
     fireEvent.click(await screen.findByRole("button", { name: "View details for Canvas Tote" }));
     expect(screen.getByRole("heading", { name: "Canvas Tote", level: 1 })).toBeInTheDocument();
 
     await enterCheckout();
-    expect(screen.queryByRole("heading", { name: "Canvas Tote", level: 1 })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Canvas Tote", level: 1 }),
+    ).not.toBeInTheDocument();
     expect(screen.getByLabelText("Quantity for Canvas Tote")).toHaveValue(2);
 
     fireEvent.click(screen.getByRole("button", { name: "Back to Market" }));
@@ -143,7 +170,7 @@ describe("Checkout review flow", () => {
     });
     const fetchMock = createFetchMock({
       cart: () => Promise.resolve(response(200, cartWithTote)),
-      cartMutation: () => pendingMutation
+      cartMutation: () => pendingMutation,
     });
     vi.stubGlobal("fetch", fetchMock);
     render(<Catalog />);
@@ -154,7 +181,7 @@ describe("Checkout review flow", () => {
     fireEvent.click(increase);
 
     const pendingButton = await screen.findByRole("button", {
-      name: "Increase quantity for Canvas Tote"
+      name: "Increase quantity for Canvas Tote",
     });
     expect(pendingButton).toBeDisabled();
     expect(screen.getByRole("status")).toHaveTextContent("Updating Cart...");
@@ -169,17 +196,19 @@ describe("Checkout review flow", () => {
     expect(fetchMock).toHaveBeenCalledWith(`/api/cart/items/${product.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quantity: 3 })
+      body: JSON.stringify({ quantity: 3 }),
     });
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Increase quantity for Canvas Tote" })).toHaveFocus()
+      expect(
+        screen.getByRole("button", { name: "Increase quantity for Canvas Tote" }),
+      ).toHaveFocus(),
     );
   });
 
   it("decreases quantity directly in Checkout and falls back to the quantity control", async () => {
     const fetchMock = createFetchMock({
       cart: () => Promise.resolve(response(200, cartWithTote)),
-      cartMutation: () => Promise.resolve(response(200, decreasedCart))
+      cartMutation: () => Promise.resolve(response(200, decreasedCart)),
     });
     vi.stubGlobal("fetch", fetchMock);
     render(<Catalog />);
@@ -194,7 +223,7 @@ describe("Checkout review flow", () => {
     expect(fetchMock).toHaveBeenCalledWith(`/api/cart/items/${product.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quantity: 1 })
+      body: JSON.stringify({ quantity: 1 }),
     });
     await waitFor(() => expect(screen.getByLabelText("Quantity for Canvas Tote")).toHaveFocus());
   });
@@ -202,7 +231,7 @@ describe("Checkout review flow", () => {
   it("updates quantity through the input directly in Checkout", async () => {
     const fetchMock = createFetchMock({
       cart: () => Promise.resolve(response(200, cartWithTote)),
-      cartMutation: () => Promise.resolve(response(200, quadrupledCart))
+      cartMutation: () => Promise.resolve(response(200, quadrupledCart)),
     });
     vi.stubGlobal("fetch", fetchMock);
     render(<Catalog />);
@@ -218,7 +247,7 @@ describe("Checkout review flow", () => {
     expect(fetchMock).toHaveBeenCalledWith(`/api/cart/items/${product.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quantity: 4 })
+      body: JSON.stringify({ quantity: 4 }),
     });
     await waitFor(() => expect(screen.getByLabelText("Quantity for Canvas Tote")).toHaveFocus());
   });
@@ -228,8 +257,8 @@ describe("Checkout review flow", () => {
       "fetch",
       createFetchMock({
         cart: () => Promise.resolve(response(200, cartWithTwoItems)),
-        cartMutation: () => Promise.resolve(response(200, oneItemCart))
-      })
+        cartMutation: () => Promise.resolve(response(200, oneItemCart)),
+      }),
     );
     render(<Catalog />);
 
@@ -249,8 +278,8 @@ describe("Checkout review flow", () => {
       "fetch",
       createFetchMock({
         cart: () => Promise.resolve(response(200, cartWithTwoItems)),
-        cartMutation: () => Promise.resolve(response(200, cartWithTote))
-      })
+        cartMutation: () => Promise.resolve(response(200, cartWithTote)),
+      }),
     );
     render(<Catalog />);
 
@@ -269,8 +298,8 @@ describe("Checkout review flow", () => {
       "fetch",
       createFetchMock({
         cart: () => Promise.resolve(response(200, cartWithTote)),
-        cartMutation: () => Promise.resolve(response(200, emptyCart))
-      })
+        cartMutation: () => Promise.resolve(response(200, emptyCart)),
+      }),
     );
     render(<Catalog />);
 
@@ -279,7 +308,10 @@ describe("Checkout review flow", () => {
     remove.focus();
     fireEvent.click(remove);
 
-    const emptyHeading = await screen.findByRole("heading", { name: "Your Cart is empty.", level: 2 });
+    const emptyHeading = await screen.findByRole("heading", {
+      name: "Your Cart is empty.",
+      level: 2,
+    });
     await waitFor(() => expect(emptyHeading).toHaveFocus());
     expect(screen.getByRole("heading", { name: "Checkout", level: 1 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Back to Market" })).toBeInTheDocument();
@@ -289,7 +321,7 @@ describe("Checkout review flow", () => {
   it("shows Cart errors directly in Checkout and supports Reload Cart", async () => {
     const fetchMock = createFetchMock({
       cart: () => Promise.resolve(response(200, cartWithTote)),
-      cartMutation: () => Promise.resolve(response(500))
+      cartMutation: () => Promise.resolve(response(500)),
     });
     vi.stubGlobal("fetch", fetchMock);
     render(<Catalog />);
@@ -299,9 +331,13 @@ describe("Checkout review flow", () => {
     increase.focus();
     fireEvent.click(increase);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("The Cart service failed. Try again.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The Cart service failed. Try again.",
+    );
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Increase quantity for Canvas Tote" })).toHaveFocus()
+      expect(
+        screen.getByRole("button", { name: "Increase quantity for Canvas Tote" }),
+      ).toHaveFocus(),
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Reload Cart" }));

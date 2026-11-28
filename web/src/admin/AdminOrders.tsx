@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatAmount } from "../formatAmount";
-import { AdminOrdersError, changeOrderStatus, listAdminOrders, type AdminOrder } from "../orders/adminOrdersApi";
+import {
+  AdminOrdersError,
+  changeOrderStatus,
+  listAdminOrders,
+  type AdminOrder,
+} from "../orders/adminOrdersApi";
 import { shipmentStatuses, type ShipmentStatus } from "../orders/ordersApi";
 import { formatWhen, statusLabel } from "../orders/shipmentText";
 import StatusPill from "../orders/StatusPill";
@@ -9,7 +14,10 @@ import StatusMessage from "../ui/StatusMessage";
 
 export const adminOrdersPath = "/admin/orders";
 
-type Load = { state: "loading" } | { state: "error"; forbidden: boolean } | { state: "ready"; orders: AdminOrder[] };
+type Load =
+  | { state: "loading" }
+  | { state: "error"; forbidden: boolean }
+  | { state: "ready"; orders: AdminOrder[] };
 type Filter = ShipmentStatus | "ALL";
 type Notice = { tone: "success" | "error"; text: string } | null;
 
@@ -23,7 +31,10 @@ export default function AdminOrders() {
     try {
       setLoad({ state: "ready", orders: await listAdminOrders() });
     } catch (error) {
-      setLoad({ state: "error", forbidden: error instanceof AdminOrdersError && error.kind === "forbidden" });
+      setLoad({
+        state: "error",
+        forbidden: error instanceof AdminOrdersError && error.kind === "forbidden",
+      });
     }
   }, []);
 
@@ -38,8 +49,13 @@ export default function AdminOrders() {
   const replace = (updated: AdminOrder) =>
     setLoad((current) =>
       current.state === "ready"
-        ? { state: "ready", orders: current.orders.map((order) => (order.orderId === updated.orderId ? updated : order)) }
-        : current
+        ? {
+            state: "ready",
+            orders: current.orders.map((order) =>
+              order.orderId === updated.orderId ? updated : order,
+            ),
+          }
+        : current,
     );
 
   const orders = load.state === "ready" ? load.orders : [];
@@ -48,19 +64,29 @@ export default function AdminOrders() {
   return (
     <section className="grid gap-5">
       <div>
-        <p className="font-mono text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-muted">Admin</p>
-        <h1 ref={headingRef} tabIndex={-1} className="text-[clamp(2rem,5vw,3.25rem)] font-black uppercase leading-none">
+        <p className="font-mono text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-muted">
+          Admin
+        </p>
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-[clamp(2rem,5vw,3.25rem)] font-black uppercase leading-none"
+        >
           Orders
         </h1>
         <p className="mt-2 max-w-xl text-sm text-muted">
-          Every order in the store. Change the status when you pack, ship or deliver; the customer sees it on their
-          tracking page.
+          Every order in the store. Change the status when you pack, ship or deliver; the customer
+          sees it on their tracking page.
         </p>
       </div>
-      {load.state === "loading" ? <StatusMessage tone="pending">Loading orders...</StatusMessage> : null}
+      {load.state === "loading" ? (
+        <StatusMessage tone="pending">Loading orders...</StatusMessage>
+      ) : null}
       {load.state === "error" ? (
         <StatusMessage tone="error">
-          {load.forbidden ? "Your account cannot manage orders." : "Orders could not be loaded. Reload the page to try again."}
+          {load.forbidden
+            ? "Your account cannot manage orders."
+            : "Orders could not be loaded. Reload the page to try again."}
         </StatusMessage>
       ) : null}
       {notice !== null ? <StatusMessage tone={notice.tone}>{notice.text}</StatusMessage> : null}
@@ -68,7 +94,10 @@ export default function AdminOrders() {
         <>
           <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
             {(["ALL", ...shipmentStatuses] as Filter[]).map((value) => {
-              const count = value === "ALL" ? orders.length : orders.filter((order) => order.status === value).length;
+              const count =
+                value === "ALL"
+                  ? orders.length
+                  : orders.filter((order) => order.status === value).length;
 
               return (
                 <button
@@ -85,12 +114,19 @@ export default function AdminOrders() {
           </div>
           {shown.length === 0 ? (
             <div className="rounded-sm border-[1.5px] border-dashed border-ink px-5 py-8">
-              <h2 className="text-2xl font-black uppercase">{orders.length === 0 ? "No orders yet" : "No orders in this status"}</h2>
+              <h2 className="text-2xl font-black uppercase">
+                {orders.length === 0 ? "No orders yet" : "No orders in this status"}
+              </h2>
             </div>
           ) : (
             <ul aria-label="Orders, newest first" className="m-0 grid list-none gap-2.5 p-0">
               {shown.map((order) => (
-                <OrderRow key={order.orderId} order={order} onChanged={replace} onNotice={setNotice} />
+                <OrderRow
+                  key={order.orderId}
+                  order={order}
+                  onChanged={replace}
+                  onNotice={setNotice}
+                />
               ))}
             </ul>
           )}
@@ -103,7 +139,7 @@ export default function AdminOrders() {
 function OrderRow({
   order,
   onChanged,
-  onNotice
+  onNotice,
 }: {
   order: AdminOrder;
   onChanged: (order: AdminOrder) => void;
@@ -114,9 +150,13 @@ function OrderRow({
   const final = order.status === "CANCELLED";
   const selectId = `status-${order.orderId}`;
 
-  useEffect(() => {
+  // Follow the saved status when it changes. Done while rendering instead of in an
+  // effect: a mount effect could run after the administrator's first choice and reset it.
+  const [seenStatus, setSeenStatus] = useState(order.status);
+  if (seenStatus !== order.status) {
+    setSeenStatus(order.status);
     setSelected(order.status);
-  }, [order.status]);
+  }
 
   const update = async () => {
     setWorking(true);
@@ -125,7 +165,10 @@ function OrderRow({
     try {
       const updated = await changeOrderStatus(order.orderId, selected);
       onChanged(updated);
-      onNotice({ tone: "success", text: `Order ${order.orderNumber} is now ${statusLabel[updated.status]}.` });
+      onNotice({
+        tone: "success",
+        text: `Order ${order.orderNumber} is now ${statusLabel[updated.status]}.`,
+      });
     } catch (error) {
       setSelected(order.status);
       onNotice({
@@ -133,7 +176,7 @@ function OrderRow({
         text:
           error instanceof AdminOrdersError && error.kind === "final"
             ? `Order ${order.orderNumber} cannot change status any more.`
-            : `Order ${order.orderNumber} could not be updated. Try again.`
+            : `Order ${order.orderNumber} could not be updated. Try again.`,
       });
     } finally {
       setWorking(false);
@@ -151,12 +194,17 @@ function OrderRow({
         <br />
         <span className="font-mono text-[0.75rem] text-muted">{order.customerEmail}</span>
       </p>
-      <span className="font-mono text-[1.05rem] font-semibold min-[48rem]:text-right">{formatAmount(order.total)}</span>
+      <span className="font-mono text-[1.05rem] font-semibold min-[48rem]:text-right">
+        {formatAmount(order.total)}
+      </span>
       <span>
         <StatusPill status={order.status} />
       </span>
       <div className="grid gap-1">
-        <label htmlFor={selectId} className="font-mono text-[0.7rem] uppercase tracking-[0.08em] text-muted">
+        <label
+          htmlFor={selectId}
+          className="font-mono text-[0.7rem] uppercase tracking-[0.08em] text-muted"
+        >
           Status
         </label>
         <div className="flex gap-2">
@@ -184,7 +232,9 @@ function OrderRow({
           </Button>
         </div>
         {selected === "CANCELLED" && !final ? (
-          <p className="m-0 text-[0.75rem] text-danger">Cancelling is final and returns the stock.</p>
+          <p className="m-0 text-[0.75rem] text-danger">
+            Cancelling is final and returns the stock.
+          </p>
         ) : null}
       </div>
     </li>

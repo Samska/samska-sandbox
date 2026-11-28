@@ -39,11 +39,11 @@ export interface TransactionalRequestCounts {
 export async function createProduct(
   request: APIRequestContext,
   name: string,
-  price: number
+  price: number,
 ): Promise<ProductFixture> {
   const response = await request.post("/api/products", {
     data: { name, description: `Synthetic E2E fixture for ${name}`, price },
-    headers: await xsrfHeaders(request)
+    headers: await xsrfHeaders(request),
   });
 
   expect(response.status(), `create product ${name}`).toBe(201);
@@ -65,7 +65,7 @@ export async function clearCart(request: APIRequestContext): Promise<CartDto> {
 
   for (const item of initial.items) {
     const response = await request.delete(`/api/cart/items/${encodeURIComponent(item.productId)}`, {
-      headers: await xsrfHeaders(request)
+      headers: await xsrfHeaders(request),
     });
     expect(response.status(), `remove ${item.productId} from cart`).toBe(200);
   }
@@ -97,7 +97,7 @@ export function trackTransactionalRequests(page: Page): TransactionalRequestCoun
   });
 
   return {
-    orderPosts: () => orderPosts.length
+    orderPosts: () => orderPosts.length,
   };
 }
 
@@ -105,7 +105,7 @@ export function trackTransactionalRequests(page: Page): TransactionalRequestCoun
 export async function createOrderViaApi(
   request: APIRequestContext,
   productId: string,
-  quantity: number
+  quantity: number,
 ): Promise<OrderDto> {
   const headers = await xsrfHeaders(request);
   const added = await request.post("/api/cart/items", { data: { productId, quantity }, headers });
@@ -114,7 +114,7 @@ export async function createOrderViaApi(
 
   const order = await request.post("/api/orders", {
     data: { requestId: crypto.randomUUID(), cartRevision: cart.revision },
-    headers
+    headers,
   });
   expect(order.status(), "place order").toBe(201);
   return (await order.json()) as OrderDto;

@@ -3,6 +3,7 @@ import AdminProductCreate from "./admin/AdminProductCreate";
 import AdminProductEdit from "./admin/AdminProductEdit";
 import AdminOrders, { adminOrdersPath } from "./admin/AdminOrders";
 import AdminProducts from "./admin/AdminProducts";
+import AdminSecurity, { adminSecurityPath } from "./admin/AdminSecurity";
 import Catalog from "./catalog/Catalog";
 import AccountPage, { accountPath } from "./auth/AccountPage";
 import { useAuth, type AuthState } from "./auth/AuthContext";
@@ -36,8 +37,7 @@ export default function App() {
   const isMarket = path === marketPath;
   const isStorefront = isMarket || path === checkoutPath;
   const isOrders = path === ordersPath || path.startsWith(`${ordersPath}/`);
-  const isAdmin =
-    path === adminProductsPath || path.startsWith(`${adminProductsPath}/`);
+  const isAdmin = path === adminProductsPath || path.startsWith(`${adminProductsPath}/`);
   const isOperations = path === operationsPath;
   const inAdminArea = isAdmin || isOperations || path.startsWith("/admin/");
 
@@ -66,12 +66,19 @@ export default function App() {
           >
             <svg aria-hidden="true" viewBox="0 0 34 34" className="h-8 w-8 flex-none">
               <circle cx="17" cy="17" r="15" fill="none" stroke="currentColor" strokeWidth="2.5" />
-              <circle cx="17" cy="17" r="7" className="fill-brand" stroke="currentColor" strokeWidth="2" />
+              <circle
+                cx="17"
+                cy="17"
+                r="7"
+                className="fill-brand"
+                stroke="currentColor"
+                strokeWidth="2"
+              />
               <path d="M17 0v6M17 28v6M0 17h6M28 17h6" stroke="currentColor" strokeWidth="2" />
             </svg>
             <span className="text-[1.3rem] font-black uppercase tracking-[0.02em] [font-stretch:125%]">
               Samska
-            </span>
+            </span>{" "}
             <span
               aria-hidden="true"
               className="self-start rounded-[3px] border-[1.5px] border-ink px-1.5 font-mono text-[0.6rem] font-medium tracking-[0.14em] max-[34rem]:hidden"
@@ -105,7 +112,11 @@ export default function App() {
                 Orders
               </a>
             ) : null}
-            <AccountControls state={auth.state} onSignOut={auth.signOut} isCurrent={path === accountPath} />
+            <AccountControls
+              state={auth.state}
+              onSignOut={auth.signOut}
+              isCurrent={path === accountPath}
+            />
             <span className="mt-2 min-[40rem]:ml-2 min-[40rem]:mt-0">
               <ThemeToggle />
             </span>
@@ -121,7 +132,9 @@ export default function App() {
       </main>
       <footer className="border-t-2 border-ink bg-surface">
         <div className="mx-auto flex w-[min(100%-2.5rem,76rem)] flex-wrap items-center justify-between gap-2 py-6 text-sm text-muted">
-          <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-ink">Samska Store</p>
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-ink">
+            Samska Store
+          </p>
           <p>© 2026 Samska Store.</p>
         </div>
       </footer>
@@ -134,7 +147,7 @@ function AdminShell({
   path,
   auth,
   onSignOut,
-  children
+  children,
 }: {
   path: string;
   auth: AuthState;
@@ -143,7 +156,8 @@ function AdminShell({
 }) {
   const inOperations = path === operationsPath;
   const inOrders = path === adminOrdersPath;
-  const inProducts = !inOperations && !inOrders;
+  const inSecurity = path === adminSecurityPath;
+  const inProducts = !inOperations && !inOrders && !inSecurity;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -155,21 +169,46 @@ function AdminShell({
       </a>
       <header className="sticky top-0 z-20 border-b-2 border-ink bg-ink text-canvas">
         <div className="mx-auto flex min-h-[3.75rem] w-[min(100%-2.5rem,76rem)] flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1 sm:gap-x-6">
-          <a className="inline-flex items-center gap-2.5 text-canvas no-underline" href={adminProductsPath} aria-label="Samska Admin home">
-            <span className="text-[1.3rem] font-black uppercase tracking-[0.02em] [font-stretch:125%]">Samska</span>
+          <a
+            className="inline-flex items-center gap-2.5 text-canvas no-underline"
+            href={adminProductsPath}
+            aria-label="Samska Admin home"
+          >
+            <span className="text-[1.3rem] font-black uppercase tracking-[0.02em] [font-stretch:125%]">
+              Samska
+            </span>{" "}
             <span className="self-start rounded-[3px] border-[1.5px] border-canvas px-1.5 font-mono text-[0.6rem] font-medium tracking-[0.14em]">
               ADMIN
             </span>
           </a>
           <HeaderMenu label="Admin" inverted>
-            <a className={adminNavClassName(inProducts)} href={adminProductsPath} aria-current={inProducts ? "page" : undefined}>
+            <a
+              className={adminNavClassName(inProducts)}
+              href={adminProductsPath}
+              aria-current={inProducts ? "page" : undefined}
+            >
               Products
             </a>
-            <a className={adminNavClassName(inOrders)} href={adminOrdersPath} aria-current={inOrders ? "page" : undefined}>
+            <a
+              className={adminNavClassName(inOrders)}
+              href={adminOrdersPath}
+              aria-current={inOrders ? "page" : undefined}
+            >
               Orders
             </a>
-            <a className={adminNavClassName(inOperations)} href={operationsPath} aria-current={inOperations ? "page" : undefined}>
+            <a
+              className={adminNavClassName(inOperations)}
+              href={operationsPath}
+              aria-current={inOperations ? "page" : undefined}
+            >
               Operations
+            </a>
+            <a
+              className={adminNavClassName(inSecurity)}
+              href={adminSecurityPath}
+              aria-current={inSecurity ? "page" : undefined}
+            >
+              Security
             </a>
             <a className={adminNavClassName(false)} href="/">
               View store
@@ -203,14 +242,16 @@ function AdminShell({
 
 function adminNavClassName(isCurrent: boolean): string {
   return `flex min-h-12 items-center rounded-sm border-[1.5px] px-3 font-mono text-[0.8rem] font-medium uppercase tracking-[0.06em] no-underline min-[40rem]:inline-flex min-[40rem]:min-h-0 min-[40rem]:py-2.5 ${
-    isCurrent ? "border-canvas bg-canvas text-ink" : "border-transparent text-canvas hover:border-canvas"
+    isCurrent
+      ? "border-canvas bg-canvas text-ink"
+      : "border-transparent text-canvas hover:border-canvas"
   }`;
 }
 
 function AccountControls({
   state,
   onSignOut,
-  isCurrent
+  isCurrent,
 }: {
   state: AuthState;
   onSignOut: () => Promise<void>;
@@ -222,7 +263,12 @@ function AccountControls({
         <span className="max-w-[10rem] truncate px-2 font-mono text-[0.75rem] text-muted max-[40rem]:hidden">
           {state.account.displayName}
         </span>
-        <Button className="max-[39.99rem]:order-last max-[39.99rem]:mt-2 max-[39.99rem]:min-h-12 max-[39.99rem]:w-full" variant="secondary" size="sm" onClick={() => void onSignOut().then(() => window.location.assign("/"))}>
+        <Button
+          className="max-[39.99rem]:order-last max-[39.99rem]:mt-2 max-[39.99rem]:min-h-12 max-[39.99rem]:w-full"
+          variant="secondary"
+          size="sm"
+          onClick={() => void onSignOut().then(() => window.location.assign("/"))}
+        >
           Sign out
         </Button>
       </>
@@ -257,6 +303,7 @@ function renderSurface(path: string, auth: AuthState) {
     path === adminProductsPath ||
     path.startsWith(`${adminProductsPath}/`) ||
     isOperationsPath ||
+    path === adminSecurityPath ||
     path === adminOrdersPath;
 
   if ((isCheckout || isAdminPath || isOrdersPath) && auth.status === "loading") {
@@ -311,6 +358,10 @@ function renderSurface(path: string, auth: AuthState) {
     return <OperationsPage />;
   }
 
+  if (path === adminSecurityPath) {
+    return <AdminSecurity />;
+  }
+
   if (path === adminOrdersPath) {
     return <AdminOrders />;
   }
@@ -346,8 +397,6 @@ function decodePathSegment(segment: string): string | null {
 
 function navLinkClassName(isCurrent: boolean): string {
   return `flex min-h-12 items-center rounded-sm border-[1.5px] px-3 font-mono text-[0.8rem] font-medium uppercase tracking-[0.06em] no-underline min-[40rem]:inline-flex min-[40rem]:min-h-0 min-[40rem]:py-2.5 ${
-    isCurrent
-      ? "border-ink bg-ink text-canvas"
-      : "border-transparent text-ink hover:border-ink"
+    isCurrent ? "border-ink bg-ink text-canvas" : "border-transparent text-ink hover:border-ink"
   }`;
 }

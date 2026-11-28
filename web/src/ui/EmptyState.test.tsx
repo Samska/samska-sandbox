@@ -11,7 +11,7 @@ describe("EmptyState", () => {
         <a className={emptyActionClassName} href="/add">
           Add something
         </a>
-      </EmptyState>
+      </EmptyState>,
     );
 
     const block = screen.getByText("Nothing here.").parentElement;
@@ -24,7 +24,7 @@ describe("EmptyState", () => {
     const { container } = render(
       <EmptyState>
         <EmptyTitle as="h2">Empty slip</EmptyTitle>
-      </EmptyState>
+      </EmptyState>,
     );
 
     expect(screen.getByRole("heading", { level: 2, name: "Empty slip" })).toBeInTheDocument();

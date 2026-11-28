@@ -4,15 +4,17 @@ import CartPanel from "./Cart";
 import type { CartResponse } from "./cartApi";
 
 const cart: CartResponse = {
-  items: [{
-    productId: "f84c1a1d-6d7a-4c07-b40f-3c5ca66ab612",
-    name: "Canvas Tote",
-    quantity: 2,
-    unitPrice: 12.5,
-    lineSubtotal: 25
-  }],
+  items: [
+    {
+      productId: "f84c1a1d-6d7a-4c07-b40f-3c5ca66ab612",
+      name: "Canvas Tote",
+      quantity: 2,
+      unitPrice: 12.5,
+      lineSubtotal: 25,
+    },
+  ],
   total: 25,
-  revision: 1
+  revision: 1,
 };
 
 describe("CartPanel", () => {
@@ -25,7 +27,7 @@ describe("CartPanel", () => {
         onRetry={vi.fn()}
         onUpdateQuantity={vi.fn()}
         onRemoveItem={vi.fn()}
-      />
+      />,
     );
 
     expect(screen.getByText("Your Cart is empty.")).toBeInTheDocument();
@@ -47,7 +49,7 @@ describe("CartPanel", () => {
         onRetry={vi.fn()}
         onUpdateQuantity={onUpdateQuantity}
         onRemoveItem={vi.fn()}
-      />
+      />,
     );
 
     const quantityInput = screen.getByLabelText("Quantity for Canvas Tote");
@@ -78,7 +80,7 @@ describe("CartPanel", () => {
         onUpdateQuantity={vi.fn()}
         onRemoveItem={vi.fn()}
         onClose={onClose}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Close Cart" }));
@@ -96,7 +98,7 @@ describe("CartPanel", () => {
         onRetry={vi.fn()}
         onUpdateQuantity={vi.fn()}
         onRemoveItem={onRemoveItem}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Remove Canvas Tote" }));
@@ -116,7 +118,7 @@ describe("CartPanel", () => {
         onRetry={vi.fn()}
         onUpdateQuantity={onUpdateQuantity}
         onRemoveItem={vi.fn()}
-      />
+      />,
     );
 
     const quantityInput = screen.getByLabelText("Quantity for Canvas Tote");
@@ -131,7 +133,7 @@ describe("CartPanel", () => {
     const singleItemCart: CartResponse = {
       items: [{ ...cart.items[0], quantity: 1, lineSubtotal: 12.5 }],
       total: 12.5,
-      revision: 1
+      revision: 1,
     };
     render(
       <CartPanel
@@ -141,10 +143,12 @@ describe("CartPanel", () => {
         onRetry={vi.fn()}
         onUpdateQuantity={vi.fn()}
         onRemoveItem={vi.fn()}
-      />
+      />,
     );
 
-    expect(screen.getByRole("button", { name: "Decrease quantity for Canvas Tote" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Decrease quantity for Canvas Tote" }),
+    ).toBeDisabled();
   });
 
   it("renders server failures and pending state", () => {
@@ -157,12 +161,14 @@ describe("CartPanel", () => {
         onRetry={onRetry}
         onUpdateQuantity={vi.fn()}
         onRemoveItem={vi.fn()}
-      />
+      />,
     );
 
     expect(screen.getByRole("alert")).toHaveTextContent("The Cart service failed. Try again.");
     expect(screen.getByLabelText("Quantity for Canvas Tote")).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Increase quantity for Canvas Tote" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Increase quantity for Canvas Tote" }),
+    ).toBeDisabled();
     expect(screen.getByRole("button", { name: "Remove Canvas Tote" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Reload Cart" })).toBeDisabled();
 
@@ -180,7 +186,7 @@ describe("CartPanel", () => {
         onUpdateQuantity={vi.fn()}
         onRemoveItem={vi.fn()}
         onCheckout={onCheckout}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
@@ -195,7 +201,7 @@ describe("CartPanel", () => {
         onUpdateQuantity={vi.fn()}
         onRemoveItem={vi.fn()}
         onCheckout={onCheckout}
-      />
+      />,
     );
 
     expect(screen.queryByRole("button", { name: "Checkout" })).not.toBeInTheDocument();

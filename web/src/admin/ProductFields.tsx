@@ -57,7 +57,7 @@ export default function ProductFields({
   onChange,
   error,
   disabled,
-  nameInputRef
+  nameInputRef,
 }: {
   idPrefix: string;
   values: ProductFieldValues;

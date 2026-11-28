@@ -3,9 +3,19 @@ import { createOrder, OrderApiError } from "./orderApi";
 
 const requestId = "aaaaaaaa-1111-1111-1111-111111111111";
 const order = {
-  orderId: "bbbbbbbb-2222-2222-2222-222222222222", orderNumber: "SK-000128", cartRevision: 1,
-  items: [{ productId: "cccccccc-3333-3333-3333-333333333333", name: "Canvas Tote",
-    unitPrice: 12.5, quantity: 2, lineSubtotal: 25 }], total: 25
+  orderId: "bbbbbbbb-2222-2222-2222-222222222222",
+  orderNumber: "SK-000128",
+  cartRevision: 1,
+  items: [
+    {
+      productId: "cccccccc-3333-3333-3333-333333333333",
+      name: "Canvas Tote",
+      unitPrice: 12.5,
+      quantity: 2,
+      lineSubtotal: 25,
+    },
+  ],
+  total: 25,
 };
 
 function response(status: number, body: unknown): Response {
@@ -20,8 +30,9 @@ describe("Order API adapter", () => {
     vi.stubGlobal("fetch", fetchMock);
     expect(await createOrder(requestId, 1)).toEqual(order);
     expect(fetchMock).toHaveBeenCalledWith("/api/orders", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ requestId, cartRevision: 1 })
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ requestId, cartRevision: 1 }),
     });
     fetchMock.mockResolvedValue(response(200, order));
     expect(await createOrder(requestId, 1)).toEqual(order);

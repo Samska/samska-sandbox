@@ -3,13 +3,13 @@ import {
   createProduct,
   getProduct,
   uploadProductMedia,
-  type ProductResponse
+  type ProductResponse,
 } from "../catalog/catalogApi";
 import ProductFields, {
   stockToSend,
   validateProductFields,
   type ProductFieldError,
-  type ProductFieldValues
+  type ProductFieldValues,
 } from "./ProductFields";
 import ProductImageSection from "./ProductImageSection";
 import useFilePreview from "./useFilePreview";
@@ -28,7 +28,12 @@ type PostCreateImageState =
   | { kind: "unknown" };
 
 export default function AdminProductCreate() {
-  const [values, setValues] = useState<ProductFieldValues>({ name: "", description: "", price: "", stock: "25" });
+  const [values, setValues] = useState<ProductFieldValues>({
+    name: "",
+    description: "",
+    price: "",
+    stock: "25",
+  });
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const previewUrl = useFilePreview(selectedFile);
   const [fieldError, setFieldError] = useState<ProductFieldError | null>(null);
@@ -93,7 +98,7 @@ export default function AdminProductCreate() {
         description: values.description,
         price: Number(values.price),
         mediaKey: null,
-        ...stockField(values)
+        ...stockField(values),
       });
       setCreatedProduct(created);
       setIsCreating(false);
@@ -140,7 +145,7 @@ export default function AdminProductCreate() {
             setImageState({
               kind: "failed",
               message:
-                "The upload could not be confirmed, and the Product currently has no uploaded image."
+                "The upload could not be confirmed, and the Product currently has no uploaded image.",
             });
           }
         } catch {
@@ -173,7 +178,8 @@ export default function AdminProductCreate() {
       } else {
         setImageState({
           kind: "failed",
-          message: "No uploaded image was found for this Product. Choose an image and retry the upload."
+          message:
+            "No uploaded image was found for this Product. Choose an image and retry the upload.",
         });
       }
     } catch {
@@ -194,7 +200,9 @@ export default function AdminProductCreate() {
   return (
     <section className="mx-auto grid w-full max-w-3xl gap-6" aria-labelledby="admin-create-heading">
       <div className="grid gap-1.5">
-        <p className="font-mono text-[0.75rem] font-medium uppercase tracking-[0.14em] text-muted">Admin</p>
+        <p className="font-mono text-[0.75rem] font-medium uppercase tracking-[0.14em] text-muted">
+          Admin
+        </p>
         <h1
           id="admin-create-heading"
           className="text-[clamp(1.75rem,3.5vw,2.5rem)] leading-[1.1] tracking-[-0.03em] text-ink"
@@ -317,7 +325,10 @@ export default function AdminProductCreate() {
             <Button ref={submitButtonRef} type="submit" disabled={isBusy}>
               {isCreating ? "Creating Product..." : "Create Product"}
             </Button>
-            <a className="text-sm font-bold text-brand-dark underline decoration-brand decoration-2 underline-offset-4" href="/admin/products">
+            <a
+              className="text-sm font-bold text-brand-dark underline decoration-brand decoration-2 underline-offset-4"
+              href="/admin/products"
+            >
               Cancel
             </a>
           </div>

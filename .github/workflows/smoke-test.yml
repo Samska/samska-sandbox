@@ -1,0 +1,50 @@
+name: Smoke test
+
+# Read-only checks of a deployed store (SS-117). The scheduled run is also the uptime check: a failing run
+# marks the workflow failed and GitHub notifies the repository owner. Scheduled workflows run only from the
+# default branch, so the schedule starts once the release is on main.
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Store address to check, for example https://staging.samska.dev"
+        required: true
+        default: "https://store.samska.dev"
+  schedule:
+    - cron: "17 */2 * * *"
+
+permissions: {}
+
+jobs:
+  smoke:
+    name: Smoke test ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: production
+            url: https://store.samska.dev
+          - name: staging
+            url: https://staging.samska.dev
+    steps:
+      - name: Check out the smoke test script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - name: Run the smoke test
+        env:
+          # A manual run checks only the address that was typed; a scheduled run checks the matrix entry.
+          TARGET_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.base_url || matrix.url }}
+          SMOKE_WAIT_SECONDS: "120"
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ matrix.name }}" != "production" ]; then
+            echo "Manual run: only the first matrix entry runs, against the typed address."
+            exit 0
+          fi
+          scripts/smoke-test.sh "$TARGET_URL"

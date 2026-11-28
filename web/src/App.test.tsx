@@ -9,13 +9,16 @@ afterEach(() => {
 });
 
 function stubFetch() {
-  vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
-    if (String(input) === "/api/products") {
-      return Promise.resolve(response(200, []));
-    }
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo | URL) => {
+      if (String(input) === "/api/products") {
+        return Promise.resolve(response(200, []));
+      }
 
-    return Promise.resolve(response(200, { items: [], total: 0, revision: 0 }));
-  }));
+      return Promise.resolve(response(200, { items: [], total: 0, revision: 0 }));
+    }),
+  );
 }
 
 describe("App", () => {
@@ -56,7 +59,9 @@ describe("App", () => {
 
     const navigation = screen.getByRole("navigation", { name: "Primary" });
     expect(within(navigation).getByRole("link", { name: "Market" }).className).toContain("bg-ink");
-    expect(within(navigation).getByRole("link", { name: "Admin" }).className).not.toContain("bg-ink");
+    expect(within(navigation).getByRole("link", { name: "Admin" }).className).not.toContain(
+      "bg-ink",
+    );
   });
 
   it("renders the Admin Product surface at /admin/products", async () => {
@@ -65,13 +70,21 @@ describe("App", () => {
     render(<App />);
 
     expect(
-      await screen.findByRole("heading", { name: "Product management", level: 1 })
+      await screen.findByRole("heading", { name: "Product management", level: 1 }),
     ).toBeInTheDocument();
 
     const navigation = screen.getByRole("navigation", { name: "Admin" });
-    expect(within(navigation).getByRole("link", { name: "Products" })).toHaveAttribute("aria-current", "page");
-    expect(within(navigation).getByRole("link", { name: "Operations" })).not.toHaveAttribute("aria-current");
-    expect(within(navigation).getByRole("link", { name: "View store" })).toHaveAttribute("href", "/");
+    expect(within(navigation).getByRole("link", { name: "Products" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(navigation).getByRole("link", { name: "Operations" })).not.toHaveAttribute(
+      "aria-current",
+    );
+    expect(within(navigation).getByRole("link", { name: "View store" })).toHaveAttribute(
+      "href",
+      "/",
+    );
     // The Admin area carries no storefront navigation.
     expect(screen.queryByRole("navigation", { name: "Primary" })).not.toBeInTheDocument();
   });
@@ -82,13 +95,11 @@ describe("App", () => {
     render(<App />);
 
     expect(
-      screen.getByRole("heading", { name: "This page does not exist", level: 1 })
+      screen.getByRole("heading", { name: "This page does not exist", level: 1 }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Go to Market" })).toHaveAttribute("href", "/");
     expect(screen.queryByRole("heading", { name: "Products", level: 1 })).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { name: "Product management" })
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Product management" })).not.toBeInTheDocument();
   });
 
   it("treats a trailing slash on the Admin path as the Admin surface", async () => {
@@ -97,7 +108,7 @@ describe("App", () => {
     render(<App />);
 
     expect(
-      await screen.findByRole("heading", { name: "Product management", level: 1 })
+      await screen.findByRole("heading", { name: "Product management", level: 1 }),
     ).toBeInTheDocument();
   });
 
@@ -107,12 +118,15 @@ describe("App", () => {
     render(<App />);
 
     expect(
-      await screen.findByRole("heading", { name: "Create Product", level: 1 })
+      await screen.findByRole("heading", { name: "Create Product", level: 1 }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Products", level: 1 })).not.toBeInTheDocument();
 
     const navigation = screen.getByRole("navigation", { name: "Admin" });
-    expect(within(navigation).getByRole("link", { name: "Products" })).toHaveAttribute("aria-current", "page");
+    expect(within(navigation).getByRole("link", { name: "Products" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("renders the dedicated edit form at /admin/products/{id}/edit", async () => {
@@ -128,10 +142,10 @@ describe("App", () => {
             description: "A sturdy everyday tote.",
             price: 12.5,
             mediaKey: null,
-            uploadedMediaId: null
-          })
-        )
-      )
+            uploadedMediaId: null,
+          }),
+        ),
+      ),
     );
     render(<App />);
 
@@ -145,7 +159,7 @@ describe("App", () => {
     render(<App />);
 
     expect(
-      screen.getByRole("heading", { name: "This page does not exist", level: 1 })
+      screen.getByRole("heading", { name: "This page does not exist", level: 1 }),
     ).toBeInTheDocument();
   });
 
@@ -155,7 +169,7 @@ describe("App", () => {
     render(<App />);
 
     expect(
-      screen.getByRole("heading", { name: "This page does not exist", level: 1 })
+      screen.getByRole("heading", { name: "This page does not exist", level: 1 }),
     ).toBeInTheDocument();
   });
 
@@ -170,7 +184,7 @@ describe("App", () => {
     const navigation = screen.getByRole("navigation", { name: "Primary" });
     expect(within(navigation).getByRole("link", { name: "Market" })).toHaveAttribute(
       "aria-current",
-      "page"
+      "page",
     );
   });
 
@@ -180,7 +194,7 @@ describe("App", () => {
     render(<App />);
 
     expect(
-      screen.getByRole("heading", { name: "This page does not exist", level: 1 })
+      screen.getByRole("heading", { name: "This page does not exist", level: 1 }),
     ).toBeInTheDocument();
   });
 });
@@ -188,6 +202,6 @@ describe("App", () => {
 function response(status: number, body?: unknown): Response {
   return {
     status,
-    json: async () => body
+    json: async () => body,
   } as Response;
 }

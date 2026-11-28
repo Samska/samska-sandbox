@@ -20,7 +20,7 @@ export default function ProductBrowse({
   cartTrigger,
   searchTerm,
   onSearchTermChange,
-  onSearchInputRef
+  onSearchInputRef,
 }: {
   products: ProductResponse[];
   isPending: boolean;
@@ -75,10 +75,7 @@ export default function ProductBrowse({
         <p className="font-mono text-[0.75rem] font-medium uppercase tracking-[0.14em] text-muted">
           Catalog
         </p>
-        <h1
-          id="product-browse-heading"
-          className="text-[clamp(2.5rem,7vw,5rem)] text-ink"
-        >
+        <h1 id="product-browse-heading" className="text-[clamp(2.5rem,7vw,5rem)] text-ink">
           Products
         </h1>
         <p className="text-muted">Browse available products for your next order.</p>
@@ -98,11 +95,7 @@ export default function ProductBrowse({
             )}
           </FormField>
           {searchTerm.length > 0 ? (
-            <Button
-              variant="secondary"
-              className="justify-self-start"
-              onClick={handleClearSearch}
-            >
+            <Button variant="secondary" className="justify-self-start" onClick={handleClearSearch}>
               Clear search
             </Button>
           ) : null}
@@ -128,7 +121,10 @@ export default function ProductBrowse({
             Create a synthetic Product in Admin to start a First Order journey. New Products will
             appear here once they exist.
           </p>
-          <a className="w-fit font-bold text-brand-dark underline decoration-brand decoration-2 underline-offset-4" href="/admin/products/new">
+          <a
+            className="w-fit font-bold text-brand-dark underline decoration-brand decoration-2 underline-offset-4"
+            href="/admin/products/new"
+          >
             Create a synthetic Product
           </a>
         </div>
@@ -142,24 +138,22 @@ export default function ProductBrowse({
       {!isPending && error === null && visibleProducts.length > 0 ? (
         <ul className="grid list-none gap-6 p-0 m-0 min-[32rem]:grid-cols-2 min-[47rem]:grid-cols-3 min-[62rem]:grid-cols-4">
           {visibleProducts.map((product) => (
-            <li
-              key={product.id}
-              className="grid grid-rows-[auto_minmax(0,1fr)_auto] gap-3"
-            >
+            <li key={product.id} className="grid grid-rows-[auto_minmax(0,1fr)_auto] gap-3">
               <div className="relative">
                 <ProductMedia product={product} variant="card" />
                 <span className="absolute right-3 top-3">
                   <StockBadge product={product} />
                 </span>
                 <p className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-full border-[1.5px] border-ink bg-surface px-3 py-1 font-mono text-sm font-semibold text-ink">
-                  <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full border-[1.5px] border-ink" />
+                  <span
+                    aria-hidden="true"
+                    className="h-2.5 w-2.5 rounded-full border-[1.5px] border-ink"
+                  />
                   {formatAmount(product.price)}
                 </p>
               </div>
               <div className="grid min-w-0 content-start gap-1">
-                <h3 className="text-xl text-ink">
-                  {product.name}
-                </h3>
+                <h3 className="text-xl text-ink">{product.name}</h3>
                 <p className="line-clamp-2 text-sm leading-relaxed text-muted">
                   {product.description}
                 </p>
@@ -179,7 +173,7 @@ export default function ProductBrowse({
                   className="flex-1"
                   onClick={() => void onAdd(product)}
                   disabled={isCartPending || isSoldOut(product)}
-                  aria-label={`Add ${product.name} to Cart`}
+                  aria-label={`${isSoldOut(product) ? "Sold out" : "Add to Cart"}: ${product.name}`}
                 >
                   {isSoldOut(product) ? "Sold out" : "Add to Cart"}
                 </Button>

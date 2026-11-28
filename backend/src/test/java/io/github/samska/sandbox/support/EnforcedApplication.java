@@ -27,6 +27,8 @@ public final class EnforcedApplication implements AutoCloseable {
     public static final String ADMIN_EMAIL = "admin@samska.test";
     public static final String CUSTOMER_PASSWORD = "correct-horse";
     public static final String ADMIN_PASSWORD = "synthetic-admin-pass";
+    /** A synthetic 32-byte key (base64) so two-step sign-in can be exercised; it protects nothing real. */
+    public static final String TWO_STEP_KEY = "c3ludGhldGljLXR3by1zdGVwLWtleS0zMi1ieXRlcyE=";
 
     private final ConfigurableApplicationContext context;
     private final URI base;
@@ -47,7 +49,8 @@ public final class EnforcedApplication implements AutoCloseable {
                 "--spring.main.banner-mode=off",
                 "--samska.security.enforced=true",
                 "--samska.admin.email=" + ADMIN_EMAIL,
-                "--samska.admin.password=" + ADMIN_PASSWORD));
+                "--samska.admin.password=" + ADMIN_PASSWORD,
+                "--samska.security.two-step-key=" + TWO_STEP_KEY));
         arguments.addAll(Arrays.asList(extraArguments));
         var context = new SpringApplicationBuilder(SamskaSandboxApplication.class)
                 .web(WebApplicationType.SERVLET)
@@ -57,6 +60,7 @@ public final class EnforcedApplication implements AutoCloseable {
         jdbc.execute("TRUNCATE TABLE order_items, order_status_events, orders");
         jdbc.execute("TRUNCATE TABLE cart_items, cart CASCADE");
         jdbc.execute("TRUNCATE TABLE product_media, products CASCADE");
+        jdbc.execute("TRUNCATE TABLE account_recovery_codes, account_two_step");
         jdbc.execute("DELETE FROM accounts WHERE email <> '" + ADMIN_EMAIL + "'");
         return app;
     }
@@ -66,7 +70,12 @@ public final class EnforcedApplication implements AutoCloseable {
     }
 
     public Client client() {
-        return new Client(base);
+        return new Client(base, new CookieManager(null, CookiePolicy.ACCEPT_ALL));
+    }
+
+    /** The same browser (cookie jar) talking to this application, as after the server restarted. */
+    public Client continueSession(Client previous) {
+        return new Client(base, previous.cookies);
     }
 
     /**
@@ -96,11 +105,12 @@ public final class EnforcedApplication implements AutoCloseable {
     public static final class Client {
 
         private final URI base;
-        private final CookieManager cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
+        private final CookieManager cookies;
         private final HttpClient http;
 
-        private Client(URI base) {
+        private Client(URI base, CookieManager cookies) {
             this.base = base;
+            this.cookies = cookies;
             this.http = HttpClient.newBuilder().cookieHandler(cookies).connectTimeout(Duration.ofSeconds(5)).build();
         }
 

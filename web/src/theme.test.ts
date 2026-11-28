@@ -76,7 +76,7 @@ const textPairs: Array<[string, string]> = [
   ["ink", "media-teal"],
   ["ink", "media-olive"],
   ["ink", "media-rose"],
-  ["ink", "media-slate"]
+  ["ink", "media-slate"],
 ];
 
 describe("Bench theme tokens", () => {
@@ -95,17 +95,23 @@ describe("Bench theme tokens", () => {
     }
   });
 
-  it.each(textPairs)("keeps %s on %s at WCAG AA text contrast in light mode", (foreground, background) => {
-    expect(contrast(light[foreground], light[background])).toBeGreaterThanOrEqual(4.5);
-  });
+  it.each(textPairs)(
+    "keeps %s on %s at WCAG AA text contrast in light mode",
+    (foreground, background) => {
+      expect(contrast(light[foreground], light[background])).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 
-  it.each(textPairs)("keeps %s on %s at WCAG AA text contrast in dark mode", (foreground, background) => {
-    expect(contrast(dark[foreground], dark[background])).toBeGreaterThanOrEqual(4.5);
-  });
+  it.each(textPairs)(
+    "keeps %s on %s at WCAG AA text contrast in dark mode",
+    (foreground, background) => {
+      expect(contrast(dark[foreground], dark[background])).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 
   it.each([
     ["light", light],
-    ["dark", dark]
+    ["dark", dark],
   ] as const)("keeps the focus ring and strong borders visible in %s mode", (_name, theme) => {
     expect(contrast(theme.focus, theme.canvas)).toBeGreaterThanOrEqual(3);
     expect(contrast(theme.focus, theme.surface)).toBeGreaterThanOrEqual(3);

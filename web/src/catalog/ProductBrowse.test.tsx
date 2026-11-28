@@ -10,7 +10,7 @@ const products: ProductResponse[] = [
     description: "A slim steel arc.",
     price: 129,
     mediaKey: null,
-    uploadedMediaId: null
+    uploadedMediaId: null,
   } as ProductResponse,
   {
     id: "22222222-2222-2222-2222-222222222222",
@@ -18,8 +18,8 @@ const products: ProductResponse[] = [
     description: "Hand-glazed stoneware.",
     price: 68,
     mediaKey: null,
-    uploadedMediaId: null
-  } as ProductResponse
+    uploadedMediaId: null,
+  } as ProductResponse,
 ];
 
 function renderBrowse(overrides: Partial<Parameters<typeof ProductBrowse>[0]> = {}) {
@@ -38,7 +38,7 @@ function renderBrowse(overrides: Partial<Parameters<typeof ProductBrowse>[0]> = 
       onSearchTermChange={() => undefined}
       onSearchInputRef={() => undefined}
       {...overrides}
-    />
+    />,
   );
 }
 
@@ -65,8 +65,10 @@ describe("ProductBrowse (Bench catalog)", () => {
   it("keeps the accessible names tests and screen readers rely on", () => {
     renderBrowse();
 
-    expect(screen.getByRole("button", { name: "View details for Arc Table Lamp" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add Terra Vessel to Cart" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "View details for Arc Table Lamp" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add to Cart: Terra Vessel" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Products", level: 1 })).toBeInTheDocument();
   });
 
@@ -106,14 +108,14 @@ describe("ProductBrowse (Bench catalog)", () => {
       products: [
         { ...products[0], stock: 0 },
         { ...products[1], stock: 3 },
-        { ...products[1], id: "33333333-3333-3333-3333-333333333333", name: "Plenty", stock: 40 }
-      ]
+        { ...products[1], id: "33333333-3333-3333-3333-333333333333", name: "Plenty", stock: 40 },
+      ],
     });
 
     expect(screen.getByText("Sold out", { selector: "span" })).toBeInTheDocument();
     expect(screen.getByText("3 left")).toBeInTheDocument();
     expect(screen.getByText("In stock")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add Arc Table Lamp to Cart" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Add Terra Vessel to Cart" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Sold out: Arc Table Lamp" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add to Cart: Terra Vessel" })).toBeEnabled();
   });
 });

@@ -3,7 +3,7 @@ import {
   CatalogApiError,
   deleteProduct,
   listProducts,
-  type ProductResponse
+  type ProductResponse,
 } from "../catalog/catalogApi";
 import ProductMedia from "../catalog/ProductMedia";
 import StockBadge from "../catalog/StockBadge";
@@ -12,7 +12,11 @@ import { formatAmount } from "../formatAmount";
 import Button from "../ui/Button";
 import FormField from "../ui/FormField";
 import StatusMessage from "../ui/StatusMessage";
-import { adminDeleteErrorMessage, adminLoadErrorMessage, adminRefreshErrorMessage } from "./messages";
+import {
+  adminDeleteErrorMessage,
+  adminLoadErrorMessage,
+  adminRefreshErrorMessage,
+} from "./messages";
 import EmptyState, { EmptyNote, EmptyTitle, emptyActionClassName } from "../ui/EmptyState";
 
 type FocusTarget =
@@ -106,7 +110,9 @@ export default function AdminProducts() {
       await refreshProductsAfterMutation();
     } catch (caughtError) {
       setDeleteError(adminDeleteErrorMessage(caughtError));
-      setDeleteIsConflict(caughtError instanceof CatalogApiError && caughtError.kind === "conflict");
+      setDeleteIsConflict(
+        caughtError instanceof CatalogApiError && caughtError.kind === "conflict",
+      );
       pendingFocusRef.current = { kind: "confirm-cancel", productId };
     } finally {
       setIsDeleting(false);
@@ -123,7 +129,9 @@ export default function AdminProducts() {
     <div className="grid gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="grid gap-1.5">
-          <p className="font-mono text-[0.75rem] font-medium uppercase tracking-[0.14em] text-muted">Admin</p>
+          <p className="font-mono text-[0.75rem] font-medium uppercase tracking-[0.14em] text-muted">
+            Admin
+          </p>
           <h1
             id="admin-heading"
             className="text-[clamp(1.75rem,3.5vw,2.5rem)] leading-[1.1] tracking-[-0.03em] text-ink"
@@ -143,11 +151,7 @@ export default function AdminProducts() {
       </div>
       <section className="grid gap-4" aria-labelledby={PRODUCTS_HEADING_ID} aria-busy={isBusy}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2
-            id={PRODUCTS_HEADING_ID}
-            tabIndex={-1}
-            className="text-lg leading-[1.15] text-ink"
-          >
+          <h2 id={PRODUCTS_HEADING_ID} tabIndex={-1} className="text-lg leading-[1.15] text-ink">
             Products
           </h2>
           {!isLoading && loadError === null && products.length > 0 ? (
@@ -278,9 +282,7 @@ function imageStateLabel(product: ProductResponse): string {
     return "No image";
   }
 
-  return hasCuratedMedia(product.mediaKey)
-    ? "Catalog image"
-    : "Placeholder (image file not found)";
+  return hasCuratedMedia(product.mediaKey) ? "Catalog image" : "Placeholder (image file not found)";
 }
 
 function DeleteConfirmation({
@@ -289,7 +291,7 @@ function DeleteConfirmation({
   error,
   isConflict,
   onCancel,
-  onConfirm
+  onConfirm,
 }: {
   product: ProductResponse;
   isPending: boolean;
@@ -344,7 +346,10 @@ function DeleteConfirmation({
           {isConflict ? (
             <>
               {" "}
-              <a className="text-brand-dark underline decoration-brand decoration-2 underline-offset-4" href="/">
+              <a
+                className="text-brand-dark underline decoration-brand decoration-2 underline-offset-4"
+                href="/"
+              >
                 Go to Market
               </a>
             </>

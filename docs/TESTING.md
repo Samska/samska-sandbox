@@ -57,3 +57,36 @@ The SS-008 PostgreSQL healthcheck verifies that the database server accepts conn
 ## Accounts (SS-069)
 
 Backend suites that predate accounts run with `samska.security.enforced=false` (set by Surefire), so one local owner exists. The permissive filter chain that serves them lives in the test source set (`UnenforcedSecurityConfiguration`); production code never disables CSRF. `AccountSecurityApiTest` and `EnforcedApplication` start the real application on PostgreSQL with enforcement on and drive it through cookie-aware HTTP clients with XSRF headers. The browser suite signs in once as a synthetic administrator (credentials set in `playwright.config.ts` for the throwaway backend) and reuses that session; `accounts.spec.ts` runs without a session.
+
+## Static Checks (SS-107)
+
+CI fails a pull request when `npm run lint` (ESLint with the TypeScript and
+React Hooks rules), `npm run format:check` (Prettier, 100 columns), or
+`./mvnw spotless:check` (unused imports, trailing whitespace, final newline in
+Java) fail. `npm run format` and `./mvnw spotless:apply` fix formatting. The
+Java check deliberately does not reformat code layout. The newer React
+Compiler lint rules (for example `set-state-in-effect`) are not enabled
+because they need refactors of existing effects; `exhaustive-deps` is a
+warning for the same reason.
+
+## Sign-In Wait Checks (SS-116)
+
+`SignInPenaltyTest` drives the wait with an injected clock: free failures, doubling, the 15-minute cap, counting down, reset after success and after an hour, and independence between clients. `SignInWaitApiTest` uses the real endpoint: after five failures even the right password gets `429` with `Retry-After` and `sign-in-wait`, and repeated "code needed" answers are not counted. A component test covers the wait message on the sign-in screen.
+
+## Two-Step Sign-In Checks (SS-115)
+
+`TotpTest` checks the generator against the RFC 6238 vectors and the base32 and encryption helpers. `TwoStepApiTest` and `TwoStepLockoutApiTest` use the real endpoints on PostgreSQL: setup stores nothing, a wrong setup code leaves it off, the secret and recovery codes are not stored in plain text, the password alone is refused once it is on, a code works once, a recovery code works once, five wrong codes lock, turning off and new recovery codes need a current code, and customers and visitors cannot reach the screen. Component tests cover the Security screen and the sign-in code step. `web/e2e/twostep.spec.ts` runs the whole journey in a real browser in light and dark with a TOTP generator of its own and axe on every state; it turns two-step off at the end and runs last, so the other specs sign in with the password only.
+
+## Smoke Test (SS-117)
+
+`scripts/smoke-test.sh` is checked by running it against a local backend (all checks pass) and against a closed port (every check fails with a message and exit code 1). It is a deployment check and not part of the pull request pipeline; see [Deployment](DEPLOYMENT.md#smoke-test-and-uptime-check-ss-117).
+
+## Accessibility Checks (SS-108)
+
+`web/e2e/accessibility.spec.ts` runs axe-core (WCAG 2.0 and 2.1 level A and
+AA rules) in the browser E2E job on every screen in light and dark: Market,
+Product detail, Cart drawer, Checkout, Orders, Tracking, Account and sign-in,
+Admin list, create, edit and Orders, Operations, Security, and the not-found pages. A
+violation fails the job and names the rule and elements. Automated checks find
+only part of the problems; keyboard use, screen readers, reduced motion and
+200 percent zoom stay a manual pass (planned for v1.2).

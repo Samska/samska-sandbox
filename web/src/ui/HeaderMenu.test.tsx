@@ -7,7 +7,7 @@ function setup() {
     <HeaderMenu label="Primary">
       <a href="/">Market</a>
       <button type="button">Sign out</button>
-    </HeaderMenu>
+    </HeaderMenu>,
   );
   return screen.getByRole("button", { name: "Menu" });
 }
@@ -20,7 +20,10 @@ describe("HeaderMenu", () => {
     fireEvent.click(button);
     const close = screen.getByRole("button", { name: "Close" });
     expect(close).toHaveAttribute("aria-expanded", "true");
-    expect(close).toHaveAttribute("aria-controls", screen.getByRole("navigation", { name: "Primary" }).id);
+    expect(close).toHaveAttribute(
+      "aria-controls",
+      screen.getByRole("navigation", { name: "Primary" }).id,
+    );
 
     fireEvent.click(close);
     expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "false");

@@ -21,7 +21,7 @@ secrets/
 Thumbs.db
 
 # Future generated dependency and build outputs.
-node_modules/
+node_modules
 target/
 build/
 dist/

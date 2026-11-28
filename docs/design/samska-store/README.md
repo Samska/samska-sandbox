@@ -418,3 +418,14 @@ Status: **Owner-approved (2026-11-28, "Aprovado"). Design approval only.**
 - Issue: [SS-097 / #196](https://github.com/Samska/samska-sandbox/issues/196)
 - Prototype: [prototypes/admin-orders.html](prototypes/admin-orders.html), in Bench: an Admin Orders list with status filter chips and a status select with an Update button per Order, and a customer tracking page that shows a timeline of the real status changes.
 - Built with one difference from the prototype: the tracking page shows the timeline without the Items card, because the tracking response carries no items.
+
+## SS-113 — Administrator two-step sign-in, TOTP (for owner review)
+
+Status: **For owner review (2026-11-28). Design only. Not approved until the owner approves it; nothing is built yet.**
+
+- Issue: [SS-113 / #230](https://github.com/Samska/samska-sandbox/issues/230)
+- Prototype: [prototypes/totp.html](prototypes/totp.html), in Bench, light and dark. A bar at the top switches between states: Security (off and on), setup (scan, confirm, wrong code), recovery codes, turning off, and the sign-in second step (code, wrong code, waiting after too many failures, recovery code).
+- Proposed behaviour: optional and for the administrator only; standard 6-digit codes that change every 30 seconds; the secret is stored only after the first code is confirmed; 8 single-use recovery codes shown once; turning off or making new recovery codes needs a current code; wrong codes use the same progressive lockout as passwords.
+- Gap: the app has no Security screen yet; it is a new item in the Admin navigation. The QR picture is a placeholder.
+- Agent Verification: axe-core reports no violations in any state, in light and dark.
+- Open questions for the owner: whether the Security screen belongs in the Admin navigation; whether recovery codes are enough or a "download" file is wanted; whether two-step sign-in should be optional or required.

@@ -32,7 +32,7 @@ const countKeys = [
   "ordersLast24Hours",
   "checkoutSamples",
   "requests",
-  "serverErrors"
+  "serverErrors",
 ] as const;
 
 export async function getOperations(): Promise<OperationsSnapshot> {
@@ -90,7 +90,7 @@ function isSnapshot(value: unknown): value is OperationsSnapshot {
         service !== null &&
         typeof (service as ServiceHealth).name === "string" &&
         typeof (service as ServiceHealth).healthy === "boolean" &&
-        typeof (service as ServiceHealth).latencyMillis === "number"
+        typeof (service as ServiceHealth).latencyMillis === "number",
     )
   );
 }

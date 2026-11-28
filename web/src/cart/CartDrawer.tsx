@@ -14,7 +14,7 @@ export default function CartDrawer({
   onRetry,
   onUpdateQuantity,
   onRemoveItem,
-  onCheckout
+  onCheckout,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -85,7 +85,7 @@ export default function CartDrawer({
     }
 
     const focusable = Array.from(
-      dialogRef.current.querySelectorAll<HTMLElement>(focusableSelector)
+      dialogRef.current.querySelectorAll<HTMLElement>(focusableSelector),
     );
 
     if (focusable.length === 0) {
@@ -96,7 +96,10 @@ export default function CartDrawer({
     const last = focusable[focusable.length - 1];
     const activeElement = document.activeElement;
 
-    if (event.shiftKey && (activeElement === first || !focusable.includes(activeElement as HTMLElement))) {
+    if (
+      event.shiftKey &&
+      (activeElement === first || !focusable.includes(activeElement as HTMLElement))
+    ) {
       event.preventDefault();
       last.focus();
       return;
