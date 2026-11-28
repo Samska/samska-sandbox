@@ -7,14 +7,14 @@ Update rule: this snapshot must be updated in the same change when project state
 ## Current state (2026-11-28)
 
 - **Product.** Samska Store, a single-owner store: the administrator is the only user, there is no sign-up, orders are approved at checkout and the administrator sets their status, and the catalog is a fixed set of 18 example Products with Bench illustrations. Data is synthetic and there is no payment.
-- **v1.1.0 "Solid Ground"** is published ([release notes](docs/releases/v1.1.0.md)). Production, <https://store.samska.dev>, deploys from `main` on Railway, so every merge into `main` goes live. Staging, <https://staging.samska.dev>, follows the release branch in development; with v1.1 done it has no active release branch until the next release starts.
+- **v1.1.0 "Solid Ground"** is published ([release notes](docs/releases/v1.1.0.md)). Production, <https://store.samska.dev>, deploys from `main` on Railway, so every merge into `main` goes live. Staging, <https://staging.samska.dev>, follows the permanent `staging` branch (no `release/x.y` branches any more).
 - **Delivered in v1.1:** Dependabot, ESLint, Prettier and Spotless checks in CI, axe accessibility checks, sessions stored in PostgreSQL (cookie `SESSION`), automatic removal of tool attribution lines from pull request bodies, optional two-step sign-in (TOTP) for the administrator ([ADR 0023](docs/adr/0023-adopt-optional-totp-for-the-administrator.md)), a growing wait after repeated failed sign-ins, a post-deploy smoke test with a scheduled uptime check, and the [operations runbook](docs/OPERATIONS.md). After the release, SS-121 added a daily encrypted production database backup with a restore check.
 - The plan and the status of each item are in the [roadmap](docs/ROADMAP.md).
 
 ## Decisions that still apply
 
 - Repository documentation outranks conversation and session memory ([AGENTS.md](AGENTS.md)). Build and pull request creation need no separate approval; merging into `main` needs the owner's explicit authorization; a user-facing feature needs an owner-approved prototype under [docs/design/](docs/design/samska-store/README.md) first.
-- Each release is built on a `release/x.y` branch and merged into `main` once, then tagged.
+- Work for the next release lands on the permanent `staging` branch, which staging follows and which is never deleted; the release is one pull request from `staging` into `main` with the owner's authorization, then tagged, then `main` is merged back into `staging`.
 - Commits and pull requests carry no tool attribution; the cleanup workflow removes it from pull request bodies ([GitHub](docs/GITHUB.md)).
 - The `CUSTOMER` role remains as the non-administrator role that authorization tests rely on; no code path creates one in production.
 - Two-step sign-in is optional and needs the deployment secret `SAMSKA_SECURITY_TWO_STEP_KEY` (see [Deployment](docs/DEPLOYMENT.md)); without it the Security screen says it is not configured.
