@@ -61,7 +61,7 @@ class CatalogPersistenceRestartTest {
         try (var second = startApplication()) {
             var base = baseUri(second);
 
-            List<Map<String, Object>> products = JsonPath.read(json(base, "GET", "/api/products", null, 200), "$");
+            List<Map<String, Object>> products = JsonPath.read(json(base, "GET", "/api/products", null, 200), "$.items");
             assertThat(products).extracting(product -> product.get("id")).containsExactly(toteId, mugId);
             assertThat(products.get(0).get("mediaKey")).isEqualTo("canvas-market-tote");
             assertThat(products.get(0).get("uploadedMediaId")).isEqualTo(mediaId);
@@ -77,7 +77,7 @@ class CatalogPersistenceRestartTest {
 
         try (var third = startApplication()) {
             List<Map<String, Object>> products = JsonPath.read(
-                    json(baseUri(third), "GET", "/api/products", null, 200), "$");
+                    json(baseUri(third), "GET", "/api/products", null, 200), "$.items");
             assertThat(products).extracting(product -> product.get("id")).containsExactly(toteId);
             assertThat(products.getFirst().get("uploadedMediaId")).isNull();
         }

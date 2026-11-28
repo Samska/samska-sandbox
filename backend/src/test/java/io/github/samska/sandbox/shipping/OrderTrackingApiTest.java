@@ -58,7 +58,8 @@ class OrderTrackingApiTest {
         var reply = client.get("/api/orders");
 
         assertThat(reply.status()).isEqualTo(200);
-        assertThat(reply.body()).isEqualTo("[]");
+        assertThat((java.util.List<Object>) JsonPath.read(reply.body(), "$.items")).isEmpty();
+        assertThat((Integer) JsonPath.read(reply.body(), "$.total")).isZero();
     }
 
     @Test
