@@ -137,7 +137,7 @@ the private-first mode are in [Deployment](docs/DEPLOYMENT.md).
 - [Architecture](docs/ARCHITECTURE.md) and [ADRs](docs/adr/README.md)
 - [Design system and prototypes](docs/design/samska-store/README.md)
 - [Testing](docs/TESTING.md), [Security](docs/SECURITY.md) and [Threat Model](docs/THREAT-MODEL.md)
-- [Local Development](docs/LOCAL-DEVELOPMENT.md), [Deployment](docs/DEPLOYMENT.md) and [Releasing](docs/RELEASING.md)
+- [Local Development](docs/LOCAL-DEVELOPMENT.md), [Deployment](docs/DEPLOYMENT.md), [Operations Runbook](docs/OPERATIONS.md) and [Releasing](docs/RELEASING.md)
 - [Engineering Learning Journal](docs/learning/README.md)
 - [Contributing](CONTRIBUTING.md) and [Security reporting](SECURITY.md)
 
