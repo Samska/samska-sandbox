@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import CheckoutReview from "./CheckoutReview";
 import type { CartResponse } from "../cart/cartApi";
+import { fillAddress, testAddress } from "../test/address";
 
 const cart: CartResponse = {
   items: [
@@ -97,9 +98,20 @@ describe("CheckoutReview", () => {
     expect(screen.queryByLabelText("Demo outcome")).not.toBeInTheDocument();
     expect(screen.queryByText(/payment/i)).not.toBeInTheDocument();
 
+    fillAddress();
     fireEvent.click(screen.getByRole("button", { name: "Place order" }));
 
     expect(onPlaceOrder).toHaveBeenCalledTimes(1);
+    expect(onPlaceOrder).toHaveBeenCalledWith(testAddress, "");
+  });
+
+  it("does not place the order with an incomplete address", () => {
+    const { onPlaceOrder } = renderReview();
+
+    fireEvent.click(screen.getByRole("button", { name: "Place order" }));
+
+    expect(onPlaceOrder).not.toHaveBeenCalled();
+    expect(screen.getAllByText("This field is required.")).toHaveLength(5);
   });
 
   it("disables placing the order and Cart editing while the order is being placed", () => {

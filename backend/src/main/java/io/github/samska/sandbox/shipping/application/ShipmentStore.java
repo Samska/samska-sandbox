@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import io.github.samska.sandbox.order.ShippingAddress;
 import io.github.samska.sandbox.paging.Page;
 import io.github.samska.sandbox.paging.PageRequest;
 import io.github.samska.sandbox.shipping.OrderStatus;
@@ -39,7 +40,7 @@ public interface ShipmentStore {
     }
 
     record AdminOrder(UUID orderId, long orderNumber, Instant createdAt, String customerEmail, BigDecimal total,
-            OrderStatus status, List<Line> lines) {
+            OrderStatus status, List<Line> lines, ShippingAddress shippingAddress, String note) {
     }
 
     record Line(String name, int quantity) {

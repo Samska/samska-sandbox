@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { formatAmount } from "../formatAmount";
 import Button from "../ui/Button";
+import ShipTo from "./ShipTo";
 import type { OrderResponse } from "./orderApi";
 
 export default function OrderResult({
@@ -63,6 +64,7 @@ export default function OrderResult({
         <p className="flex justify-between gap-4 border-t-[1.5px] border-ink pt-2.5 text-lg font-bold">
           Order total: {formatAmount(order.total)}
         </p>
+        <ShipTo address={order.shippingAddress} note={order.note} />
         <p className="text-sm text-muted">
           This is a demo: nothing was charged. Your Cart was emptied.
         </p>

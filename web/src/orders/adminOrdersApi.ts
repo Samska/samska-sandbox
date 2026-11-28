@@ -1,6 +1,7 @@
 import { apiFetch } from "../http";
 import { isPage, listQuery, type Page } from "../paging";
 import { shipmentStatuses, type ShipmentStatus } from "./ordersApi";
+import { isShippingAddress, type ShippingAddress } from "../order/address";
 
 export interface AdminOrderLine {
   name: string;
@@ -15,6 +16,8 @@ export interface AdminOrder {
   total: number;
   status: ShipmentStatus;
   lines: AdminOrderLine[];
+  shippingAddress?: ShippingAddress | null;
+  note?: string | null;
 }
 
 export type AdminOrdersErrorKind =
@@ -108,6 +111,9 @@ function isAdminOrder(value: unknown): value is AdminOrder {
         line !== null &&
         typeof line.name === "string" &&
         typeof line.quantity === "number",
-    )
+    ) &&
+    (order.shippingAddress === undefined ||
+      order.shippingAddress === null ||
+      isShippingAddress(order.shippingAddress))
   );
 }

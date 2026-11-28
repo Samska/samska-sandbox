@@ -16,6 +16,7 @@ import org.springframework.web.context.WebApplicationContext;
 import io.github.samska.sandbox.order.application.OrderStore;
 import io.github.samska.sandbox.support.NoDatabaseTest;
 
+import static io.github.samska.sandbox.support.TestAddresses.ADDRESS_MEMBER;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
@@ -44,12 +45,12 @@ class OrderApiUnavailableTest {
 
     @Test
     void returnsTheStableUnavailableCodeWhenTheOrderStoreCannotReachTheDatabase() throws Exception {
-        when(orderStore.create(any(), anyLong(), any()))
+        when(orderStore.create(any(), anyLong(), any(), any(), any()))
                 .thenThrow(new CannotCreateTransactionException("database unavailable"));
         when(orderStore.findById(any())).thenThrow(new DataAccessResourceFailureException("database unavailable"));
 
         mvc.perform(post("/api/orders").contentType("application/json")
-                        .content("{\"requestId\":\"" + UUID.randomUUID() + "\",\"cartRevision\":0}"))
+                        .content("{\"requestId\":\"" + UUID.randomUUID() + "\",\"cartRevision\":0," + ADDRESS_MEMBER + "}"))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.code").value("order-store-unavailable"));
 

@@ -88,6 +88,7 @@ Human engineering review remains required where the workflow calls for it. Engin
 | [ss-102-csrf-never-disabled.md](ss-102-csrf-never-disabled.md) | Keeping test-only security relaxations out of production code. |
 | [ss-129-server-side-pagination.md](ss-129-server-side-pagination.md) | Page contracts, rejecting invalid page values, and escaping search input in LIKE. |
 | [ss-128-category-and-sort.md](ss-128-category-and-sort.md) | Adding a column with a back-fill, whitelisting sort orders in SQL, and keeping view state in the URL. |
+| [ss-130-shipping-address.md](ss-130-shipping-address.md) | Snapshotting an address on an Order, repeating client validation on the server, and remembering the last value. |
 | [ss-094-remove-demo-reset.md](ss-094-remove-demo-reset.md) | Retiring a capability when its context changes, and nginx header inheritance. |
 | [ss-081-demo-sample-products.md](ss-081-demo-sample-products.md) | Idempotent seeding of demo data and why it must not overwrite existing data. |
 | [ss-080-web-dns-resolver.md](ss-080-web-dns-resolver.md) | Why the web image must use the platform's DNS resolver, and how it was verified. |

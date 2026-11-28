@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import io.github.samska.sandbox.support.EnforcedApplication;
 import io.github.samska.sandbox.support.EnforcedApplication.Client;
 
+import static io.github.samska.sandbox.support.TestAddresses.ADDRESS_MEMBER;
 import static io.github.samska.sandbox.support.EnforcedApplication.ADMIN_EMAIL;
 import static io.github.samska.sandbox.support.EnforcedApplication.ADMIN_PASSWORD;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -63,7 +64,7 @@ class InventoryApiTest {
 
     private static EnforcedApplication.Reply placeAtRevision(Client client, UUID requestId, int revision)
             throws Exception {
-        return client.post("/api/orders", "{\"requestId\":\"" + requestId + "\",\"cartRevision\":" + revision + "}");
+        return client.post("/api/orders", "{\"requestId\":\"" + requestId + "\",\"cartRevision\":" + revision + "," + ADDRESS_MEMBER + "}");
     }
 
     @Test

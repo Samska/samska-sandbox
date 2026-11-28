@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import io.github.samska.sandbox.support.EnforcedApplication;
 import io.github.samska.sandbox.support.EnforcedApplication.Client;
 
+import static io.github.samska.sandbox.support.TestAddresses.ADDRESS_MEMBER;
 import static io.github.samska.sandbox.support.EnforcedApplication.ADMIN_EMAIL;
 import static io.github.samska.sandbox.support.EnforcedApplication.ADMIN_PASSWORD;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -172,17 +173,17 @@ class AccountSecurityApiTest {
 
         var requestId = UUID.randomUUID();
         // Another account cannot place an Order from a Cart that is not its own.
-        assertThat(second.post("/api/orders", "{\"requestId\":\"" + requestId + "\",\"cartRevision\":" + revision + "}")
+        assertThat(second.post("/api/orders", "{\"requestId\":\"" + requestId + "\",\"cartRevision\":" + revision + "," + ADDRESS_MEMBER + "}")
                 .status()).isIn(400, 409);
 
-        var order = first.post("/api/orders", "{\"requestId\":\"" + requestId + "\",\"cartRevision\":" + revision + "}");
+        var order = first.post("/api/orders", "{\"requestId\":\"" + requestId + "\",\"cartRevision\":" + revision + "," + ADDRESS_MEMBER + "}");
         assertThat(order.status()).isEqualTo(201);
         String orderId = JsonPath.read(order.body(), "$.orderId");
         assertThat(first.get("/api/orders/" + orderId).status()).isEqualTo(200);
         assertThat(second.get("/api/orders/" + orderId).status()).isEqualTo(404);
         // Nor can it take over the first account's request id: it is refused without confirming it exists.
         second.post("/api/cart/items", "{\"productId\":\"" + product + "\",\"quantity\":1}");
-        assertThat(second.post("/api/orders", "{\"requestId\":\"" + requestId + "\",\"cartRevision\":1}").status())
+        assertThat(second.post("/api/orders", "{\"requestId\":\"" + requestId + "\",\"cartRevision\":1," + ADDRESS_MEMBER + "}").status())
                 .isEqualTo(400);
         assertThat(admin().get("/api/orders/" + orderId).status()).isEqualTo(404);
     }

@@ -4,8 +4,18 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * {@code shippingAddress} and {@code note} are absent only for Orders placed before the address was captured.
+ */
 public record Order(UUID orderId, long orderNumber, UUID requestId, long cartRevision, List<OrderItem> items,
-        BigDecimal total) {
+        BigDecimal total, ShippingAddress shippingAddress, String note) {
+
+    public static final int NOTE_MAX = 200;
+
+    public Order(UUID orderId, long orderNumber, UUID requestId, long cartRevision, List<OrderItem> items,
+            BigDecimal total) {
+        this(orderId, orderNumber, requestId, cartRevision, items, total, null, null);
+    }
 
     /** The Order number shown to people, such as {@code SK-000128}. */
     public static String displayNumber(long orderNumber) {

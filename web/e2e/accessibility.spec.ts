@@ -64,6 +64,11 @@ test.describe("Accessibility (axe) on every screen", () => {
       await page.goto("/checkout");
       await expect(page.getByRole("main")).toBeVisible();
       await expectNoViolations(page, `Checkout (${scheme})`);
+
+      // The error state of the address form must stay accessible too.
+      await page.getByRole("button", { name: "Place order" }).click();
+      await expect(page.getByText("This field is required.").first()).toBeVisible();
+      await expectNoViolations(page, `Checkout with errors (${scheme})`);
       await clearCart(request);
     });
   }

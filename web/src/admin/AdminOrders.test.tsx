@@ -4,6 +4,7 @@ import App from "../App";
 import { AuthProvider } from "../auth/AuthContext";
 import type { AdminOrder } from "../orders/adminOrdersApi";
 import { pageOf } from "../test/pages";
+import { testAddress } from "../test/address";
 
 const admin = { id: "1", email: "admin@example.test", displayName: "Admin", role: "ADMIN" };
 const customer = { id: "2", email: "ana@example.test", displayName: "Ana", role: "CUSTOMER" };
@@ -87,6 +88,25 @@ describe("Admin orders", () => {
       "aria-current",
       "page",
     );
+  });
+
+  it("shows where an Order goes with its note, and nothing for an older Order", async () => {
+    open(admin, () =>
+      json(
+        200,
+        pageOf([
+          order({ shippingAddress: testAddress, note: "Ring twice." }),
+          order({ orderId: "o2", orderNumber: "SK-000100" }),
+        ]),
+      ),
+    );
+
+    const rows = await screen.findAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent(
+      "Ship to: Test Buyer, 1 Example Street, 12345 Exampleville, Testland",
+    );
+    expect(rows[0]).toHaveTextContent("Note: Ring twice.");
+    expect(rows[1]).not.toHaveTextContent("Ship to");
   });
 
   it("asks the server for one status and returns to the first page", async () => {

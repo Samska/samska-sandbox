@@ -21,6 +21,7 @@ import CartDrawer from "../cart/CartDrawer";
 import CartTrigger from "../cart/CartTrigger";
 import CheckoutReview from "../checkout/CheckoutReview";
 import { createOrder, type OrderResponse } from "../order/orderApi";
+import type { ShippingAddress } from "../order/address";
 import { isUnconfirmedOrderError, orderErrorMessage } from "../order/messages";
 import OrderResult from "../order/OrderResult";
 import ProductBrowse from "./ProductBrowse";
@@ -356,7 +357,7 @@ export default function Catalog() {
     }
   }
 
-  async function handlePlaceOrder() {
+  async function handlePlaceOrder(address: ShippingAddress, note: string) {
     if (
       cart === null ||
       cart.items.length === 0 ||
@@ -381,7 +382,7 @@ export default function Catalog() {
     setCartNotice(null);
 
     try {
-      const created = await createOrder(request.requestId, request.cartRevision);
+      const created = await createOrder(request.requestId, request.cartRevision, address, note);
 
       orderRequestRef.current = null;
       setPlacedOrder(created);

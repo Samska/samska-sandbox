@@ -13,6 +13,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import io.github.samska.sandbox.support.OrderDatabaseTestSupport;
 
+import static io.github.samska.sandbox.support.TestAddresses.ADDRESS_MEMBER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -99,6 +100,6 @@ class FirstOrderJourneyApiTest extends OrderDatabaseTestSupport {
     }
 
     private static String orderBody(String requestId, long cartRevision) {
-        return "{\"requestId\":\"" + requestId + "\",\"cartRevision\":" + cartRevision + "}";
+        return "{\"requestId\":\"" + requestId + "\",\"cartRevision\":" + cartRevision + "," + ADDRESS_MEMBER + "}";
     }
 }

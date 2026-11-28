@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import io.github.samska.sandbox.support.EnforcedApplication;
 import io.github.samska.sandbox.support.EnforcedApplication.Client;
 
+import static io.github.samska.sandbox.support.TestAddresses.ADDRESS_MEMBER;
 import static io.github.samska.sandbox.support.EnforcedApplication.ADMIN_EMAIL;
 import static io.github.samska.sandbox.support.EnforcedApplication.ADMIN_PASSWORD;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -46,7 +47,7 @@ class OrderTrackingApiTest {
         var cart = client.post("/api/cart/items", "{\"productId\":\"" + productId + "\",\"quantity\":" + quantity + "}");
         int revision = JsonPath.read(cart.body(), "$.revision");
         var created = client.post("/api/orders", "{\"requestId\":\"" + UUID.randomUUID()
-                + "\",\"cartRevision\":" + revision + "}");
+                + "\",\"cartRevision\":" + revision + "," + ADDRESS_MEMBER + "}");
         assertThat(created.status()).isEqualTo(201);
         return JsonPath.read(created.body(), "$.orderId");
     }
@@ -126,6 +127,60 @@ class OrderTrackingApiTest {
         assertThat(setStatus(admin, id, "DELIVERED")).isEqualTo(200);
         assertThat((String) JsonPath.read(client.get("/api/orders/" + id + "/shipment").body(), "$.status"))
                 .isEqualTo("DELIVERED");
+    }
+
+    @Test
+    void theAddressAndNoteAreStoredShownToTheCustomerAndAdminAndRememberedForTheNextOrder() throws Exception {
+        var product = product(freshOrders, "Addressed Mug", "6.00");
+        var client = customer(freshOrders, "addressed@example.test");
+        assertThat(client.get("/api/orders/last-address").status()).as("no Order yet").isEqualTo(204);
+
+        var cart = client.post("/api/cart/items", "{\"productId\":\"" + product + "\",\"quantity\":1}");
+        int revision = JsonPath.read(cart.body(), "$.revision");
+        var placed = client.post("/api/orders", "{\"requestId\":\"" + UUID.randomUUID() + "\",\"cartRevision\":"
+                + revision + "," + ADDRESS_MEMBER + ",\"note\":\"  Leave with the neighbour.  \"}");
+        assertThat(placed.status()).isEqualTo(201);
+        assertThat((String) JsonPath.read(placed.body(), "$.shippingAddress.fullName")).isEqualTo("Test Buyer");
+        assertThat((String) JsonPath.read(placed.body(), "$.shippingAddress.postalCode")).isEqualTo("12345");
+        assertThat((String) JsonPath.read(placed.body(), "$.note")).isEqualTo("Leave with the neighbour.");
+        String orderId = JsonPath.read(placed.body(), "$.orderId");
+
+        var read = client.get("/api/orders/" + orderId);
+        assertThat((String) JsonPath.read(read.body(), "$.shippingAddress.city")).isEqualTo("Exampleville");
+        var tracking = client.get("/api/orders/" + orderId + "/shipment");
+        assertThat((String) JsonPath.read(tracking.body(), "$.shippingAddress.line")).isEqualTo("1 Example Street");
+        assertThat((String) JsonPath.read(tracking.body(), "$.note")).isEqualTo("Leave with the neighbour.");
+
+        var listed = admin(freshOrders).get("/api/admin/orders?q=" + JsonPath.read(placed.body(), "$.orderNumber"));
+        assertThat((java.util.List<String>) JsonPath.read(listed.body(),
+                "$.items[?(@.orderId=='" + orderId + "')].shippingAddress.country")).containsExactly("Testland");
+        assertThat((java.util.List<String>) JsonPath.read(listed.body(),
+                "$.items[?(@.orderId=='" + orderId + "')].note")).containsExactly("Leave with the neighbour.");
+
+        var remembered = client.get("/api/orders/last-address");
+        assertThat(remembered.status()).isEqualTo(200);
+        assertThat((String) JsonPath.read(remembered.body(), "$.fullName")).isEqualTo("Test Buyer");
+        assertThat(customer(freshOrders, "someone-else@example.test").get("/api/orders/last-address").status())
+                .as("another account's address is never shown").isEqualTo(204);
+    }
+
+    @Test
+    void anOrderWithoutAValidAddressOrWithALongNoteIsRefusedAndStoresNothing() throws Exception {
+        var product = product(freshOrders, "Refused Mug", "6.00");
+        var client = customer(freshOrders, "refused@example.test");
+        var cart = client.post("/api/cart/items", "{\"productId\":\"" + product + "\",\"quantity\":1}");
+        int revision = JsonPath.read(cart.body(), "$.revision");
+        var head = "{\"requestId\":\"" + UUID.randomUUID() + "\",\"cartRevision\":" + revision;
+
+        assertThat(client.post("/api/orders", head + "}").status()).as("no address").isEqualTo(400);
+        assertThat(client.post("/api/orders", head + ",\"address\":{\"fullName\":\"A\"}}").status())
+                .as("incomplete address").isEqualTo(400);
+        assertThat(client.post("/api/orders", head + "," + ADDRESS_MEMBER.replace("12345", "!!") + "}").status())
+                .as("bad postal code").isEqualTo(400);
+        assertThat(client.post("/api/orders", head + "," + ADDRESS_MEMBER + ",\"note\":\""
+                + "n".repeat(201) + "\"}").status()).as("long note").isEqualTo(400);
+        assertThat(JsonPath.<Integer>read(client.get("/api/orders").body(), "$.total")).isZero();
+        assertThat(JsonPath.<Integer>read(client.get("/api/cart").body(), "$.items.length()")).isEqualTo(1);
     }
 
     @Test

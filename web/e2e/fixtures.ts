@@ -107,6 +107,24 @@ export function trackTransactionalRequests(page: Page): TransactionalRequestCoun
   };
 }
 
+/** A made-up address for tests; it is not a real person or place. */
+export const e2eAddress = {
+  fullName: "Test Buyer",
+  line: "1 Example Street",
+  city: "Exampleville",
+  postalCode: "12345",
+  country: "Testland",
+};
+
+/** Types the test address into the checkout form. */
+export async function fillCheckoutAddress(page: Page): Promise<void> {
+  await page.getByLabel("Full name").fill(e2eAddress.fullName);
+  await page.getByLabel("Address", { exact: true }).fill(e2eAddress.line);
+  await page.getByLabel("City").fill(e2eAddress.city);
+  await page.getByLabel("Postal code").fill(e2eAddress.postalCode);
+  await page.getByLabel("Country").fill(e2eAddress.country);
+}
+
 // Places an Order for the signed-in account through the existing APIs, so tests about Order history do not repeat the whole browser journey.
 export async function createOrderViaApi(
   request: APIRequestContext,
@@ -119,7 +137,11 @@ export async function createOrderViaApi(
   const cart = (await added.json()) as CartDto;
 
   const order = await request.post("/api/orders", {
-    data: { requestId: crypto.randomUUID(), cartRevision: cart.revision },
+    data: {
+      requestId: crypto.randomUUID(),
+      cartRevision: cart.revision,
+      address: e2eAddress,
+    },
     headers,
   });
   expect(order.status(), "place order").toBe(201);

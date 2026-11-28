@@ -1,4 +1,5 @@
 import { apiFetch } from "../http";
+import { isShippingAddress, type ShippingAddress } from "./address";
 export interface OrderItemResponse {
   productId: string;
   name: string;
@@ -13,6 +14,9 @@ export interface OrderResponse {
   cartRevision: number;
   items: OrderItemResponse[];
   total: number;
+  /** Absent only for an Order placed before addresses were captured. */
+  shippingAddress: ShippingAddress | null;
+  note: string | null;
 }
 
 export type OrderApiErrorKind =
@@ -28,12 +32,40 @@ export class OrderApiError extends Error {
 }
 
 /** The request ID makes a retry safe: the server returns the same Order for the same ID. */
-export function createOrder(requestId: string, cartRevision: number): Promise<OrderResponse> {
+export function createOrder(
+  requestId: string,
+  cartRevision: number,
+  address: ShippingAddress,
+  note: string,
+): Promise<OrderResponse> {
+  const trimmedNote = note.trim();
+
   return request("/api/orders", [200, 201], {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ requestId, cartRevision }),
+    body: JSON.stringify({
+      requestId,
+      cartRevision,
+      address,
+      ...(trimmedNote === "" ? {} : { note: trimmedNote }),
+    }),
   });
+}
+
+/** The address of the account's latest Order, to pre-fill checkout; null when there is none or it cannot be read. */
+export async function getLastAddress(): Promise<ShippingAddress | null> {
+  try {
+    const response = await apiFetch("/api/orders/last-address");
+
+    if (response.status !== 200) {
+      return null;
+    }
+    const payload: unknown = await response.json();
+
+    return isShippingAddress(payload) ? payload : null;
+  } catch {
+    return null;
+  }
 }
 
 async function request(
@@ -84,7 +116,7 @@ function isOrder(value: unknown): value is OrderResponse {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const data = value as Record<string, unknown>;
   return (
-    Object.keys(data).length === 5 &&
+    Object.keys(data).length === 7 &&
     typeof data.orderId === "string" &&
     typeof data.orderNumber === "string" &&
     Number.isInteger(data.cartRevision) &&
@@ -94,7 +126,9 @@ function isOrder(value: unknown): value is OrderResponse {
     data.items.every(isItem) &&
     typeof data.total === "number" &&
     Number.isFinite(data.total) &&
-    data.total >= 0
+    data.total >= 0 &&
+    (data.shippingAddress === null || isShippingAddress(data.shippingAddress)) &&
+    (data.note === null || typeof data.note === "string")
   );
 }
 
