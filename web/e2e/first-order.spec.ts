@@ -7,6 +7,7 @@ import {
   getCart,
   trackTransactionalRequests,
   type OrderDto,
+  searchMarket,
 } from "./fixtures";
 
 test.describe("First Order journey in a real browser", () => {
@@ -18,6 +19,7 @@ test.describe("First Order journey in a real browser", () => {
     // Market: add the synthetic Product to the Cart through the UI.
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Products", level: 1 })).toBeVisible();
+    await searchMarket(page, product.name);
     await page.getByRole("button", { name: `Add to Cart: ${product.name}` }).click();
     await expect(page.getByText(`${product.name} added to your Cart.`)).toBeVisible();
 

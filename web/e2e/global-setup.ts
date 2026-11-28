@@ -30,8 +30,9 @@ export default async function globalSetup(): Promise<void> {
         return false;
       }
 
-      return Array.isArray(await products.json());
-    }, "GET /api/products through the Vite proxy to return an array");
+      const body = (await products.json()) as { items?: unknown };
+      return Array.isArray(body.items);
+    }, "GET /api/products through the Vite proxy to return a page of items");
 
     await waitFor(async () => {
       const me = await throughProxy.get("/api/auth/me");

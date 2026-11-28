@@ -14,6 +14,8 @@ import io.github.samska.sandbox.account.CurrentAccount;
 import io.github.samska.sandbox.inventory.StockLine;
 import io.github.samska.sandbox.inventory.application.Inventory;
 import io.github.samska.sandbox.order.application.OrderNotFoundException;
+import io.github.samska.sandbox.paging.Page;
+import io.github.samska.sandbox.paging.PageRequest;
 import io.github.samska.sandbox.shipping.OrderStatus;
 import io.github.samska.sandbox.shipping.Shipment;
 import io.github.samska.sandbox.shipping.Shipment.StatusChange;
@@ -31,6 +33,11 @@ public class JdbcShipmentStore implements ShipmentStore {
             COALESCE((SELECT e.status FROM order_status_events e WHERE e.order_id = o.order_id
                       ORDER BY e.event_id DESC LIMIT 1), 'PLACED')""";
 
+    private static final String ADMIN_FROM = """
+            FROM (SELECT o.order_id, o.order_number, o.created_at, o.total, a.email, %s AS status
+                  FROM orders o JOIN accounts a ON a.account_id = o.account_id) x
+            """.formatted(CURRENT_STATUS);
+
     private final JdbcClient jdbc;
     private final CurrentAccount currentAccount;
     private final Inventory inventory;
@@ -43,18 +50,30 @@ public class JdbcShipmentStore implements ShipmentStore {
 
     @Override
     @Transactional(readOnly = true)
-    public List<HistoryEntry> history() {
-        return jdbc.sql("""
-                        SELECT o.order_id, o.order_number, o.created_at, o.total, %s AS status,
-                               (SELECT COUNT(*) FROM order_items i WHERE i.order_id = o.order_id) AS item_count
-                        FROM orders o
-                        WHERE o.account_id = :accountId
-                        ORDER BY o.order_number DESC""".formatted(CURRENT_STATUS))
+    public Page<HistoryEntry> history(OrderStatus status, Long orderNumber, PageRequest request) {
+        var from = """
+                FROM (SELECT o.order_id, o.order_number, o.created_at, o.total, %s AS status,
+                             (SELECT COUNT(*) FROM order_items i WHERE i.order_id = o.order_id) AS item_count
+                      FROM orders o WHERE o.account_id = :accountId) x
+                WHERE (CAST(:status AS text) IS NULL OR x.status = :status)
+                  AND (CAST(:orderNumber AS bigint) IS NULL OR x.order_number = :orderNumber)""".formatted(CURRENT_STATUS);
+        long total = jdbc.sql("SELECT COUNT(*) " + from)
                 .param("accountId", currentAccount.id())
+                .param("status", status == null ? null : status.name(), java.sql.Types.VARCHAR)
+                .param("orderNumber", orderNumber, java.sql.Types.BIGINT)
+                .query(Long.class)
+                .single();
+        var items = jdbc.sql("SELECT x.* " + from + " ORDER BY x.order_number DESC LIMIT :limit OFFSET :offset")
+                .param("accountId", currentAccount.id())
+                .param("status", status == null ? null : status.name(), java.sql.Types.VARCHAR)
+                .param("orderNumber", orderNumber, java.sql.Types.BIGINT)
+                .param("limit", request.size())
+                .param("offset", request.offset())
                 .query((rs, row) -> new HistoryEntry(
                         rs.getObject("order_id", UUID.class), rs.getLong("order_number"), instant(rs, "created_at"),
                         rs.getInt("item_count"), rs.getBigDecimal("total"), OrderStatus.valueOf(rs.getString("status"))))
                 .list();
+        return new Page<>(items, request.page(), request.size(), total);
     }
 
     @Override
@@ -75,27 +94,30 @@ public class JdbcShipmentStore implements ShipmentStore {
 
     @Override
     @Transactional(readOnly = true)
-    public List<AdminOrder> listAll(OrderStatus status) {
-        return adminOrders(status, null);
+    public Page<AdminOrder> listAll(OrderStatus status, Long orderNumber, PageRequest request) {
+        var from = ADMIN_FROM + """
+                WHERE (CAST(:status AS text) IS NULL OR x.status = :status)
+                  AND (CAST(:orderNumber AS bigint) IS NULL OR x.order_number = :orderNumber)""";
+        long total = jdbc.sql("SELECT COUNT(*) " + from)
+                .param("status", status == null ? null : status.name(), java.sql.Types.VARCHAR)
+                .param("orderNumber", orderNumber, java.sql.Types.BIGINT)
+                .query(Long.class)
+                .single();
+        var items = jdbc.sql("SELECT x.* " + from + " ORDER BY x.order_number DESC LIMIT :limit OFFSET :offset")
+                .param("status", status == null ? null : status.name(), java.sql.Types.VARCHAR)
+                .param("orderNumber", orderNumber, java.sql.Types.BIGINT)
+                .param("limit", request.size())
+                .param("offset", request.offset())
+                .query(this::toAdminOrder)
+                .list();
+        return new Page<>(items, request.page(), request.size(), total);
     }
 
-    private List<AdminOrder> adminOrders(OrderStatus status, UUID orderId) {
-        var sql = new StringBuilder("""
-                SELECT * FROM (
-                    SELECT o.order_id, o.order_number, o.created_at, o.total, a.email, %s AS status
-                    FROM orders o JOIN accounts a ON a.account_id = o.account_id) x
-                WHERE TRUE""".formatted(CURRENT_STATUS));
-        var params = new java.util.HashMap<String, Object>();
-        if (status != null) {
-            sql.append(" AND x.status = :status");
-            params.put("status", status.name());
-        }
-        if (orderId != null) {
-            sql.append(" AND x.order_id = :orderId");
-            params.put("orderId", orderId);
-        }
-        sql.append(" ORDER BY x.order_number DESC");
-        return jdbc.sql(sql.toString()).params(params).query(this::toAdminOrder).list();
+    private AdminOrder adminOrder(UUID orderId) {
+        return jdbc.sql("SELECT x.* " + ADMIN_FROM + " WHERE x.order_id = :orderId")
+                .param("orderId", orderId)
+                .query(this::toAdminOrder)
+                .single();
     }
 
     @Override
@@ -135,7 +157,7 @@ public class JdbcShipmentStore implements ShipmentStore {
             inventory.restock(lines);
         }
 
-        return adminOrders(null, orderId).get(0);
+        return adminOrder(orderId);
     }
 
     private OrderStatus currentStatus(UUID orderId) {

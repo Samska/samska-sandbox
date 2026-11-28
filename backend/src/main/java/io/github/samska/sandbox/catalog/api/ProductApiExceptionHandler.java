@@ -20,6 +20,7 @@ import io.github.samska.sandbox.catalog.application.MediaTooLargeException;
 import io.github.samska.sandbox.catalog.application.ProductNotFoundException;
 import io.github.samska.sandbox.catalog.application.UnsupportedMediaTypeException;
 import io.github.samska.sandbox.coordination.ProductInCurrentCartException;
+import io.github.samska.sandbox.paging.InvalidPageRequestException;
 
 @RestControllerAdvice(assignableTypes = ProductController.class)
 public class ProductApiExceptionHandler {
@@ -27,6 +28,7 @@ public class ProductApiExceptionHandler {
     @ExceptionHandler({
             InvalidProductException.class,
             InvalidMediaException.class,
+            InvalidPageRequestException.class,
             HttpMessageNotReadableException.class,
             MethodArgumentTypeMismatchException.class,
             MissingServletRequestPartException.class,

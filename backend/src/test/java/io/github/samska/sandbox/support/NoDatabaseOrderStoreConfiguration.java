@@ -14,6 +14,8 @@ import io.github.samska.sandbox.order.application.OrderResult;
 import io.github.samska.sandbox.order.application.OrderStore;
 import io.github.samska.sandbox.shipping.OrderStatus;
 import io.github.samska.sandbox.shipping.Shipment;
+import io.github.samska.sandbox.paging.Page;
+import io.github.samska.sandbox.paging.PageRequest;
 import io.github.samska.sandbox.shipping.application.ShipmentStore;
 
 @TestConfiguration(proxyBeanMethods = false)
@@ -50,7 +52,7 @@ public class NoDatabaseOrderStoreConfiguration {
         return new ShipmentStore() {
 
             @Override
-            public List<HistoryEntry> history() {
+            public Page<HistoryEntry> history(OrderStatus status, Long orderNumber, PageRequest request) {
                 throw new UnsupportedOperationException("Order persistence is not available in this test");
             }
 
@@ -60,7 +62,7 @@ public class NoDatabaseOrderStoreConfiguration {
             }
 
             @Override
-            public List<AdminOrder> listAll(OrderStatus status) {
+            public Page<AdminOrder> listAll(OrderStatus status, Long orderNumber, PageRequest request) {
                 throw new UnsupportedOperationException("Order persistence is not available in this test");
             }
 

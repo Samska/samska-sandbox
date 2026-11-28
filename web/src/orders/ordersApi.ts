@@ -1,4 +1,5 @@
 import { apiFetch } from "../http";
+import { isPage, listQuery, type Page } from "../paging";
 
 export type ShipmentStatus = "PLACED" | "PACKED" | "SHIPPED" | "DELIVERED" | "CANCELLED";
 
@@ -33,7 +34,7 @@ export interface Shipment {
   steps: ShipmentStep[];
 }
 
-export type OrdersApiErrorKind = "not-found" | "network" | "server";
+export type OrdersApiErrorKind = "not-found" | "bad-request" | "network" | "server";
 
 export class OrdersApiError extends Error {
   readonly kind: OrdersApiErrorKind;
@@ -46,10 +47,21 @@ export class OrdersApiError extends Error {
 
 const statuses: readonly string[] = shipmentStatuses;
 
-export async function listOrders(): Promise<OrderHistoryEntry[]> {
-  const payload = await read("/api/orders");
+export interface ListOrdersOptions {
+  page?: number;
+  status?: ShipmentStatus;
+  /** An order number such as SK-000128, or its digits. */
+  q?: string;
+}
 
-  if (!Array.isArray(payload) || !payload.every(isHistoryEntry)) {
+export async function listOrders(
+  options: ListOrdersOptions = {},
+): Promise<Page<OrderHistoryEntry>> {
+  const payload = await read(
+    `/api/orders${listQuery({ page: options.page, status: options.status, q: options.q?.trim() })}`,
+  );
+
+  if (!isPage(payload, isHistoryEntry)) {
     throw new OrdersApiError("server");
   }
 
@@ -77,6 +89,10 @@ async function read(path: string): Promise<unknown> {
 
   if (response.status === 404) {
     throw new OrdersApiError("not-found");
+  }
+
+  if (response.status === 400) {
+    throw new OrdersApiError("bad-request");
   }
 
   if (response.status !== 200) {

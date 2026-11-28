@@ -1,4 +1,5 @@
 import { apiFetch } from "../http";
+import { isPage, listQuery, type Page } from "../paging";
 export interface CreateProductRequest {
   name: string;
   description: string;
@@ -79,11 +80,25 @@ export async function removeProductMedia(id: string): Promise<void> {
   return requestWithoutBody(`/api/products/${encodeURIComponent(id)}/media`, "DELETE");
 }
 
-export async function listProducts(): Promise<ProductResponse[]> {
+export interface ListProductsOptions {
+  page?: number;
+  size?: number;
+  /** Case-insensitive part of a Product name, matched by the server. */
+  q?: string;
+}
+
+/** The largest page the server returns. */
+const maxPageSize = 50;
+
+export async function listProducts(
+  options: ListProductsOptions = {},
+): Promise<Page<ProductResponse>> {
   let response: Response;
 
   try {
-    response = await apiFetch("/api/products");
+    response = await apiFetch(
+      `/api/products${listQuery({ page: options.page, size: options.size, q: options.q?.trim() })}`,
+    );
   } catch {
     throw new CatalogApiError("network");
   }
@@ -100,11 +115,25 @@ export async function listProducts(): Promise<ProductResponse[]> {
     throw new CatalogApiError("invalid-response");
   }
 
-  if (!Array.isArray(payload) || !payload.every(isProductResponse)) {
+  if (!isPage(payload, isProductResponse)) {
     throw new CatalogApiError("invalid-response");
   }
 
   return payload;
+}
+
+/** Every Product, read page by page; for the Admin list, which filters and sorts the whole catalog. */
+export async function listAllProducts(): Promise<ProductResponse[]> {
+  const products: ProductResponse[] = [];
+
+  for (let page = 1; ; page += 1) {
+    const result = await listProducts({ page, size: maxPageSize });
+    products.push(...result.items);
+
+    if (result.items.length === 0 || products.length >= result.total) {
+      return products;
+    }
+  }
 }
 
 async function requestWithoutBody(path: string, method: string): Promise<void> {

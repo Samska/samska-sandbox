@@ -20,9 +20,10 @@ class SampleCatalogSeedTest {
             assertThat(seed.seedMissing()).as("a complete catalog is left alone").isZero();
 
             var products = app.client().get("/api/products");
-            assertThat((int) JsonPath.read(products.body(), "$.length()")).isEqualTo(18);
-            assertThat((String) JsonPath.read(products.body(), "$[0].mediaKey")).isEqualTo("art-tote");
-            assertThat((int) JsonPath.read(products.body(), "$[0].stock")).isEqualTo(25);
+            assertThat((int) JsonPath.read(products.body(), "$.total")).isEqualTo(18);
+            assertThat((int) JsonPath.read(products.body(), "$.items.length()")).isEqualTo(8);
+            assertThat((String) JsonPath.read(products.body(), "$.items[0].mediaKey")).isEqualTo("art-tote");
+            assertThat((int) JsonPath.read(products.body(), "$.items[0].stock")).isEqualTo(25);
         }
     }
 
@@ -51,10 +52,10 @@ class SampleCatalogSeedTest {
             String toteId = JsonPath.read(tote.body(), "$.id");
             assertThat((String) JsonPath.read(app.client().get("/api/products/" + toteId).body(), "$.mediaKey"))
                     .isEqualTo("art-tote");
-            var all = app.client().get("/api/products").body();
-            assertThat(JsonPath.<java.util.List<String>>read(all, "$[?(@.name=='Walnut Serving Board')].mediaKey"))
+            var all = app.client().get("/api/products?size=50").body();
+            assertThat(JsonPath.<java.util.List<String>>read(all, "$.items[?(@.name=='Walnut Serving Board')].mediaKey"))
                     .containsExactly("art-serving-board");
-            assertThat(JsonPath.<java.util.List<String>>read(all, "$[?(@.name=='Enamel Camp Mug')].mediaKey"))
+            assertThat(JsonPath.<java.util.List<String>>read(all, "$.items[?(@.name=='Enamel Camp Mug')].mediaKey"))
                     .containsExactly((String) null);
         }
     }

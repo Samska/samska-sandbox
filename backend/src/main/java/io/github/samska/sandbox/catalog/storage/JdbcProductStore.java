@@ -15,6 +15,8 @@ import io.github.samska.sandbox.catalog.application.MediaChangeResult;
 import io.github.samska.sandbox.catalog.application.ProductSnapshot;
 import io.github.samska.sandbox.catalog.application.ProductStore;
 import io.github.samska.sandbox.catalog.application.UploadedMedia;
+import io.github.samska.sandbox.paging.Page;
+import io.github.samska.sandbox.paging.PageRequest;
 
 public class JdbcProductStore implements ProductStore {
 
@@ -103,6 +105,40 @@ public class JdbcProductStore implements ProductStore {
                 .stream()
                 .map(row -> new ProductSnapshot(row.product(), row.mediaId(), null))
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<ProductSnapshot> findPage(String nameQuery, PageRequest request) {
+        var pattern = nameQuery == null ? null : "%" + escapeLike(nameQuery) + "%";
+        long total = jdbc.sql("""
+                        SELECT COUNT(*) FROM products p
+                        WHERE CAST(:pattern AS text) IS NULL OR p.name ILIKE :pattern ESCAPE '\\'
+                        """)
+                .param("pattern", pattern, java.sql.Types.VARCHAR)
+                .query(Long.class)
+                .single();
+        // Listing carries media IDs only; image bytes are loaded for a single Product on demand.
+        var items = jdbc.sql("SELECT " + SNAPSHOT_COLUMNS + """
+                        FROM products p LEFT JOIN product_media m ON m.product_id = p.product_id
+                        WHERE CAST(:pattern AS text) IS NULL OR p.name ILIKE :pattern ESCAPE '\\'
+                        ORDER BY p.position
+                        LIMIT :limit OFFSET :offset
+                        """)
+                .param("pattern", pattern, java.sql.Types.VARCHAR)
+                .param("limit", request.size())
+                .param("offset", request.offset())
+                .query((resultSet, rowNumber) -> row(resultSet))
+                .list()
+                .stream()
+                .map(row -> new ProductSnapshot(row.product(), row.mediaId(), null))
+                .toList();
+        return new Page<>(items, request.page(), request.size(), total);
+    }
+
+    /** Makes a search term literal inside a LIKE pattern. */
+    static String escapeLike(String term) {
+        return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     @Override

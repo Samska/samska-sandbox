@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoViolations } from "./axe";
-import { clearCart, createOrderViaApi, createProduct } from "./fixtures";
+import { clearCart, createOrderViaApi, createProduct, searchMarket } from "./fixtures";
 import { xsrfHeaders } from "./session";
 
 // Automated accessibility checks (SS-108): axe-core runs on every screen in
@@ -40,6 +40,7 @@ test.describe("Accessibility (axe) on every screen", () => {
       }
 
       await page.goto("/");
+      await searchMarket(page, product.name);
       await page.getByRole("button", { name: `View details for ${product.name}` }).click();
       await expect(page.getByRole("main")).toBeVisible();
       await expectNoViolations(page, `Product detail (${scheme})`);

@@ -100,9 +100,9 @@ class InventoryApiTest {
         var admin = admin();
         var id = product(admin, ",\"stock\":6");
 
-        var list = admin.get("/api/products");
+        var list = admin.get("/api/products?size=50");
 
-        assertThat((java.util.List<Integer>) JsonPath.read(list.body(), "$[?(@.id=='" + id + "')].stock"))
+        assertThat((java.util.List<Integer>) JsonPath.read(list.body(), "$.items[?(@.id=='" + id + "')].stock"))
                 .containsExactly(6);
     }
 
@@ -159,7 +159,7 @@ class InventoryApiTest {
 
         assertThat(refused.status()).isEqualTo(409);
         assertThat((String) JsonPath.read(refused.body(), "$.code")).isEqualTo("out-of-stock");
-        assertThat((Object) JsonPath.read(second.get("/api/orders").body(), "$")).asList().isEmpty();
+        assertThat((Object) JsonPath.read(second.get("/api/orders").body(), "$.items")).asList().isEmpty();
         // The refused Cart is untouched, so the customer can adjust it.
         assertThat((Object) JsonPath.read(second.get("/api/cart").body(), "$.items")).asList().hasSize(1);
         assertThat(stockOf(second, id)).isZero();

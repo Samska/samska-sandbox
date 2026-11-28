@@ -1,6 +1,12 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { xsrfHeaders } from "./session";
 
+/** Narrows the Market to one Product by name, so the test does not depend on which page it falls on. */
+export async function searchMarket(page: Page, name: string): Promise<void> {
+  await page.getByRole("searchbox", { name: "Search Products by name" }).fill(name);
+  await expect(page.getByRole("heading", { name, level: 3 })).toBeVisible();
+}
+
 export interface ProductFixture {
   id: string;
   name: string;

@@ -84,11 +84,11 @@ class ProductApiTest {
                 .andExpect(jsonPath("$.mediaKey").isEmpty())
                 .andExpect(jsonPath("$.uploadedMediaId").isEmpty());
 
-        mockMvc.perform(get("/api/products"))
+        mockMvc.perform(get("/api/products?size=50"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$[*].name", hasItems("Canvas Tote")))
-                .andExpect(jsonPath("$[*].description", hasItems("A sturdy everyday tote.")));
+                .andExpect(jsonPath("$.items[*].name", hasItems("Canvas Tote")))
+                .andExpect(jsonPath("$.items[*].description", hasItems("A sturdy everyday tote.")));
     }
 
     @Test
@@ -142,9 +142,10 @@ class ProductApiTest {
     @Test
     @DirtiesContext(methodMode = DirtiesContext.MethodMode.BEFORE_METHOD)
     void returnsEmptyProductCollection() throws Exception {
-        mockMvc.perform(get("/api/products"))
+        mockMvc.perform(get("/api/products?size=50"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(0)));
+                .andExpect(jsonPath("$.items", hasSize(0)))
+                .andExpect(jsonPath("$.total").value(0));
     }
 
     @Test
@@ -344,9 +345,9 @@ class ProductApiTest {
         mockMvc.perform(get("/api/products/{id}", id))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(get("/api/products"))
+        mockMvc.perform(get("/api/products?size=50"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].id", not(hasItems(id))));
+                .andExpect(jsonPath("$.items[*].id", not(hasItems(id))));
     }
 
     @Test

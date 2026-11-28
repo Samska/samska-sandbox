@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   CatalogApiError,
   deleteProduct,
-  listProducts,
+  listAllProducts,
   type ProductResponse,
 } from "../catalog/catalogApi";
 import ProductMedia from "../catalog/ProductMedia";
@@ -63,7 +63,7 @@ export default function AdminProducts() {
     setLoadError(null);
 
     try {
-      setProducts(await listProducts());
+      setProducts(await listAllProducts());
     } catch (caughtError) {
       setLoadError(adminLoadErrorMessage(caughtError));
     } finally {
@@ -73,7 +73,7 @@ export default function AdminProducts() {
 
   async function refreshProductsAfterMutation() {
     try {
-      setProducts(await listProducts());
+      setProducts(await listAllProducts());
     } catch {
       setLoadError(adminRefreshErrorMessage());
     }

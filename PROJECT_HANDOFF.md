@@ -30,4 +30,4 @@ The owner chose the full scope on 2026-11-28: all v1.2 candidate items plus the 
 
 ## Next step
 
-The owner approves, or comments on, the v1.2 prototypes (SS-127) so Build can start with pagination (SS-129); items without a visible change (SS-141 to SS-145, SS-147) can start at any time.
+Prototypes (SS-127) are merged. Pagination (SS-129) is in review on `staging`; next is the Market filters (SS-128). Items without a visible change (SS-141 to SS-145, SS-147) can start at any time.

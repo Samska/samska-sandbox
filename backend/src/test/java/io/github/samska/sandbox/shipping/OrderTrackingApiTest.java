@@ -71,12 +71,12 @@ class OrderTrackingApiTest {
 
         var history = client.get("/api/orders");
         assertThat(history.status()).isEqualTo(200);
-        assertThat((java.util.List<String>) JsonPath.read(history.body(), "$[*].orderId"))
+        assertThat((java.util.List<String>) JsonPath.read(history.body(), "$.items[*].orderId"))
                 .containsExactly(second, first);
-        assertThat((Integer) JsonPath.read(history.body(), "$[0].itemCount")).isEqualTo(1);
-        assertThat(((Number) JsonPath.read(history.body(), "$[0].total")).doubleValue()).isEqualTo(30.0);
-        assertThat((String) JsonPath.read(history.body(), "$[0].orderNumber")).matches("SK-\\d{6}");
-        assertThat((String) JsonPath.read(history.body(), "$[0].status")).isEqualTo("PLACED");
+        assertThat((Integer) JsonPath.read(history.body(), "$.items[0].itemCount")).isEqualTo(1);
+        assertThat(((Number) JsonPath.read(history.body(), "$.items[0].total")).doubleValue()).isEqualTo(30.0);
+        assertThat((String) JsonPath.read(history.body(), "$.items[0].orderNumber")).matches("SK-\\d{6}");
+        assertThat((String) JsonPath.read(history.body(), "$.items[0].status")).isEqualTo("PLACED");
 
         var shipment = client.get("/api/orders/" + second + "/shipment");
         assertThat(shipment.status()).isEqualTo(200);
@@ -120,7 +120,7 @@ class OrderTrackingApiTest {
         assertThat((java.util.List<Boolean>) JsonPath.read(shipment.body(), "$.steps[*].done"))
                 .containsExactly(true, true, true, false);
         assertThat((Object) JsonPath.read(shipment.body(), "$.steps[3].at")).isNull();
-        assertThat((String) JsonPath.read(client.get("/api/orders").body(), "$[0].status")).isEqualTo("SHIPPED");
+        assertThat((String) JsonPath.read(client.get("/api/orders").body(), "$.items[0].status")).isEqualTo("SHIPPED");
 
         assertThat(setStatus(admin, id, "DELIVERED")).isEqualTo(200);
         assertThat((String) JsonPath.read(client.get("/api/orders/" + id + "/shipment").body(), "$.status"))
@@ -174,15 +174,15 @@ class OrderTrackingApiTest {
 
         var all = admin.get("/api/admin/orders");
         assertThat(all.status()).isEqualTo(200);
-        assertThat((java.util.List<String>) JsonPath.read(all.body(), "$[*].orderId")).contains(placed, packed);
-        assertThat((java.util.List<String>) JsonPath.read(all.body(), "$[?(@.orderId=='" + placed + "')].customerEmail"))
+        assertThat((java.util.List<String>) JsonPath.read(all.body(), "$.items[*].orderId")).contains(placed, packed);
+        assertThat((java.util.List<String>) JsonPath.read(all.body(), "$.items[?(@.orderId=='" + placed + "')].customerEmail"))
                 .containsExactly("listed-a@example.test");
-        assertThat((java.util.List<Object>) JsonPath.read(all.body(), "$[?(@.orderId=='" + placed + "')].lines[0].name"))
+        assertThat((java.util.List<Object>) JsonPath.read(all.body(), "$.items[?(@.orderId=='" + placed + "')].lines[0].name"))
                 .containsExactly("Listed Mug");
 
         var onlyPacked = admin.get("/api/admin/orders?status=PACKED");
-        assertThat((java.util.List<String>) JsonPath.read(onlyPacked.body(), "$[*].status")).containsOnly("PACKED");
-        assertThat((java.util.List<String>) JsonPath.read(onlyPacked.body(), "$[*].orderId"))
+        assertThat((java.util.List<String>) JsonPath.read(onlyPacked.body(), "$.items[*].status")).containsOnly("PACKED");
+        assertThat((java.util.List<String>) JsonPath.read(onlyPacked.body(), "$.items[*].orderId"))
                 .contains(packed).doesNotContain(placed);
         assertThat(admin.get("/api/admin/orders?status=NOPE").status()).isEqualTo(400);
     }
@@ -208,7 +208,9 @@ class OrderTrackingApiTest {
         var stranger = customer(freshOrders, "stranger@example.test");
 
         assertThat(stranger.get("/api/orders/" + id + "/shipment").status()).isEqualTo(404);
-        assertThat(stranger.get("/api/orders").body()).isEqualTo("[]");
+        var strangerOrders = stranger.get("/api/orders").body();
+        assertThat((java.util.List<Object>) JsonPath.read(strangerOrders, "$.items")).isEmpty();
+        assertThat(((Number) JsonPath.read(strangerOrders, "$.total")).longValue()).isZero();
         assertThat(freshOrders.client().get("/api/orders").status()).isEqualTo(401);
         assertThat(freshOrders.client().get("/api/orders/" + id + "/shipment").status()).isEqualTo(401);
         assertThat(owner.get("/api/orders/" + UUID.randomUUID() + "/shipment").status()).isEqualTo(404);
