@@ -1,0 +1,44 @@
+name: Strip pull request attribution
+
+# Runs from the base branch and never checks out pull request code, so
+# pull_request_target is safe here: it only edits the pull request body.
+on:
+  pull_request_target:
+    types:
+      - opened
+      - edited
+      - reopened
+
+permissions: {}
+
+jobs:
+  strip:
+    name: Strip attribution lines
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check out base branch scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - name: Remove attribution lines from the body
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          printf '%s' "$PR_BODY" > original.md
+          python3 scripts/strip-pr-attribution.py < original.md > cleaned.md
+          # Compare ignoring the final newline so a clean body is never re-edited.
+          if [ "$(cat original.md)" = "$(cat cleaned.md)" ]; then
+            echo "Body already clean."
+            exit 0
+          fi
+          gh api --method PATCH "repos/$REPO/pulls/$PR_NUMBER" -F body=@cleaned.md --silent
+          echo "Attribution lines removed."
