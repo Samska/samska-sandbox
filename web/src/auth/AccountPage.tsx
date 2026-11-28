@@ -13,10 +13,21 @@ const errorMessages = {
   credentials: "The email or password is not right.",
   "two-step-required": "Enter the code from your authenticator app.",
   "invalid-code": "That code did not work. Try the newest code, or use a recovery code.",
-  locked: "Too many wrong codes. Wait 5 minutes before trying again.",
+  locked: "Too many attempts. Wait a little before trying again.",
   network: "The server could not be reached. Try again.",
   server: "Something went wrong. Try again.",
 } as const;
+
+/** "30 seconds", "1 minute", "5 minutes": the wait the server asked for, rounded up to whole minutes. */
+export function describeWait(seconds: number): string {
+  if (seconds < 60) {
+    return `${seconds} ${seconds === 1 ? "second" : "seconds"}`;
+  }
+
+  const minutes = Math.ceil(seconds / 60);
+
+  return `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+}
 
 export default function AccountPage({ notice }: { notice?: string }) {
   const { state, setAccount } = useAuth();
@@ -43,12 +54,17 @@ export default function AccountPage({ notice }: { notice?: string }) {
       navigateTo(account.role === "ADMIN" ? "/admin/products" : "/");
     } catch (caught) {
       const kind = caught instanceof AuthApiError ? caught.kind : "server";
+      const waitSeconds = caught instanceof AuthApiError ? caught.retryAfterSeconds : null;
 
       if (kind === "two-step-required") {
         setSecondStep("code");
         setCode("");
       } else {
-        setError(errorMessages[kind]);
+        setError(
+          kind === "locked" && waitSeconds !== null
+            ? `Too many attempts. Wait ${describeWait(waitSeconds)} before trying again.`
+            : errorMessages[kind],
+        );
         if (secondStep !== "none" && kind === "credentials") {
           startOver();
         }

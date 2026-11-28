@@ -295,12 +295,33 @@ describe("accounts in the application shell", () => {
       expect(await screen.findByLabelText("Password")).toHaveValue("");
     });
 
+    it("tells a visitor how long to wait after repeated failed sign-ins", async () => {
+      stubApi(
+        null,
+        loginReplies([
+          new Response(JSON.stringify({ code: "sign-in-wait" }), {
+            status: 429,
+            headers: { "Content-Type": "application/json", "Retry-After": "90" },
+          }),
+        ]),
+      );
+      window.history.replaceState({}, "", "/account");
+      renderApp();
+
+      await enterPassword();
+
+      expect(await screen.findByText(/Wait 2 minutes before trying again/)).toBeInTheDocument();
+    });
+
     it("tells the person to wait after too many wrong codes", async () => {
       stubApi(
         null,
         loginReplies([
           json(401, { code: "two-step-required" }),
-          json(429, { code: "two-step-locked" }),
+          new Response(JSON.stringify({ code: "two-step-locked" }), {
+            status: 429,
+            headers: { "Content-Type": "application/json", "Retry-After": "300" },
+          }),
         ]),
       );
       window.history.replaceState({}, "", "/account");
