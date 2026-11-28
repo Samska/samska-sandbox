@@ -67,7 +67,7 @@ Switching modes is configuration only: set `WEB_ACCESS=none` on `web` and `SAMSK
 
 - With the repository connected, every push to the chosen branch deploys automatically. Use a branch you control, and expect the trial plan's credits to be consumed from the first deployment.
 - Setting variables from PowerShell through standard input can add an invisible byte-order mark to the value; pass the value as an argument or check it after setting.
-- Railway PostgreSQL keeps its own volume and backups policy; `deploy/backup.sh` is for the Compose stack. Take a dump with `pg_dump` against the Railway connection string before risky changes (see the [Operations Runbook](OPERATIONS.md#back-up-and-restore-the-database)).
+- Railway PostgreSQL keeps its own volume; the daily encrypted backup of production runs on GitHub Actions ([Operations Runbook](OPERATIONS.md#automatic-daily-backup)), and `deploy/backup.sh` is for the Compose stack. Take a dump with `pg_dump` against the Railway connection string before risky changes (see the [Operations Runbook](OPERATIONS.md#back-up-and-restore-the-database)).
 - `web` trusts the client address header only from private and Railway address ranges (`10.0.0.0/8`, `100.64.0.0/10`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`), so the rate limiter sees each visitor; check after the first deployment that repeated sign-in failures from one address are limited and a second address is not.
 - `web` finds `backend` again after a redeploy because nginx resolves the name per request with the container's own DNS server.
 - Check the web start-up behavior without Railway: `deploy/verify-web-config.sh` (needs Docker).
@@ -76,28 +76,26 @@ Switching modes is configuration only: set `WEB_ACCESS=none` on `web` and `SAMSK
 
 `scripts/smoke-test.sh <base-url>` sends a few read-only requests and exits with 1 if any check fails: the web health path, the single-page application and a client route, HSTS on https, the catalog readable, an anonymous visitor with no session, and `401` for the orders and admin endpoints. It signs in nowhere and changes nothing. Run it by hand after a deploy (`scripts/smoke-test.sh https://store.samska.dev`); `SMOKE_WAIT_SECONDS=120` waits for a deploy that is still starting, and `SMOKE_TARGET=backend` checks a backend started locally (`http://127.0.0.1:8080`).
 
-The workflow `.github/workflows/smoke-test.yml` runs it against production and staging every two hours and on demand (Actions, Smoke test, Run workflow, with an address). A failed run is the alarm: GitHub emails the repository owner. GitHub runs scheduled workflows only from the default branch, so the schedule starts once the release is on `main`. This covers uptime only; database backups and Railway alerts are a Railway setting.
+The workflow `.github/workflows/smoke-test.yml` runs it against production and staging every two hours and on demand (Actions, Smoke test, Run workflow, with an address). A failed run is the alarm: GitHub emails the repository owner. GitHub runs scheduled workflows only from the default branch, so the schedule starts once the release is on `main`. This covers uptime only; Railway alerts are a Railway setting. Database backups run from the workflow `.github/workflows/database-backup.yml` ([Operations Runbook](OPERATIONS.md#automatic-daily-backup)).
 
 ## Staging on Railway
 
-The Railway project has a second environment, `staging`, at <https://staging.samska.dev>. It always follows the release under development (`release/1.1` at the time of writing), so a change can be seen running before it reaches `main` and the production store.
+The Railway project has a second environment, `staging`, at <https://staging.samska.dev>. It follows the permanent Git branch `staging`, which receives everything meant for the next release, so a change can be seen running before it reaches `main` and the production store.
 
 - **Same shape as production.** `web`, `backend` and `Postgres`, with the variables of [Railway](#railway). The staging database is its own: it started empty, ran every migration and the fixed catalog seed, and shares no data with production. New migrations run on the staging database first.
-- **Branch.** The `web` and `backend` services of the `staging` environment deploy from the release branch, so every push or merge into it publishes to staging. Production keeps deploying from `main`.
+- **Branch.** The `web` and `backend` services of the `staging` environment deploy from the `staging` branch, so every push or merge into it publishes to staging. Production keeps deploying from `main`. The branch is never deleted and never changes between releases, so Railway needs no change when a release ends.
 - **Access.** `WEB_ACCESS=none`: the site is open and holds only synthetic data. Set `WEB_ACCESS=private` with `DEMO_ACCESS_USER` and `DEMO_ACCESS_HASH` on staging `web` to close it.
 - **Administrator.** The account was created from variables copied from production. The password is stored as a hash, so changing `SAMSKA_ADMIN_PASSWORD` later does not change it, and the application has no change-password screen: follow "Rotate Secrets" in the [Operations Runbook](OPERATIONS.md#rotate-secrets), or reset the staging database.
 - **Cost.** A second set of services consumes plan credits; remove the environment if staging is not needed.
 
-### Switch staging to the next release
+### Release flow with the `staging` branch
 
-When a release ends and the next starts, point staging at the new release branch:
+1. Pull requests target `staging` and merge there after green CI; staging redeploys.
+2. When the release is ready, one pull request from `staging` into `main` is merged only with the owner's explicit authorization, then the release is tagged.
+3. The repository squash-merges, so `main` gets one new commit that `staging` does not have. Open a pull request from `main` into `staging` right after the release so both branches hold the same content again.
+4. If a new release has migrations that do not apply cleanly to the existing staging data, delete the staging `Postgres` volume contents (or recreate the service) so the schema is built from scratch.
 
-1. In Railway, open the `staging` environment, then each of `web` and `backend`: Settings, Source, Branch, and select the new release branch (for example `release/1.2`).
-2. Redeploy both services and check <https://staging.samska.dev/healthz> and `/api/products`.
-3. If the new release has migrations that do not apply cleanly to the existing staging data, delete the staging `Postgres` volume contents (or recreate the service) so the schema is built from scratch.
-4. Update the branch name in this section.
-
-Never point a production service at a release branch; production follows `main` only.
+Never point a production service at `staging`; production follows `main` only.
 
 ## What you need to provide
 
