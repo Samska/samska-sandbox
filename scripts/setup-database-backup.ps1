@@ -46,11 +46,23 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not set the repository variable.' }
 Push-Location $env:TEMP
 try {
     railway link --workspace $workspace --project samska-store --environment production 2>&1 | Out-Null
-    $line = railway variables --service Postgres --environment production --kv |
-        Where-Object { $_ -like 'DATABASE_PUBLIC_URL=*' } | Select-Object -First 1
+    $vars = railway variables --service Postgres --environment production --kv
 } finally { Pop-Location }
-if (-not $line) { throw 'DATABASE_PUBLIC_URL was not found on the production Postgres service.' }
-$url = $line.Substring('DATABASE_PUBLIC_URL='.Length).Trim()
+function Get-Var([string]$name) {
+    $hit = $vars | Where-Object { $_ -like "$name=*" } | Select-Object -First 1
+    if ($hit) { return $hit.Substring($name.Length + 1).Trim() }
+}
+# Railway does not always create DATABASE_PUBLIC_URL. The database needs its TCP Proxy turned on
+# (Railway, Postgres, Settings, Networking, port 5432); the address is then built from the variables it sets.
+$url = Get-Var 'DATABASE_PUBLIC_URL'
+if (-not $url) {
+    $domain = Get-Var 'RAILWAY_TCP_PROXY_DOMAIN'; $port = Get-Var 'RAILWAY_TCP_PROXY_PORT'
+    $dbUser = Get-Var 'PGUSER'; $dbPassword = Get-Var 'POSTGRES_PASSWORD'; $dbName = Get-Var 'PGDATABASE'
+    if (-not ($domain -and $port -and $dbUser -and $dbPassword -and $dbName)) {
+        throw 'The production Postgres has no public address. Turn on its TCP Proxy (port 5432) in Railway and run this again.'
+    }
+    $url = "postgresql://${dbUser}:${dbPassword}@${domain}:${port}/${dbName}"
+}
 gh secret set BACKUP_DATABASE_URL --repo $repo --body $url
 if ($LASTEXITCODE -ne 0) { throw 'Could not set the repository secret.' }
 
