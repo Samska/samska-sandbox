@@ -68,7 +68,7 @@ describe("ProductBrowse (Bench catalog)", () => {
     expect(
       screen.getByRole("button", { name: "View details for Arc Table Lamp" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add Terra Vessel to Cart" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add to Cart: Terra Vessel" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Products", level: 1 })).toBeInTheDocument();
   });
 
@@ -115,7 +115,7 @@ describe("ProductBrowse (Bench catalog)", () => {
     expect(screen.getByText("Sold out", { selector: "span" })).toBeInTheDocument();
     expect(screen.getByText("3 left")).toBeInTheDocument();
     expect(screen.getByText("In stock")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add Arc Table Lamp to Cart" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Add Terra Vessel to Cart" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Sold out: Arc Table Lamp" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add to Cart: Terra Vessel" })).toBeEnabled();
   });
 });

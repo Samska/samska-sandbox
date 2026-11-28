@@ -18,7 +18,7 @@ test.describe("First Order journey in a real browser", () => {
     // Market: add the synthetic Product to the Cart through the UI.
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Products", level: 1 })).toBeVisible();
-    await page.getByRole("button", { name: `Add ${product.name} to Cart` }).click();
+    await page.getByRole("button", { name: `Add to Cart: ${product.name}` }).click();
     await expect(page.getByText(`${product.name} added to your Cart.`)).toBeVisible();
 
     // Cart drawer: keyboard entry, focus containment, Escape, and focus return.

@@ -26,6 +26,6 @@ test.describe("Stock in a real browser", () => {
 
     const gone = page.getByRole("listitem").filter({ hasText: `Gone ${stamp}` });
     await expect(gone).toContainText("Sold out");
-    await expect(gone.getByRole("button", { name: /^Add/ })).toBeDisabled();
+    await expect(gone.getByRole("button", { name: /^Sold out:/ })).toBeDisabled();
   });
 });
