@@ -71,7 +71,7 @@ async function signInAdministrator(webBaseUrl: string): Promise<void> {
     await context.get("/api/auth/me");
     const response = await context.post("/api/auth/login", {
       data: adminCredentials(),
-      headers: await xsrfHeaders(context)
+      headers: await xsrfHeaders(context),
     });
 
     if (response.status() !== 200) {

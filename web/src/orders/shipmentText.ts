@@ -5,7 +5,7 @@ export const statusLabel: Record<ShipmentStatus, string> = {
   PACKED: "Packed",
   SHIPPED: "Shipped",
   DELIVERED: "Delivered",
-  CANCELLED: "Cancelled"
+  CANCELLED: "Cancelled",
 };
 
 export const statusHeadline: Record<ShipmentStatus, string> = {
@@ -13,7 +13,7 @@ export const statusHeadline: Record<ShipmentStatus, string> = {
   PACKED: "Packed",
   SHIPPED: "On its way",
   DELIVERED: "Delivered",
-  CANCELLED: "Cancelled"
+  CANCELLED: "Cancelled",
 };
 
 /** The timeline names each step the way the store reports it. */
@@ -22,7 +22,7 @@ export const stepLabel: Record<ShipmentStatus, string> = {
   PACKED: "Packed",
   SHIPPED: "Shipped",
   DELIVERED: "Delivered",
-  CANCELLED: "Cancelled"
+  CANCELLED: "Cancelled",
 };
 
 const formatter = new Intl.DateTimeFormat("en-GB", {
@@ -30,7 +30,7 @@ const formatter = new Intl.DateTimeFormat("en-GB", {
   month: "short",
   hour: "2-digit",
   minute: "2-digit",
-  hour12: false
+  hour12: false,
 });
 
 export function formatWhen(iso: string): string {

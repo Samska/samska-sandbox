@@ -12,7 +12,7 @@ const errorMessages = {
   invalid: "Check the details: use a valid email and a password.",
   credentials: "The email or password is not right.",
   network: "The server could not be reached. Try again.",
-  server: "Something went wrong. Try again."
+  server: "Something went wrong. Try again.",
 } as const;
 
 export default function AccountPage({ notice }: { notice?: string }) {

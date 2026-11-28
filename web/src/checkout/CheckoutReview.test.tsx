@@ -10,18 +10,18 @@ const cart: CartResponse = {
       name: "Canvas Tote",
       quantity: 2,
       unitPrice: 12.5,
-      lineSubtotal: 25
+      lineSubtotal: 25,
     },
     {
       productId: "6d1c6f5e-2f6e-4f5a-9c2f-0d4c8a7b1e33",
       name: "Pour-Over Set",
       quantity: 1,
       unitPrice: 68.5,
-      lineSubtotal: 68.5
-    }
+      lineSubtotal: 68.5,
+    },
   ],
   total: 93.5,
-  revision: 1
+  revision: 1,
 };
 
 function renderReview(overrides: Partial<Parameters<typeof CheckoutReview>[0]> = {}) {
@@ -43,7 +43,7 @@ function renderReview(overrides: Partial<Parameters<typeof CheckoutReview>[0]> =
       orderError={null}
       onPlaceOrder={onPlaceOrder}
       {...overrides}
-    />
+    />,
   );
 
   return { ...result, onBack, onUpdateQuantity, onRemoveItem, onRetry, onPlaceOrder };
@@ -56,8 +56,12 @@ describe("CheckoutReview", () => {
     expect(screen.getByRole("heading", { name: "Checkout", level: 1 })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Items", level: 2 })).toBeInTheDocument();
     expect(screen.getByLabelText("Quantity for Canvas Tote")).toHaveValue(2);
-    expect(screen.getByRole("button", { name: "Decrease quantity for Canvas Tote" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Increase quantity for Canvas Tote" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Decrease quantity for Canvas Tote" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Increase quantity for Canvas Tote" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove Canvas Tote" })).toBeInTheDocument();
     expect(screen.getByText("$12.50 each")).toBeInTheDocument();
     expect(screen.getByText("$25.00")).toBeInTheDocument();
@@ -110,7 +114,9 @@ describe("CheckoutReview", () => {
   it("shows an order error and keeps Place order available for a retry", () => {
     renderReview({ orderError: "We couldn't confirm whether your Order was placed." });
 
-    expect(screen.getByRole("alert")).toHaveTextContent("We couldn't confirm whether your Order was placed.");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "We couldn't confirm whether your Order was placed.",
+    );
     expect(screen.getByRole("button", { name: "Place order" })).toBeEnabled();
   });
 
@@ -135,7 +141,9 @@ describe("CheckoutReview", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent("Updating Cart...");
     expect(screen.getByLabelText("Quantity for Canvas Tote")).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Increase quantity for Canvas Tote" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Increase quantity for Canvas Tote" }),
+    ).toBeDisabled();
     expect(screen.getByRole("button", { name: "Remove Canvas Tote" })).toBeDisabled();
   });
 

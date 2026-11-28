@@ -6,7 +6,7 @@ const product = {
   id: "11111111-1111-1111-1111-111111111111",
   name: "Canvas Market Tote",
   mediaKey: null as string | null,
-  uploadedMediaId: null as string | null
+  uploadedMediaId: null as string | null,
 };
 
 describe("ProductMedia", () => {
@@ -16,21 +16,21 @@ describe("ProductMedia", () => {
         product={{
           ...product,
           mediaKey: "canvas-market-tote",
-          uploadedMediaId: "22222222-2222-2222-2222-222222222222"
+          uploadedMediaId: "22222222-2222-2222-2222-222222222222",
         }}
         variant="card"
-      />
+      />,
     );
 
     expect(container.querySelector("img")).toHaveAttribute(
       "src",
-      `/api/products/${product.id}/media/22222222-2222-2222-2222-222222222222`
+      `/api/products/${product.id}/media/22222222-2222-2222-2222-222222222222`,
     );
   });
 
   it("renders the curated local image when only a media key is set", () => {
     const { container } = render(
-      <ProductMedia product={{ ...product, mediaKey: "canvas-market-tote" }} variant="card" />
+      <ProductMedia product={{ ...product, mediaKey: "canvas-market-tote" }} variant="card" />,
     );
 
     expect(container.querySelector("img")).toHaveAttribute("src", "/media/canvas-market-tote.jpg");
@@ -39,7 +39,7 @@ describe("ProductMedia", () => {
   it("renders the curated illustration for an art key, in every variant, without an image", () => {
     for (const variant of ["card", "detail", "thumbnail", "square"] as const) {
       const { container, unmount } = render(
-        <ProductMedia product={{ ...product, mediaKey: "art-tote" }} variant={variant} />
+        <ProductMedia product={{ ...product, mediaKey: "art-tote" }} variant={variant} />,
       );
 
       expect(container.querySelector("img")).toBeNull();
@@ -55,10 +55,10 @@ describe("ProductMedia", () => {
         product={{
           ...product,
           mediaKey: "art-tote",
-          uploadedMediaId: "22222222-2222-2222-2222-222222222222"
+          uploadedMediaId: "22222222-2222-2222-2222-222222222222",
         }}
         variant="card"
-      />
+      />,
     );
 
     expect(container.querySelector("img")).not.toBeNull();
@@ -74,7 +74,10 @@ describe("ProductMedia", () => {
 
   it("renders the fallback for a well-formed key without a local asset", () => {
     const { container } = render(
-      <ProductMedia product={{ ...product, mediaKey: "well-formed-but-unmapped" }} variant="detail" />
+      <ProductMedia
+        product={{ ...product, mediaKey: "well-formed-but-unmapped" }}
+        variant="detail"
+      />,
     );
 
     expect(container.querySelector("img")).toBeNull();
@@ -83,7 +86,7 @@ describe("ProductMedia", () => {
 
   it("switches to the fallback when the image fails to load", () => {
     const { container } = render(
-      <ProductMedia product={{ ...product, mediaKey: "canvas-market-tote" }} variant="detail" />
+      <ProductMedia product={{ ...product, mediaKey: "canvas-market-tote" }} variant="detail" />,
     );
 
     fireEvent.error(container.querySelector("img") as HTMLImageElement);
@@ -97,7 +100,7 @@ describe("ProductMedia", () => {
       <ProductMedia
         product={{ ...product, uploadedMediaId: "22222222-2222-2222-2222-222222222222" }}
         variant="card"
-      />
+      />,
     );
 
     fireEvent.error(container.querySelector("img") as HTMLImageElement);
@@ -107,12 +110,12 @@ describe("ProductMedia", () => {
       <ProductMedia
         product={{ ...product, uploadedMediaId: "33333333-3333-3333-3333-333333333333" }}
         variant="card"
-      />
+      />,
     );
 
     expect(container.querySelector("img")).toHaveAttribute(
       "src",
-      `/api/products/${product.id}/media/33333333-3333-3333-3333-333333333333`
+      `/api/products/${product.id}/media/33333333-3333-3333-3333-333333333333`,
     );
   });
 
@@ -129,12 +132,12 @@ describe("ProductMedia", () => {
         product={{ ...product, mediaKey: "canvas-market-tote" }}
         variant="square"
         sourceOverride="data:image/jpeg;base64,c2VsZWN0ZWQ="
-      />
+      />,
     );
 
     expect(container.querySelector("img")).toHaveAttribute(
       "src",
-      "data:image/jpeg;base64,c2VsZWN0ZWQ="
+      "data:image/jpeg;base64,c2VsZWN0ZWQ=",
     );
   });
 
@@ -144,7 +147,7 @@ describe("ProductMedia", () => {
         product={{ ...product, mediaKey: "canvas-market-tote" }}
         variant="square"
         sourceOverride={null}
-      />
+      />,
     );
 
     expect(container.querySelector("img")).toBeNull();
@@ -155,7 +158,10 @@ describe("ProductMedia", () => {
     const first = render(<ProductMedia product={product} variant="card" />);
     const second = render(<ProductMedia product={product} variant="detail" />);
     const other = render(
-      <ProductMedia product={{ ...product, id: "99999999-8888-7777-6666-555555555555" }} variant="card" />
+      <ProductMedia
+        product={{ ...product, id: "99999999-8888-7777-6666-555555555555" }}
+        variant="card"
+      />,
     );
     const numberOf = (text: string | null) => /No\. (\d{4})/.exec(text ?? "")?.[1];
 
@@ -179,8 +185,6 @@ describe("ProductMedia", () => {
   it("gives the fallback stage one of four tones by name", () => {
     const { container } = render(<ProductMedia product={product} variant="card" />);
 
-    expect(container.firstElementChild?.className).toMatch(
-      /bg-media-(teal|olive|rose|slate)/
-    );
+    expect(container.firstElementChild?.className).toMatch(/bg-media-(teal|olive|rose|slate)/);
   });
 });

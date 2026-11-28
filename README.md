@@ -113,8 +113,8 @@ products, troubleshooting and shutdown.
 ## Tests And CI
 
 ```bash
-cd backend && ./mvnw verify        # unit, API and PostgreSQL integration tests
-cd web && npm run typecheck && npm test
+cd backend && ./mvnw spotless:check verify  # format, unit, API and PostgreSQL integration tests
+cd web && npm run typecheck && npm run lint && npm run format:check && npm test
 cd web && npm run test:e2e         # Playwright, starts its own servers
 ```
 

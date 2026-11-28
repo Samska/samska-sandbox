@@ -6,7 +6,7 @@ import {
   getCart,
   removeCartItem,
   updateCartItem,
-  type CartResponse
+  type CartResponse,
 } from "../cart/cartApi";
 import CartDrawer from "../cart/CartDrawer";
 import CartTrigger from "../cart/CartTrigger";
@@ -398,7 +398,7 @@ function CheckoutLoadingCard({
   isPending,
   error,
   onRetry,
-  onBackToMarket
+  onBackToMarket,
 }: {
   isPending: boolean;
   error: string | null;

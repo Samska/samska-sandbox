@@ -8,7 +8,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 export default function HeaderMenu({
   label,
   inverted = false,
-  children
+  children,
 }: {
   label: string;
   inverted?: boolean;
@@ -60,9 +60,7 @@ export default function HeaderMenu({
         id={panelId}
         aria-label={label}
         className={`${
-          open
-            ? "order-last flex basis-full flex-col gap-1 border-t-[1.5px] pb-4 pt-2"
-            : "hidden"
+          open ? "order-last flex basis-full flex-col gap-1 border-t-[1.5px] pb-4 pt-2" : "hidden"
         } ${edge} min-[40rem]:order-none min-[40rem]:flex min-[40rem]:basis-auto min-[40rem]:flex-row min-[40rem]:flex-wrap min-[40rem]:items-center min-[40rem]:justify-end min-[40rem]:gap-1 min-[40rem]:border-0 min-[40rem]:p-0`}
       >
         {children}

@@ -23,7 +23,11 @@ export default function TrackingPage({ orderId }: { orderId: string }) {
       .then(
         (shipment) => active && setLoad({ state: "ready", shipment }),
         (error: unknown) =>
-          active && setLoad({ state: error instanceof OrdersApiError && error.kind === "not-found" ? "missing" : "error" })
+          active &&
+          setLoad({
+            state:
+              error instanceof OrdersApiError && error.kind === "not-found" ? "missing" : "error",
+          }),
       )
       .finally(() => active && setChecking(false));
     return () => {
@@ -82,7 +86,11 @@ export default function TrackingPage({ orderId }: { orderId: string }) {
           <p className="font-mono text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-muted">
             Order {ready.orderNumber}
           </p>
-          <h1 ref={headingRef} tabIndex={-1} className="text-[clamp(2rem,5vw,3.25rem)] font-black uppercase leading-none">
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-[clamp(2rem,5vw,3.25rem)] font-black uppercase leading-none"
+          >
             {statusHeadline[ready.status]}
           </h1>
         </div>
@@ -92,11 +100,20 @@ export default function TrackingPage({ orderId }: { orderId: string }) {
         <h2 className="text-2xl font-black uppercase">Progress</h2>
         <ol aria-label="Order history" className="m-0 grid list-none gap-3 p-0">
           {ready.steps.map((step, index) => (
-            <li key={`${step.code}-${index}`} className="grid grid-cols-[1.5rem_1fr] items-start gap-2">
+            <li
+              key={`${step.code}-${index}`}
+              className="grid grid-cols-[1.5rem_1fr] items-start gap-2"
+            >
               <span
                 aria-hidden="true"
                 className={`mt-1 h-4 w-4 rounded-full border-2 border-ink ${
-                  step.done ? (step.code === "CANCELLED" ? "bg-danger" : "bg-ink") : index === firstOpen ? "bg-brand" : "bg-surface"
+                  step.done
+                    ? step.code === "CANCELLED"
+                      ? "bg-danger"
+                      : "bg-ink"
+                    : index === firstOpen
+                      ? "bg-brand"
+                      : "bg-surface"
                 }`}
               />
               <span>

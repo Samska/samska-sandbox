@@ -7,7 +7,8 @@ import StatusPill from "./StatusPill";
 
 export const ordersPath = "/orders";
 
-type Load = { state: "loading" } | { state: "error" } | { state: "ready"; orders: OrderHistoryEntry[] };
+type Load =
+  { state: "loading" } | { state: "error" } | { state: "ready"; orders: OrderHistoryEntry[] };
 
 export default function OrdersPage() {
   const [load, setLoad] = useState<Load>({ state: "loading" });
@@ -17,7 +18,7 @@ export default function OrdersPage() {
     let active = true;
     listOrders().then(
       (orders) => active && setLoad({ state: "ready", orders }),
-      () => active && setLoad({ state: "error" })
+      () => active && setLoad({ state: "error" }),
     );
     return () => {
       active = false;
@@ -31,14 +32,24 @@ export default function OrdersPage() {
   return (
     <section className="grid gap-5">
       <div>
-        <p className="font-mono text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-muted">Account</p>
-        <h1 ref={headingRef} tabIndex={-1} className="text-[clamp(2rem,5vw,3.25rem)] font-black uppercase leading-none">
+        <p className="font-mono text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-muted">
+          Account
+        </p>
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-[clamp(2rem,5vw,3.25rem)] font-black uppercase leading-none"
+        >
           Your orders
         </h1>
       </div>
-      {load.state === "loading" ? <StatusMessage tone="pending">Loading your orders...</StatusMessage> : null}
+      {load.state === "loading" ? (
+        <StatusMessage tone="pending">Loading your orders...</StatusMessage>
+      ) : null}
       {load.state === "error" ? (
-        <StatusMessage tone="error">Your orders could not be loaded. Reload the page to try again.</StatusMessage>
+        <StatusMessage tone="error">
+          Your orders could not be loaded. Reload the page to try again.
+        </StatusMessage>
       ) : null}
       {load.state === "ready" && load.orders.length === 0 ? (
         <div className="grid justify-items-start gap-3 rounded-sm border-[1.5px] border-dashed border-ink px-5 py-8">
@@ -72,7 +83,8 @@ export default function OrdersPage() {
                   {formatAmount(order.total)}
                 </span>
                 <span className="font-mono text-[0.75rem] text-muted min-[48rem]:order-2">
-                  {formatWhen(order.createdAt)} · {order.itemCount} {order.itemCount === 1 ? "item" : "items"}
+                  {formatWhen(order.createdAt)} · {order.itemCount}{" "}
+                  {order.itemCount === 1 ? "item" : "items"}
                 </span>
                 <span className="col-span-2 flex items-center justify-between gap-3 border-t-[1.5px] border-dashed border-border pt-2.5 min-[48rem]:contents">
                   <span className="min-[48rem]:order-3">

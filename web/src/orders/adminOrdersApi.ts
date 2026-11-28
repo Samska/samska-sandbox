@@ -37,11 +37,14 @@ export async function listAdminOrders(): Promise<AdminOrder[]> {
   return payload;
 }
 
-export async function changeOrderStatus(orderId: string, status: ShipmentStatus): Promise<AdminOrder> {
+export async function changeOrderStatus(
+  orderId: string,
+  status: ShipmentStatus,
+): Promise<AdminOrder> {
   const payload = await send(`/api/admin/orders/${encodeURIComponent(orderId)}/status`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ status })
+    body: JSON.stringify({ status }),
   });
 
   if (!isAdminOrder(payload)) {
@@ -87,7 +90,10 @@ function isAdminOrder(value: unknown): value is AdminOrder {
     Array.isArray(order.lines) &&
     order.lines.every(
       (line) =>
-        typeof line === "object" && line !== null && typeof line.name === "string" && typeof line.quantity === "number"
+        typeof line === "object" &&
+        line !== null &&
+        typeof line.name === "string" &&
+        typeof line.quantity === "number",
     )
   );
 }

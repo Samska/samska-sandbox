@@ -10,7 +10,7 @@ export default function ProductDetail({
   isCartPending,
   onBack,
   onAdd,
-  cartTrigger
+  cartTrigger,
 }: {
   product: ProductResponse;
   isCartPending: boolean;

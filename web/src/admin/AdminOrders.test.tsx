@@ -13,7 +13,10 @@ afterEach(() => {
 });
 
 function json(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 }
 
 const order = (over: Partial<AdminOrder> = {}): AdminOrder => ({
@@ -24,10 +27,14 @@ const order = (over: Partial<AdminOrder> = {}): AdminOrder => ({
   total: 59.8,
   status: "PLACED",
   lines: [{ name: "Canvas Market Tote", quantity: 2 }],
-  ...over
+  ...over,
 });
 
-function open(account: unknown, orders: () => Response, change?: (body: { status: string }) => Response) {
+function open(
+  account: unknown,
+  orders: () => Response,
+  change?: (body: { status: string }) => Response,
+) {
   const calls: { path: string; body?: string }[] = [];
   vi.stubGlobal(
     "fetch",
@@ -40,20 +47,22 @@ function open(account: unknown, orders: () => Response, change?: (body: { status
         return Promise.resolve(change ? change(JSON.parse(String(init.body))) : json(200, order()));
       }
       return Promise.resolve(json(200, []));
-    })
+    }),
   );
   window.history.replaceState({}, "", "/admin/orders");
   render(
     <AuthProvider>
       <App />
-    </AuthProvider>
+    </AuthProvider>,
   );
   return calls;
 }
 
 describe("Admin orders", () => {
   it("lists every order with customer, items, total and status, and counts per status", async () => {
-    open(admin, () => json(200, [order(), order({ orderId: "o2", orderNumber: "SK-000128", status: "SHIPPED" })]));
+    open(admin, () =>
+      json(200, [order(), order({ orderId: "o2", orderNumber: "SK-000128", status: "SHIPPED" })]),
+    );
 
     expect(await screen.findByRole("heading", { name: "Orders", level: 1 })).toBeInTheDocument();
     expect(document.title).toBe("Admin orders \u00b7 Samska Store");
@@ -68,15 +77,22 @@ describe("Admin orders", () => {
     expect(screen.getByRole("button", { name: "Shipped · 1" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delivered · 0" })).toBeInTheDocument();
     const navigation = screen.getByRole("navigation", { name: "Admin" });
-    expect(within(navigation).getByRole("link", { name: "Orders" })).toHaveAttribute("aria-current", "page");
+    expect(within(navigation).getByRole("link", { name: "Orders" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("filters by status", async () => {
-    open(admin, () => json(200, [order(), order({ orderId: "o2", orderNumber: "SK-000128", status: "SHIPPED" })]));
+    open(admin, () =>
+      json(200, [order(), order({ orderId: "o2", orderNumber: "SK-000128", status: "SHIPPED" })]),
+    );
 
     fireEvent.click(await screen.findByRole("button", { name: "Shipped · 1" }));
 
-    const rows = within(screen.getByRole("list", { name: "Orders, newest first" })).getAllByRole("listitem");
+    const rows = within(screen.getByRole("list", { name: "Orders, newest first" })).getAllByRole(
+      "listitem",
+    );
     expect(rows).toHaveLength(1);
     expect(within(rows[0]).getByText("SK-000128")).toBeInTheDocument();
   });
@@ -85,7 +101,7 @@ describe("Admin orders", () => {
     const calls = open(
       admin,
       () => json(200, [order()]),
-      (body) => json(200, order({ status: body.status as AdminOrder["status"] }))
+      (body) => json(200, order({ status: body.status as AdminOrder["status"] })),
     );
 
     const update = await screen.findByRole("button", { name: "Update order SK-000129" });
@@ -94,12 +110,18 @@ describe("Admin orders", () => {
     fireEvent.click(update);
 
     expect(await screen.findByText("Order SK-000129 is now Packed.")).toBeInTheDocument();
-    expect(calls.find((call) => call.path === "/api/admin/orders/o1/status")?.body).toBe(JSON.stringify({ status: "PACKED" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Update order SK-000129" })).toBeDisabled());
+    expect(calls.find((call) => call.path === "/api/admin/orders/o1/status")?.body).toBe(
+      JSON.stringify({ status: "PACKED" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Update order SK-000129" })).toBeDisabled(),
+    );
   });
 
   it("warns before cancelling and locks a cancelled order", async () => {
-    open(admin, () => json(200, [order(), order({ orderId: "o2", orderNumber: "SK-000128", status: "CANCELLED" })]));
+    open(admin, () =>
+      json(200, [order(), order({ orderId: "o2", orderNumber: "SK-000128", status: "CANCELLED" })]),
+    );
 
     const selects = await screen.findAllByLabelText("Status");
     fireEvent.change(selects[0], { target: { value: "CANCELLED" } });
@@ -109,22 +131,34 @@ describe("Admin orders", () => {
   });
 
   it("reports a failed update and keeps the old status", async () => {
-    open(admin, () => json(200, [order()]), () => json(500, {}));
+    open(
+      admin,
+      () => json(200, [order()]),
+      () => json(500, {}),
+    );
 
     fireEvent.change(await screen.findByLabelText("Status"), { target: { value: "SHIPPED" } });
     fireEvent.click(screen.getByRole("button", { name: "Update order SK-000129" }));
 
-    expect(await screen.findByText("Order SK-000129 could not be updated. Try again.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Order SK-000129 could not be updated. Try again."),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText("Status")).toHaveValue("PLACED");
   });
 
   it("reports a conflict as a final order", async () => {
-    open(admin, () => json(200, [order()]), () => json(409, {}));
+    open(
+      admin,
+      () => json(200, [order()]),
+      () => json(409, {}),
+    );
 
     fireEvent.change(await screen.findByLabelText("Status"), { target: { value: "SHIPPED" } });
     fireEvent.click(screen.getByRole("button", { name: "Update order SK-000129" }));
 
-    expect(await screen.findByText("Order SK-000129 cannot change status any more.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Order SK-000129 cannot change status any more."),
+    ).toBeInTheDocument();
   });
 
   it("shows an empty state", async () => {

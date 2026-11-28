@@ -9,7 +9,7 @@ const tote: ProductResponse = {
   description: "A sturdy everyday tote.",
   price: 12.5,
   mediaKey: null,
-  uploadedMediaId: null
+  uploadedMediaId: null,
 };
 
 const pourOver: ProductResponse = {
@@ -18,7 +18,7 @@ const pourOver: ProductResponse = {
   description: "A stoneware pour-over set.",
   price: 68.5,
   mediaKey: "stoneware-pour-over-set",
-  uploadedMediaId: null
+  uploadedMediaId: null,
 };
 
 afterEach(() => {
@@ -52,7 +52,7 @@ function stubFetch(handlers: Handlers = {}) {
 function response(status: number, body?: unknown): Response {
   return {
     status,
-    json: async () => body
+    json: async () => body,
   } as Response;
 }
 
@@ -65,7 +65,7 @@ describe("AdminProducts", () => {
     expect(screen.getByText("2 products")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Create Product" })).toHaveAttribute(
       "href",
-      "/admin/products/new"
+      "/admin/products/new",
     );
 
     const toteRow = screen.getByText(tote.name).closest("li") as HTMLElement;
@@ -73,9 +73,11 @@ describe("AdminProducts", () => {
     expect(within(toteRow).getByText("No image")).toBeInTheDocument();
     expect(within(toteRow).getByRole("link", { name: `Edit ${tote.name}` })).toHaveAttribute(
       "href",
-      `/admin/products/${tote.id}/edit`
+      `/admin/products/${tote.id}/edit`,
     );
-    expect(within(toteRow).getByRole("button", { name: `Delete ${tote.name}` })).toBeInTheDocument();
+    expect(
+      within(toteRow).getByRole("button", { name: `Delete ${tote.name}` }),
+    ).toBeInTheDocument();
 
     const pourOverRow = screen.getByText(pourOver.name).closest("li") as HTMLElement;
     expect(within(pourOverRow).getByText("Catalog image")).toBeInTheDocument();
@@ -91,7 +93,10 @@ describe("AdminProducts", () => {
     render(<AdminProducts />);
 
     await screen.findByText(tote.name);
-    expect(screen.getByLabelText("Search Products by name")).toHaveAttribute("placeholder", "Search by name");
+    expect(screen.getByLabelText("Search Products by name")).toHaveAttribute(
+      "placeholder",
+      "Search by name",
+    );
     const row = screen.getByText(tote.name).closest("li") as HTMLElement;
     expect(within(row).getByText("3 left")).toBeInTheDocument();
     expect(within(row).getByText("$12.50")).toBeInTheDocument();
@@ -105,7 +110,7 @@ describe("AdminProducts", () => {
 
     await screen.findByText(tote.name);
     fireEvent.change(screen.getByLabelText("Search Products by name"), {
-      target: { value: "POUR" }
+      target: { value: "POUR" },
     });
 
     expect(screen.getByText(pourOver.name)).toBeInTheDocument();
@@ -127,7 +132,7 @@ describe("AdminProducts", () => {
     expect(screen.getByRole("link", { name: "Create Product" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Create the first Product" })).toHaveAttribute(
       "href",
-      "/admin/products/new"
+      "/admin/products/new",
     );
     expect(screen.queryByText(/no products match/i)).not.toBeInTheDocument();
   });
@@ -138,7 +143,7 @@ describe("AdminProducts", () => {
 
     await screen.findByText(tote.name);
     fireEvent.change(screen.getByLabelText("Search Products by name"), {
-      target: { value: "zzz" }
+      target: { value: "zzz" },
     });
 
     expect(screen.getByText(/no products match/i)).toBeInTheDocument();
@@ -156,7 +161,7 @@ describe("AdminProducts", () => {
         }
 
         return Promise.resolve(response(200, [tote]));
-      }
+      },
     });
     render(<AdminProducts />);
 
@@ -180,7 +185,7 @@ describe("AdminProducts", () => {
     expect(screen.queryByRole("heading", { name: "Delete this Product?" })).not.toBeInTheDocument();
     expect(screen.getByText(tote.name)).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: `Delete ${tote.name}` })).toHaveFocus()
+      expect(screen.getByRole("button", { name: `Delete ${tote.name}` })).toHaveFocus(),
     );
   });
 
@@ -210,14 +215,14 @@ describe("AdminProducts", () => {
     expect(await screen.findByText("Canvas Tote was deleted.")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(`/api/products/${tote.id}`, { method: "DELETE" });
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: `Delete ${pourOver.name}` })).toHaveFocus()
+      expect(screen.getByRole("button", { name: `Delete ${pourOver.name}` })).toHaveFocus(),
     );
   });
 
   it("explains a Cart conflict and keeps the Product in place", async () => {
     stubFetch({
       list: () => Promise.resolve(response(200, [tote])),
-      remove: () => Promise.resolve(response(409))
+      remove: () => Promise.resolve(response(409)),
     });
     render(<AdminProducts />);
 
@@ -234,7 +239,7 @@ describe("AdminProducts", () => {
   it("reports a missing Product on delete", async () => {
     stubFetch({
       list: () => Promise.resolve(response(200, [tote])),
-      remove: () => Promise.resolve(response(404))
+      remove: () => Promise.resolve(response(404)),
     });
     render(<AdminProducts />);
 
@@ -242,7 +247,7 @@ describe("AdminProducts", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete Product" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This Product no longer exists. Reload the Product list."
+      "This Product no longer exists. Reload the Product list.",
     );
   });
 

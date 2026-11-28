@@ -6,7 +6,7 @@ export default function CartTrigger({
   total,
   isOpen,
   onClick,
-  buttonRef
+  buttonRef,
 }: {
   itemCount: number;
   total: number | null;
@@ -32,7 +32,8 @@ export default function CartTrigger({
       {total === null ? null : (
         <span className="font-medium opacity-80">
           {itemCount}
-          <span className="max-[29.99rem]:sr-only"> {itemLabel}</span> &middot; {formatAmount(total)}
+          <span className="max-[29.99rem]:sr-only"> {itemLabel}</span> &middot;{" "}
+          {formatAmount(total)}
         </span>
       )}
     </button>

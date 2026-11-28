@@ -6,7 +6,7 @@ const productId = "f84c1a1d-6d7a-4c07-b40f-3c5ca66ab612";
 const cart = {
   items: [{ productId, name: "Canvas Tote", quantity: 2, unitPrice: 12.5, lineSubtotal: 25 }],
   total: 25,
-  revision: 3
+  revision: 3,
 };
 const emptyCart = { items: [], total: 0, revision: 4 };
 const order = {
@@ -14,7 +14,7 @@ const order = {
   orderNumber: "SK-000128",
   cartRevision: 3,
   items: [{ productId, name: "Canvas Tote", unitPrice: 12.5, quantity: 2, lineSubtotal: 25 }],
-  total: 25
+  total: 25,
 };
 
 afterEach(() => {
@@ -42,10 +42,12 @@ function stubApi(orders: Array<() => Promise<Response>>) {
 
     if (path === "/api/orders" && options?.method === "POST") {
       const next = orders.shift();
-      return next === undefined ? Promise.reject(new Error("unexpected")) : next().then((reply) => {
-        placed = placed || reply.status === 201;
-        return reply;
-      });
+      return next === undefined
+        ? Promise.reject(new Error("unexpected"))
+        : next().then((reply) => {
+            placed = placed || reply.status === 201;
+            return reply;
+          });
     }
 
     return Promise.resolve(response(404));
@@ -57,7 +59,10 @@ function stubApi(orders: Array<() => Promise<Response>>) {
 function orderPosts(fetchMock: ReturnType<typeof stubApi>) {
   return fetchMock.mock.calls
     .filter(([input, options]) => String(input) === "/api/orders" && options?.method === "POST")
-    .map(([, options]) => JSON.parse(String(options?.body)) as { requestId: string; cartRevision: number });
+    .map(
+      ([, options]) =>
+        JSON.parse(String(options?.body)) as { requestId: string; cartRevision: number },
+    );
 }
 
 async function enterCheckout() {
@@ -71,12 +76,14 @@ describe("Checkout places the Order directly", () => {
     const fetchMock = stubApi([() => Promise.resolve(response(201, order))]);
     fireEvent.click(await enterCheckout());
 
-    expect(await screen.findByRole("heading", { name: "Order created", level: 1 })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Order created", level: 1 }),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText("Order number SK-000128")).toBeInTheDocument();
     expect(screen.getByText("Order total: $25.00")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Track this order" })).toHaveAttribute(
       "href",
-      `/orders/${order.orderId}`
+      `/orders/${order.orderId}`,
     );
 
     const posts = orderPosts(fetchMock);
@@ -100,14 +107,18 @@ describe("Checkout places the Order directly", () => {
   it("retries an unconfirmed result with the same request ID so it is never placed twice", async () => {
     const fetchMock = stubApi([
       () => Promise.reject(new TypeError("lost response")),
-      () => Promise.resolve(response(200, order))
+      () => Promise.resolve(response(200, order)),
     ]);
     fireEvent.click(await enterCheckout());
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't confirm whether your Order was placed.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "We couldn't confirm whether your Order was placed.",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Place order" }));
 
-    expect(await screen.findByRole("heading", { name: "Order created", level: 1 })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Order created", level: 1 }),
+    ).toBeInTheDocument();
     const posts = orderPosts(fetchMock);
     expect(posts).toHaveLength(2);
     expect(posts[1].requestId).toBe(posts[0].requestId);
@@ -116,11 +127,13 @@ describe("Checkout places the Order directly", () => {
   it("starts a new request after a refusal and shows the latest Cart", async () => {
     const fetchMock = stubApi([
       () => Promise.resolve(response(409, { code: "cart-changed" })),
-      () => Promise.resolve(response(201, order))
+      () => Promise.resolve(response(201, order)),
     ]);
     fireEvent.click(await enterCheckout());
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Your Cart changed since you reviewed it.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Your Cart changed since you reviewed it.",
+    );
     await waitFor(() => expect(screen.getByRole("button", { name: "Place order" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Place order" }));
 
@@ -134,12 +147,19 @@ describe("Checkout places the Order directly", () => {
     fireEvent.click(await enterCheckout());
 
     expect(await screen.findByRole("alert")).toHaveTextContent("No Order was placed.");
-    expect(screen.queryByRole("heading", { name: "Order created", level: 1 })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Order created", level: 1 }),
+    ).not.toBeInTheDocument();
   });
 
   it("does not place a second Order while one is in flight", async () => {
     let finish: (reply: Response) => void = () => undefined;
-    const fetchMock = stubApi([() => new Promise<Response>((resolve) => { finish = resolve; })]);
+    const fetchMock = stubApi([
+      () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve;
+        }),
+    ]);
     const button = await enterCheckout();
 
     fireEvent.click(button);

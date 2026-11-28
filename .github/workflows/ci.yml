@@ -122,6 +122,9 @@ jobs:
           cache: maven
           cache-dependency-path: backend/pom.xml
 
+      - name: Check backend formatting
+        run: ./mvnw --batch-mode --no-transfer-progress spotless:check
+
       - name: Build and test backend
         id: test
         continue-on-error: true
@@ -200,6 +203,12 @@ jobs:
 
       - name: Type-check frontend
         run: npm run typecheck
+
+      - name: Lint frontend
+        run: npm run lint
+
+      - name: Check frontend formatting
+        run: npm run format:check
 
       - name: Test frontend
         id: test

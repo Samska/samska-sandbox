@@ -46,7 +46,11 @@ async function call(path: string, body?: unknown): Promise<Response> {
       path,
       body === undefined
         ? undefined
-        : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+        : {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          },
     );
   } catch {
     throw new AuthApiError("network");

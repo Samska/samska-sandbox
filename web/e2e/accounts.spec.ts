@@ -6,7 +6,10 @@ import { adminCredentials } from "./session";
 test.use({ storageState: { cookies: [], origins: [] } });
 
 test.describe("Accounts in a real browser", () => {
-  test("a visitor browses, is asked to sign in, cannot sign up, signs in, shops and signs out", async ({ page, browser }) => {
+  test("a visitor browses, is asked to sign in, cannot sign up, signs in, shops and signs out", async ({
+    page,
+    browser,
+  }) => {
     // Fixture data is created by the administrator in a separate context.
     const admin = await browser.newContext({ storageState: ".auth/admin.json" });
     const product = await createProduct(admin.request, `Accounts ${Date.now()}`, 9.5);
@@ -32,7 +35,7 @@ test.describe("Accounts in a real browser", () => {
     // There is no sign-up: nothing offers it and the endpoint does not exist.
     await expect(page.getByRole("button", { name: /create/i })).toHaveCount(0);
     const signUp = await page.request.post("/api/auth/register", {
-      data: { email: "new@example.test", displayName: "New", password: "correct-horse-battery" }
+      data: { email: "new@example.test", displayName: "New", password: "correct-horse-battery" },
     });
     expect([401, 403, 404]).toContain(signUp.status());
 

@@ -57,3 +57,14 @@ The SS-008 PostgreSQL healthcheck verifies that the database server accepts conn
 ## Accounts (SS-069)
 
 Backend suites that predate accounts run with `samska.security.enforced=false` (set by Surefire), so one local owner exists. The permissive filter chain that serves them lives in the test source set (`UnenforcedSecurityConfiguration`); production code never disables CSRF. `AccountSecurityApiTest` and `EnforcedApplication` start the real application on PostgreSQL with enforcement on and drive it through cookie-aware HTTP clients with XSRF headers. The browser suite signs in once as a synthetic administrator (credentials set in `playwright.config.ts` for the throwaway backend) and reuses that session; `accounts.spec.ts` runs without a session.
+
+## Static Checks (SS-107)
+
+CI fails a pull request when `npm run lint` (ESLint with the TypeScript and
+React Hooks rules), `npm run format:check` (Prettier, 100 columns), or
+`./mvnw spotless:check` (unused imports, trailing whitespace, final newline in
+Java) fail. `npm run format` and `./mvnw spotless:apply` fix formatting. The
+Java check deliberately does not reformat code layout. The newer React
+Compiler lint rules (for example `set-state-in-effect`) are not enabled
+because they need refactors of existing effects; `exhaustive-deps` is a
+warning for the same reason.

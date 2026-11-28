@@ -42,18 +42,18 @@ export async function createProduct(request: CreateProductRequest): Promise<Prod
   return requestProduct("/api/products", 201, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(request)
+    body: JSON.stringify(request),
   });
 }
 
 export async function updateProduct(
   id: string,
-  request: CreateProductRequest
+  request: CreateProductRequest,
 ): Promise<ProductResponse> {
   return requestProduct(`/api/products/${encodeURIComponent(id)}`, 200, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(request)
+    body: JSON.stringify(request),
   });
 }
 
@@ -71,7 +71,7 @@ export async function uploadProductMedia(id: string, file: File): Promise<Produc
 
   return requestProduct(`/api/products/${encodeURIComponent(id)}/media`, 200, {
     method: "PUT",
-    body
+    body,
   });
 }
 
@@ -124,7 +124,7 @@ async function requestWithoutBody(path: string, method: string): Promise<void> {
 async function requestProduct(
   path: string,
   expectedStatus: number,
-  options?: RequestInit
+  options?: RequestInit,
 ): Promise<ProductResponse> {
   let response: Response;
 

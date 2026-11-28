@@ -4,13 +4,13 @@ import {
   removeProductMedia,
   updateProduct,
   uploadProductMedia,
-  type ProductResponse
+  type ProductResponse,
 } from "../catalog/catalogApi";
 import ProductFields, {
   stockToSend,
   validateProductFields,
   type ProductFieldError,
-  type ProductFieldValues
+  type ProductFieldValues,
 } from "./ProductFields";
 import ProductImageSection from "./ProductImageSection";
 import useFilePreview from "./useFilePreview";
@@ -20,7 +20,7 @@ import {
   adminLoadErrorMessage,
   adminMediaErrorMessage,
   adminSaveErrorMessage,
-  isNetworkError
+  isNetworkError,
 } from "./messages";
 
 type MediaOperation = { kind: "upload"; file: File } | { kind: "remove" };
@@ -29,7 +29,11 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
   const [product, setProduct] = useState<ProductResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [values, setValues] = useState<ProductFieldValues>({ name: "", description: "", price: "" });
+  const [values, setValues] = useState<ProductFieldValues>({
+    name: "",
+    description: "",
+    price: "",
+  });
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const previewUrl = useFilePreview(selectedFile);
   const [removalStaged, setRemovalStaged] = useState(false);
@@ -69,8 +73,12 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
     try {
       const loaded = await getProduct(productId);
       setProduct(loaded);
-      setValues({ name: loaded.name, description: loaded.description, price: String(loaded.price),
-        stock: loaded.stock === undefined ? "" : String(loaded.stock) });
+      setValues({
+        name: loaded.name,
+        description: loaded.description,
+        price: String(loaded.price),
+        stock: loaded.stock === undefined ? "" : String(loaded.stock),
+      });
     } catch (caughtError) {
       setLoadError(adminLoadErrorMessage(caughtError));
     } finally {
@@ -105,7 +113,11 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
     );
   }
 
-  function mediaApplied(reconciled: ProductResponse, operation: MediaOperation, previous: ProductResponse): boolean {
+  function mediaApplied(
+    reconciled: ProductResponse,
+    operation: MediaOperation,
+    previous: ProductResponse,
+  ): boolean {
     return operation.kind === "upload"
       ? reconciled.uploadedMediaId !== null &&
           reconciled.uploadedMediaId !== previous.uploadedMediaId
@@ -155,7 +167,7 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
         description: submitted.description,
         price: Number(submitted.price),
         mediaKey: product.mediaKey,
-        ...(stockToSend(submitted) === undefined ? {} : { stock: stockToSend(submitted) })
+        ...(stockToSend(submitted) === undefined ? {} : { stock: stockToSend(submitted) }),
       });
     } catch (caughtError) {
       if (isNetworkError(caughtError)) {
@@ -165,7 +177,7 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
           saved = reconciled;
         } else {
           setUncertainMessage(
-            "The Product service could not be reached, so the save result is unknown. Reload the Product before saving again."
+            "The Product service could not be reached, so the save result is unknown. Reload the Product before saving again.",
           );
           setIsSaving(false);
           return;
@@ -178,8 +190,12 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
     }
 
     setProduct(saved);
-    setValues({ name: saved.name, description: saved.description, price: String(saved.price),
-        stock: saved.stock === undefined ? "" : String(saved.stock) });
+    setValues({
+      name: saved.name,
+      description: saved.description,
+      price: String(saved.price),
+      stock: saved.stock === undefined ? "" : String(saved.stock),
+    });
 
     if (operation === null) {
       setIsSaving(false);
@@ -202,8 +218,12 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
       if (operation.kind === "upload") {
         const updated = await uploadProductMedia(productId, operation.file);
         setProduct(updated);
-        setValues({ name: updated.name, description: updated.description, price: String(updated.price),
-        stock: updated.stock === undefined ? "" : String(updated.stock) });
+        setValues({
+          name: updated.name,
+          description: updated.description,
+          price: String(updated.price),
+          stock: updated.stock === undefined ? "" : String(updated.stock),
+        });
         setSelectedFile(null);
         setRemovalStaged(false);
         setPendingMedia(null);
@@ -213,8 +233,12 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
         const reconciled = await tryGetProduct();
         const next = reconciled ?? { ...previous, uploadedMediaId: null };
         setProduct(next);
-        setValues({ name: next.name, description: next.description, price: String(next.price),
-        stock: next.stock === undefined ? "" : String(next.stock) });
+        setValues({
+          name: next.name,
+          description: next.description,
+          price: String(next.price),
+          stock: next.stock === undefined ? "" : String(next.stock),
+        });
         setRemovalStaged(false);
         setPendingMedia(null);
         setSuccessMessage(`${next.name} was saved.`);
@@ -229,7 +253,7 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
             name: reconciled.name,
             description: reconciled.description,
             price: String(reconciled.price),
-        stock: reconciled.stock === undefined ? "" : String(reconciled.stock)
+            stock: reconciled.stock === undefined ? "" : String(reconciled.stock),
           });
           setSelectedFile(null);
           setRemovalStaged(false);
@@ -238,18 +262,20 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
         } else if (reconciled !== null) {
           setProduct(reconciled);
           setMediaMessage(
-            "The Product details were saved, but the image change could not be confirmed. The current image is shown; retry the image action if needed."
+            "The Product details were saved, but the image change could not be confirmed. The current image is shown; retry the image action if needed.",
           );
         } else {
           setUncertainMessage(
-            "The Product details were saved, but the image change could not be confirmed, and the Product could not be reloaded. Retry the image action or reload the Product."
+            "The Product details were saved, but the image change could not be confirmed, and the Product could not be reloaded. Retry the image action or reload the Product.",
           );
         }
       } else {
         setMediaMessage(
           `The Product details were saved, but ${
-            operation.kind === "upload" ? "the image could not be uploaded" : "the image could not be removed"
-          }. ${adminMediaErrorMessage(caughtError)}`
+            operation.kind === "upload"
+              ? "the image could not be uploaded"
+              : "the image could not be removed"
+          }. ${adminMediaErrorMessage(caughtError)}`,
         );
       }
     } finally {
@@ -269,7 +295,9 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
     setIsSaving(false);
 
     if (reconciled === null) {
-      setUncertainMessage("The Product could not be reloaded. Retry the image action or try again.");
+      setUncertainMessage(
+        "The Product could not be reloaded. Retry the image action or try again.",
+      );
       return;
     }
 
@@ -278,7 +306,7 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
       name: reconciled.name,
       description: reconciled.description,
       price: String(reconciled.price),
-        stock: reconciled.stock === undefined ? "" : String(reconciled.stock)
+      stock: reconciled.stock === undefined ? "" : String(reconciled.stock),
     });
     setUncertainMessage(null);
     setMediaMessage(null);
@@ -331,14 +359,21 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
     setRemovalStaged(false);
     setMediaMessage(null);
     setUncertainMessage(null);
-    setValues({ name: product.name, description: product.description, price: String(product.price),
-        stock: product.stock === undefined ? "" : String(product.stock) });
+    setValues({
+      name: product.name,
+      description: product.description,
+      price: String(product.price),
+      stock: product.stock === undefined ? "" : String(product.stock),
+    });
   }
 
   if (isLoading) {
     return (
       <section className="mx-auto grid w-full max-w-3xl gap-6" aria-labelledby="admin-edit-heading">
-        <h1 id="admin-edit-heading" className="text-[clamp(1.75rem,3.5vw,2.5rem)] leading-[1.1] tracking-[-0.03em] text-ink">
+        <h1
+          id="admin-edit-heading"
+          className="text-[clamp(1.75rem,3.5vw,2.5rem)] leading-[1.1] tracking-[-0.03em] text-ink"
+        >
           Edit Product
         </h1>
         <StatusMessage tone="neutral">Loading Product...</StatusMessage>
@@ -349,15 +384,23 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
   if (loadError !== null || product === null) {
     return (
       <section className="mx-auto grid w-full max-w-3xl gap-6" aria-labelledby="admin-edit-heading">
-        <h1 id="admin-edit-heading" className="text-[clamp(1.75rem,3.5vw,2.5rem)] leading-[1.1] tracking-[-0.03em] text-ink">
+        <h1
+          id="admin-edit-heading"
+          className="text-[clamp(1.75rem,3.5vw,2.5rem)] leading-[1.1] tracking-[-0.03em] text-ink"
+        >
           Edit Product
         </h1>
-        <StatusMessage tone="error">{loadError ?? "This Product could not be loaded."}</StatusMessage>
+        <StatusMessage tone="error">
+          {loadError ?? "This Product could not be loaded."}
+        </StatusMessage>
         <div className="flex flex-wrap gap-3">
           <Button onClick={() => void loadProduct()} disabled={isLoading}>
             Retry Product
           </Button>
-          <a className="self-center text-sm font-bold text-brand-dark underline decoration-brand decoration-2 underline-offset-4" href="/admin/products">
+          <a
+            className="self-center text-sm font-bold text-brand-dark underline decoration-brand decoration-2 underline-offset-4"
+            href="/admin/products"
+          >
             Back to Product list
           </a>
         </div>
@@ -375,7 +418,9 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
   return (
     <section className="mx-auto grid w-full max-w-3xl gap-6" aria-labelledby="admin-edit-heading">
       <div className="grid gap-1.5">
-        <p className="font-mono text-[0.75rem] font-medium uppercase tracking-[0.14em] text-muted">Admin</p>
+        <p className="font-mono text-[0.75rem] font-medium uppercase tracking-[0.14em] text-muted">
+          Admin
+        </p>
         <h1
           id="admin-edit-heading"
           className="text-[clamp(1.75rem,3.5vw,2.5rem)] leading-[1.1] tracking-[-0.03em] text-ink"
@@ -429,7 +474,9 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
         />
         {saveError !== null ? <StatusMessage tone="error">{saveError}</StatusMessage> : null}
         {mediaMessage !== null ? <StatusMessage tone="error">{mediaMessage}</StatusMessage> : null}
-        {uncertainMessage !== null ? <StatusMessage tone="error">{uncertainMessage}</StatusMessage> : null}
+        {uncertainMessage !== null ? (
+          <StatusMessage tone="error">{uncertainMessage}</StatusMessage>
+        ) : null}
         {pendingMedia !== null ? (
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => void reconcileEdit()} disabled={isSaving}>
@@ -444,7 +491,10 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
           <Button ref={submitRef} type="submit" disabled={isSaving}>
             {isSaving ? "Saving changes..." : submitLabel}
           </Button>
-          <a className="text-sm font-bold text-brand-dark underline decoration-brand decoration-2 underline-offset-4" href="/admin/products">
+          <a
+            className="text-sm font-bold text-brand-dark underline decoration-brand decoration-2 underline-offset-4"
+            href="/admin/products"
+          >
             Cancel
           </a>
         </div>

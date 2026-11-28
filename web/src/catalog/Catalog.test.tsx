@@ -8,7 +8,7 @@ const createdProduct = {
   description: "A sturdy everyday tote for groceries and market runs.",
   price: 12.5,
   mediaKey: null,
-  uploadedMediaId: null
+  uploadedMediaId: null,
 };
 
 const emptyCart = { items: [], total: 0, revision: 0 };
@@ -40,7 +40,9 @@ describe("Catalog", () => {
     expect(screen.getByText(createdProduct.description)).toBeInTheDocument();
     expect(screen.getByText("1 product")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add Canvas Tote to Cart" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "View details for Canvas Tote" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "View details for Canvas Tote" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cart, 0 items, total $0.00" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Your Cart" })).not.toBeInTheDocument();
 
@@ -79,13 +81,16 @@ describe("Catalog", () => {
   });
 
   it("renders an empty browse state", async () => {
-    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
-      if (String(input) === "/api/products") {
-        return Promise.resolve(response(200, []));
-      }
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        if (String(input) === "/api/products") {
+          return Promise.resolve(response(200, []));
+        }
 
-      return Promise.resolve(response(200, emptyCart));
-    }));
+        return Promise.resolve(response(200, emptyCart));
+      }),
+    );
     render(<Catalog />);
 
     expect(await screen.findByText("No Products are available yet.")).toBeInTheDocument();
@@ -115,7 +120,9 @@ describe("Catalog", () => {
     fireEvent.click(backActions[0]);
 
     expect(await screen.findByRole("heading", { name: "Products" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "View details for Canvas Tote" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "View details for Canvas Tote" }),
+    ).toBeInTheDocument();
   });
 
   it("returns focus to the originating View details control after returning to browsing", async () => {
@@ -139,7 +146,7 @@ describe("Catalog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back to Products" }));
 
     const restoredViewDetails = await screen.findByRole("button", {
-      name: "View details for Canvas Tote"
+      name: "View details for Canvas Tote",
     });
     await waitFor(() => expect(restoredViewDetails).toHaveFocus());
   });
@@ -164,26 +171,32 @@ describe("Catalog", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Your Cart" });
     expect(within(dialog).getByText("Your Cart is empty.")).toBeInTheDocument();
-    expect(within(dialog).queryByRole("button", { name: "Back to Products" })).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("button", { name: "Back to Products" }),
+    ).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("link", { name: "Browse Products" })).not.toBeInTheDocument();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Close Cart" }));
 
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Your Cart" })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Your Cart" })).not.toBeInTheDocument(),
+    );
     expect(screen.getByRole("heading", { name: "Canvas Tote", level: 1 })).toBeInTheDocument();
   });
 
   it("adds a Product from the detail presentation and preserves Cart state", async () => {
     const cartWithProduct = {
-      items: [{
-        productId: createdProduct.id,
-        name: createdProduct.name,
-        quantity: 1,
-        unitPrice: createdProduct.price,
-        lineSubtotal: createdProduct.price
-      }],
+      items: [
+        {
+          productId: createdProduct.id,
+          name: createdProduct.name,
+          quantity: 1,
+          unitPrice: createdProduct.price,
+          lineSubtotal: createdProduct.price,
+        },
+      ],
       total: createdProduct.price,
-      revision: 1
+      revision: 1,
     };
     const fetchMock = vi.fn((input: RequestInfo | URL, options?: RequestInit) => {
       const path = String(input);
@@ -208,7 +221,7 @@ describe("Catalog", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/cart/items", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ productId: createdProduct.id, quantity: 1 })
+      body: JSON.stringify({ productId: createdProduct.id, quantity: 1 }),
     });
 
     fireEvent.click(cartTrigger());
@@ -225,15 +238,17 @@ describe("Catalog", () => {
 
   it("adds a Product and renders the authoritative Cart response", async () => {
     const cartWithProduct = {
-      items: [{
-        productId: createdProduct.id,
-        name: createdProduct.name,
-        quantity: 1,
-        unitPrice: createdProduct.price,
-        lineSubtotal: createdProduct.price
-      }],
+      items: [
+        {
+          productId: createdProduct.id,
+          name: createdProduct.name,
+          quantity: 1,
+          unitPrice: createdProduct.price,
+          lineSubtotal: createdProduct.price,
+        },
+      ],
       total: createdProduct.price,
-      revision: 1
+      revision: 1,
     };
     const fetchMock = vi.fn((input: RequestInfo | URL, options?: RequestInit) => {
       const path = String(input);
@@ -259,7 +274,7 @@ describe("Catalog", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/cart/items", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ productId: createdProduct.id, quantity: 1 })
+      body: JSON.stringify({ productId: createdProduct.id, quantity: 1 }),
     });
 
     fireEvent.click(cartTrigger());
@@ -270,19 +285,23 @@ describe("Catalog", () => {
   });
 
   it("guides toward Admin Product creation when the Market is empty", async () => {
-    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
-      if (String(input) === "/api/products") {
-        return Promise.resolve(response(200, []));
-      }
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        if (String(input) === "/api/products") {
+          return Promise.resolve(response(200, []));
+        }
 
-      return Promise.resolve(response(200, emptyCart));
-    }));
+        return Promise.resolve(response(200, emptyCart));
+      }),
+    );
     render(<Catalog />);
 
     expect(await screen.findByText("No Products are available yet.")).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Create a synthetic Product" })
-    ).toHaveAttribute("href", "/admin/products/new");
+    expect(screen.getByRole("link", { name: "Create a synthetic Product" })).toHaveAttribute(
+      "href",
+      "/admin/products/new",
+    );
     expect(screen.queryByLabelText("Product ID")).not.toBeInTheDocument();
     expect(document.querySelector("#catalog-tools")).toBeNull();
   });
@@ -313,7 +332,7 @@ const searchProducts = [
     description: "A sturdy everyday tote for groceries and market runs.",
     price: 12.5,
     mediaKey: null,
-    uploadedMediaId: null
+    uploadedMediaId: null,
   },
   {
     id: "c4a0d3b5-69e7-402c-9b3f-8d0e1f2a3b4c",
@@ -321,7 +340,7 @@ const searchProducts = [
     description: "A lighter tote for daily errands.",
     price: 9,
     mediaKey: null,
-    uploadedMediaId: null
+    uploadedMediaId: null,
   },
   {
     id: "d5b1e4c6-7af8-413d-ac40-9e1f2a3b4c5d",
@@ -329,7 +348,7 @@ const searchProducts = [
     description: "A small pin badge for your tote or jacket.",
     price: 3.5,
     mediaKey: null,
-    uploadedMediaId: null
+    uploadedMediaId: null,
   },
   {
     id: "e6c2f5d7-8b09-424e-bd51-af2a3b4c5d6e",
@@ -337,8 +356,8 @@ const searchProducts = [
     description: "A coffee-inspired synthetic Product.",
     price: 4.75,
     mediaKey: null,
-    uploadedMediaId: null
-  }
+    uploadedMediaId: null,
+  },
 ];
 
 const stockedCart = {
@@ -348,17 +367,17 @@ const stockedCart = {
       name: "Canvas Tote",
       quantity: 1,
       unitPrice: 12.5,
-      lineSubtotal: 12.5
-    }
+      lineSubtotal: 12.5,
+    },
   ],
   total: 12.5,
-  revision: 1
+  revision: 1,
 };
 
 function stubCatalogFetch({
   products,
   cart = emptyCart,
-  cartAfterMutation = cart
+  cartAfterMutation = cart,
 }: {
   products: unknown;
   cart?: unknown;
@@ -390,7 +409,7 @@ describe("Catalog product search", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(4);
 
     fireEvent.change(screen.getByLabelText("Search Products by name"), {
-      target: { value: "tote" }
+      target: { value: "tote" },
     });
 
     expect(screen.getByText("2 of 4 products")).toBeInTheDocument();
@@ -482,7 +501,7 @@ describe("Catalog product search", () => {
         }
 
         return Promise.resolve(response(200, emptyCart));
-      })
+      }),
     );
     const loading = render(<Catalog />);
 
@@ -501,7 +520,7 @@ describe("Catalog product search", () => {
         }
 
         return Promise.resolve(response(200, emptyCart));
-      })
+      }),
     );
     const errored = render(<Catalog />);
 
@@ -518,7 +537,7 @@ describe("Catalog product search", () => {
         }
 
         return Promise.resolve(response(200, emptyCart));
-      })
+      }),
     );
     render(<Catalog />);
 
@@ -545,7 +564,7 @@ describe("Catalog product search", () => {
     expect(screen.queryByRole("heading", { name: "Canvas Tote" })).not.toBeInTheDocument();
 
     const restoredViewDetails = screen.getByRole("button", {
-      name: "View details for Enamel Pin"
+      name: "View details for Enamel Pin",
     });
     await waitFor(() => expect(restoredViewDetails).toHaveFocus());
   });
@@ -579,7 +598,7 @@ describe("Catalog product search", () => {
     const fetchMock = stubCatalogFetch({
       products: searchProducts,
       cart: emptyCart,
-      cartAfterMutation: stockedCart
+      cartAfterMutation: stockedCart,
     });
     render(<Catalog />);
 
@@ -594,7 +613,7 @@ describe("Catalog product search", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/cart/items", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ productId: searchProducts[0].id, quantity: 1 })
+      body: JSON.stringify({ productId: searchProducts[0].id, quantity: 1 }),
     });
 
     expect(screen.getByLabelText("Search Products by name")).toHaveValue("tote");
@@ -636,6 +655,6 @@ describe("Catalog product search", () => {
 function response(status: number, body?: unknown): Response {
   return {
     status,
-    json: async () => body
+    json: async () => body,
   } as Response;
 }

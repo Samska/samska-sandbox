@@ -19,5 +19,8 @@ export function orderErrorMessage(error: unknown): string {
 
 /** Whether the server may still have placed the Order, so the same request ID must be kept. */
 export function isUnconfirmedOrderError(error: unknown): boolean {
-  return !(error instanceof OrderApiError) || ["network", "server", "invalid-response"].includes(error.kind);
+  return (
+    !(error instanceof OrderApiError) ||
+    ["network", "server", "invalid-response"].includes(error.kind)
+  );
 }

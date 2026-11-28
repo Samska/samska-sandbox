@@ -23,8 +23,12 @@ test.describe("Order history and tracking in a real browser", () => {
     await expect(page).toHaveURL(new RegExp(`/orders/${order.orderId}$`));
     await expect(page.getByRole("heading", { name: "Order placed", level: 1 })).toBeFocused();
     await expect(page.getByText(/simulated/i)).toHaveCount(0);
-    await expect(page.getByRole("listitem").filter({ hasText: "Order placed" })).toContainText("(done)");
-    await expect(page.getByRole("listitem").filter({ hasText: "Delivered" })).toContainText("(not yet)");
+    await expect(page.getByRole("listitem").filter({ hasText: "Order placed" })).toContainText(
+      "(done)",
+    );
+    await expect(page.getByRole("listitem").filter({ hasText: "Delivered" })).toContainText(
+      "(not yet)",
+    );
 
     await page.getByRole("button", { name: "Check again" }).click();
     await expect(page.getByRole("button", { name: "Check again" })).toBeEnabled();
@@ -35,15 +39,24 @@ test.describe("Order history and tracking in a real browser", () => {
     await expect(page.getByRole("heading", { name: "Order not found" })).toBeVisible();
   });
 
-  test("the administrator moves an Order and the customer sees the new status", async ({ page, request }) => {
+  test("the administrator moves an Order and the customer sees the new status", async ({
+    page,
+    request,
+  }) => {
     await clearCart(request);
     const product = await createProduct(request, `Moved ${Date.now()}`, 12);
     const order = await createOrderViaApi(request, product.id, 1);
     await clearCart(request);
 
     await page.goto("/");
-    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Admin" }).click();
-    await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Orders" }).click();
+    await page
+      .getByRole("navigation", { name: "Primary" })
+      .getByRole("link", { name: "Admin" })
+      .click();
+    await page
+      .getByRole("navigation", { name: "Admin" })
+      .getByRole("link", { name: "Orders" })
+      .click();
     await expect(page).toHaveURL(/\/admin\/orders$/);
     await expect(page.getByRole("heading", { name: "Orders", level: 1 })).toBeFocused();
 
@@ -54,6 +67,8 @@ test.describe("Order history and tracking in a real browser", () => {
 
     await page.goto(`/orders/${order.orderId}`);
     await expect(page.getByRole("heading", { name: "Packed", level: 1 })).toBeVisible();
-    await expect(page.getByRole("listitem").filter({ hasText: "Shipped" })).toContainText("(not yet)");
+    await expect(page.getByRole("listitem").filter({ hasText: "Shipped" })).toContainText(
+      "(not yet)",
+    );
   });
 });

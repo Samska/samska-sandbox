@@ -14,7 +14,10 @@ afterEach(() => {
 });
 
 function json(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 }
 
 function stub(routes: Record<string, () => Response>) {
@@ -28,7 +31,7 @@ function stub(routes: Record<string, () => Response>) {
       if (path === "/api/products") return Promise.resolve(json(200, []));
       const route = routes[path];
       return Promise.resolve(route ? route() : json(200, { items: [], total: 0, revision: 0 }));
-    })
+    }),
   );
   return calls;
 }
@@ -38,7 +41,7 @@ function open(path: string) {
   return render(
     <AuthProvider>
       <App />
-    </AuthProvider>
+    </AuthProvider>,
   );
 }
 
@@ -49,7 +52,7 @@ const entry = (over: Partial<OrderHistoryEntry> = {}): OrderHistoryEntry => ({
   itemCount: 2,
   total: 312.5,
   status: "PACKED",
-  ...over
+  ...over,
 });
 
 const shipment = (over: Partial<Shipment> = {}): Shipment => ({
@@ -60,17 +63,25 @@ const shipment = (over: Partial<Shipment> = {}): Shipment => ({
     { code: "PLACED", at: "2026-11-27T10:43:00Z", done: true },
     { code: "PACKED", at: "2026-11-27T10:45:00Z", done: true },
     { code: "SHIPPED", at: "2026-11-27T10:53:00Z", done: true },
-    { code: "DELIVERED", at: null, done: false }
+    { code: "DELIVERED", at: null, done: false },
   ],
-  ...over
+  ...over,
 });
 
 describe("Order history", () => {
   it("lists the orders with status, total and a Track link", async () => {
-    stub({ "/api/orders": () => json(200, [entry(), entry({ orderId: "b", orderNumber: "SK-000127", status: "DELIVERED", total: 68 })]) });
+    stub({
+      "/api/orders": () =>
+        json(200, [
+          entry(),
+          entry({ orderId: "b", orderNumber: "SK-000127", status: "DELIVERED", total: 68 }),
+        ]),
+    });
     open("/orders");
 
-    expect(await screen.findByRole("heading", { name: "Your orders", level: 1 })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Your orders", level: 1 }),
+    ).toBeInTheDocument();
     const list = await screen.findByRole("list", { name: "Your orders, newest first" });
     const rows = within(list).getAllByRole("listitem");
     expect(rows).toHaveLength(2);
@@ -78,11 +89,15 @@ describe("Order history", () => {
     expect(within(rows[0]).getByText("Packed")).toBeInTheDocument();
     expect(within(rows[0]).getByText("$312.50")).toBeInTheDocument();
     expect(within(rows[1]).getByText("Delivered")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Track order SK-000128" })).toHaveAttribute("href", `/orders/${orderId}`);
-    expect(within(screen.getByRole("navigation", { name: "Primary" })).getByRole("link", { name: "Orders" })).toHaveAttribute(
-      "aria-current",
-      "page"
+    expect(screen.getByRole("link", { name: "Track order SK-000128" })).toHaveAttribute(
+      "href",
+      `/orders/${orderId}`,
     );
+    expect(
+      within(screen.getByRole("navigation", { name: "Primary" })).getByRole("link", {
+        name: "Orders",
+      }),
+    ).toHaveAttribute("aria-current", "page");
   });
 
   it("shows the empty state with a way back to the catalog", async () => {
@@ -105,8 +120,10 @@ describe("Order history", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn((input: RequestInfo | URL) =>
-        Promise.resolve(String(input) === "/api/auth/me" ? new Response(null, { status: 204 }) : json(200, []))
-      )
+        Promise.resolve(
+          String(input) === "/api/auth/me" ? new Response(null, { status: 204 }) : json(200, []),
+        ),
+      ),
     );
     open("/orders");
 
@@ -119,8 +136,12 @@ describe("Delivery tracking", () => {
     stub({ [`/api/orders/${orderId}/shipment`]: () => json(200, shipment()) });
     open(`/orders/${orderId}`);
 
-    expect(await screen.findByRole("heading", { name: "On its way", level: 1 })).toBeInTheDocument();
-    const steps = within(screen.getByRole("list", { name: "Order history" })).getAllByRole("listitem");
+    expect(
+      await screen.findByRole("heading", { name: "On its way", level: 1 }),
+    ).toBeInTheDocument();
+    const steps = within(screen.getByRole("list", { name: "Order history" })).getAllByRole(
+      "listitem",
+    );
     expect(steps).toHaveLength(4);
     expect(within(steps[2]).getByText("Shipped")).toBeInTheDocument();
     expect(within(steps[2]).getByText("(done)")).toBeInTheDocument();
@@ -133,10 +154,16 @@ describe("Delivery tracking", () => {
   it("shows a cancelled order with its history and nothing to come", async () => {
     stub({
       [`/api/orders/${orderId}/shipment`]: () =>
-        json(200, shipment({ status: "CANCELLED", steps: [
-          { code: "PLACED", at: "2026-11-27T10:43:00Z", done: true },
-          { code: "CANCELLED", at: "2026-11-27T12:00:00Z", done: true }
-        ] }))
+        json(
+          200,
+          shipment({
+            status: "CANCELLED",
+            steps: [
+              { code: "PLACED", at: "2026-11-27T10:43:00Z", done: true },
+              { code: "CANCELLED", at: "2026-11-27T12:00:00Z", done: true },
+            ],
+          }),
+        ),
     });
     open(`/orders/${orderId}`);
 
@@ -145,8 +172,15 @@ describe("Delivery tracking", () => {
   });
 
   it("shows a delivered order", async () => {
-    const done = shipment().steps.map((step) => ({ ...step, at: step.at ?? "2026-11-28T09:00:00Z", done: true }));
-    stub({ [`/api/orders/${orderId}/shipment`]: () => json(200, shipment({ status: "DELIVERED", steps: done })) });
+    const done = shipment().steps.map((step) => ({
+      ...step,
+      at: step.at ?? "2026-11-28T09:00:00Z",
+      done: true,
+    }));
+    stub({
+      [`/api/orders/${orderId}/shipment`]: () =>
+        json(200, shipment({ status: "DELIVERED", steps: done })),
+    });
     open(`/orders/${orderId}`);
 
     expect(await screen.findByRole("heading", { name: "Delivered", level: 1 })).toBeInTheDocument();
@@ -173,7 +207,9 @@ describe("Delivery tracking", () => {
     stub({ [`/api/orders/${orderId}/shipment`]: () => json(503, {}) });
     open(`/orders/${orderId}`);
 
-    expect(await screen.findByRole("heading", { name: "Tracking unavailable" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Tracking unavailable" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 });

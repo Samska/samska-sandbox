@@ -4,7 +4,7 @@ import { statusLabel, statusTone } from "./shipmentText";
 const toneClassName = {
   success: "border-success-border bg-success-surface text-success",
   pending: "border-ink bg-pending-surface text-ink",
-  error: "border-danger bg-surface text-danger"
+  error: "border-danger bg-surface text-danger",
 } as const;
 
 export default function StatusPill({ status }: { status: ShipmentStatus }) {
