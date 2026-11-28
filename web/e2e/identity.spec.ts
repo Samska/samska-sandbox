@@ -105,7 +105,7 @@ test.describe("Bench identity in a real browser", () => {
     await expect(card).toContainText(/No\. \d{4}/);
     await expect(card.getByText("$42.00")).toBeVisible();
 
-    const button = card.getByRole("button", { name: `Add ${product.name} to Cart` });
+    const button = card.getByRole("button", { name: `Add to Cart: ${product.name}` });
     const style = await button.evaluate((node) => {
       const computed = getComputedStyle(node);
       return {
@@ -133,7 +133,7 @@ test.describe("Bench identity in a real browser", () => {
     ] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto("/");
-      const add = page.getByRole("button", { name: `Add ${product.name} to Cart` });
+      const add = page.getByRole("button", { name: `Add to Cart: ${product.name}` });
       // The Cart loads after the session is known; Add stays disabled, and unfocusable, until then.
       await expect(add).toBeEnabled();
       await add.focus();
@@ -162,7 +162,7 @@ test.describe("Bench identity in a real browser", () => {
     const product = await createProduct(request, `Identity Drawer ${Date.now()}`, 15);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    await page.getByRole("button", { name: `Add ${product.name} to Cart` }).click();
+    await page.getByRole("button", { name: `Add to Cart: ${product.name}` }).click();
     await expect(page.getByText(`${product.name} added to your Cart.`)).toBeVisible();
 
     await page.getByRole("button", { name: /^Cart\b/ }).click();

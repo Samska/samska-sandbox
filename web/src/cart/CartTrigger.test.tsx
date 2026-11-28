@@ -15,7 +15,7 @@ describe("CartTrigger", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Cart, 2 items, total $197.00" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Cart 2 items · $197.00" })).toHaveAttribute(
       "aria-expanded",
       "false",
     );
@@ -32,7 +32,7 @@ describe("CartTrigger", () => {
       />,
     );
 
-    const trigger = screen.getByRole("button", { name: "Cart, 1 item, total $12.50" });
+    const trigger = screen.getByRole("button", { name: "Cart 1 item · $12.50" });
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
   });

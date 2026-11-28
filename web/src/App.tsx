@@ -77,7 +77,7 @@ export default function App() {
             </svg>
             <span className="text-[1.3rem] font-black uppercase tracking-[0.02em] [font-stretch:125%]">
               Samska
-            </span>
+            </span>{" "}
             <span
               aria-hidden="true"
               className="self-start rounded-[3px] border-[1.5px] border-ink px-1.5 font-mono text-[0.6rem] font-medium tracking-[0.14em] max-[34rem]:hidden"
@@ -174,7 +174,7 @@ function AdminShell({
           >
             <span className="text-[1.3rem] font-black uppercase tracking-[0.02em] [font-stretch:125%]">
               Samska
-            </span>
+            </span>{" "}
             <span className="self-start rounded-[3px] border-[1.5px] border-canvas px-1.5 font-mono text-[0.6rem] font-medium tracking-[0.14em]">
               ADMIN
             </span>

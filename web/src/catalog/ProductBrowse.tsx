@@ -173,7 +173,7 @@ export default function ProductBrowse({
                   className="flex-1"
                   onClick={() => void onAdd(product)}
                   disabled={isCartPending || isSoldOut(product)}
-                  aria-label={`Add ${product.name} to Cart`}
+                  aria-label={`${isSoldOut(product) ? "Sold out" : "Add to Cart"}: ${product.name}`}
                 >
                   {isSoldOut(product) ? "Sold out" : "Add to Cart"}
                 </Button>

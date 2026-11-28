@@ -60,7 +60,7 @@ export default function AccountPage({ notice }: { notice?: string }) {
   return (
     <div className="grid gap-6 md:grid-cols-[1.25fr_1fr]">
       <section className="grid content-start gap-4 rounded-sm bg-ink p-[clamp(1.4rem,4vw,2.75rem)] text-canvas">
-        <span className="font-mono text-base tracking-[0.06em] text-brand">MEMBER AREA</span>
+        <span className="font-mono text-base tracking-[0.06em] text-canvas">MEMBER AREA</span>
         <h1 className="text-[clamp(2.4rem,6vw,4.4rem)] font-black uppercase leading-none">
           Sign in
         </h1>

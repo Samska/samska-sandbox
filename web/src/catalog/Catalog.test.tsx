@@ -39,11 +39,11 @@ describe("Catalog", () => {
     expect(await screen.findByText(createdProduct.name)).toBeInTheDocument();
     expect(screen.getByText(createdProduct.description)).toBeInTheDocument();
     expect(screen.getByText("1 product")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add Canvas Tote to Cart" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add to Cart: Canvas Tote" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "View details for Canvas Tote" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Cart, 0 items, total $0.00" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cart 0 items · $0.00" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Your Cart" })).not.toBeInTheDocument();
 
     fireEvent.click(cartTrigger());
@@ -111,7 +111,7 @@ describe("Catalog", () => {
 
     expect(screen.getByRole("heading", { name: "Canvas Tote", level: 1 })).toBeInTheDocument();
     expect(screen.getByText(createdProduct.description)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add Canvas Tote to Cart" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add to Cart: Canvas Tote" })).toBeInTheDocument();
     expect(screen.getByText("$12.50")).toBeInTheDocument();
     expect(cartTrigger()).toBeInTheDocument();
 
@@ -215,7 +215,7 @@ describe("Catalog", () => {
     render(<Catalog />);
 
     fireEvent.click(await screen.findByRole("button", { name: "View details for Canvas Tote" }));
-    fireEvent.click(screen.getByRole("button", { name: "Add Canvas Tote to Cart" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to Cart: Canvas Tote" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent("Canvas Tote added to your Cart.");
     expect(fetchMock).toHaveBeenCalledWith("/api/cart/items", {
@@ -233,7 +233,7 @@ describe("Catalog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back to Products" }));
 
     expect(await screen.findByRole("heading", { name: "Products" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Cart, 1 item, total $12.50" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cart 1 item · $12.50" })).toBeInTheDocument();
   });
 
   it("adds a Product and renders the authoritative Cart response", async () => {
@@ -266,7 +266,7 @@ describe("Catalog", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<Catalog />);
 
-    const addButton = await screen.findByRole("button", { name: "Add Canvas Tote to Cart" });
+    const addButton = await screen.findByRole("button", { name: "Add to Cart: Canvas Tote" });
     await waitFor(() => expect(addButton).not.toBeDisabled());
     fireEvent.click(addButton);
 
@@ -485,7 +485,7 @@ describe("Catalog product search", () => {
     fireEvent.click(screen.getByRole("button", { name: "View details for Café" }));
 
     expect(screen.getByRole("heading", { name: "Café", level: 1 })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add Café to Cart" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add to Cart: Café" })).toBeInTheDocument();
   });
 
   it("hides the search field while loading, on a browse error, and on an empty Catalog", async () => {
@@ -607,7 +607,7 @@ describe("Catalog product search", () => {
 
     expect(screen.getByText("2 of 4 products")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Add Canvas Tote to Cart" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to Cart: Canvas Tote" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent("Canvas Tote added to your Cart.");
     expect(fetchMock).toHaveBeenCalledWith("/api/cart/items", {
@@ -622,7 +622,7 @@ describe("Catalog product search", () => {
     expect(screen.getByRole("heading", { name: "Canvas Tote" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Everyday Tote" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Enamel Pin" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Cart, 1 item, total $12.50" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cart 1 item · $12.50" })).toBeInTheDocument();
   });
 
   it("keeps the search field keyboard reachable with a single polite live region", async () => {
