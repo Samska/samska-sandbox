@@ -9,6 +9,7 @@
 # See docs/OPERATIONS.md, Automatic daily backup.
 $ErrorActionPreference = 'Stop'
 $repo = 'Samska/samska-sandbox'
+$workspace = "Samuel Andrade's Projects"   # the Railway workspace that holds the samska-store project
 $keyFile = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'samska-backup-key.txt'
 
 foreach ($tool in 'gh', 'railway') {
@@ -32,9 +33,9 @@ if (-not $keygen) {
 }
 if (-not $keygen) { throw 'age-keygen was not found. Install age (winget install FiloSottile.age) and run this again.' }
 
-if (Test-Path $keyFile) { throw "$keyFile already exists; keep it, or move it away to make a new key." }
+# Running the script again keeps the key it already made, so a failed run can simply be repeated.
 $ErrorActionPreference = 'Continue'
-& $keygen -o $keyFile 2>&1 | Out-Null
+if (-not (Test-Path $keyFile)) { & $keygen -o $keyFile 2>&1 | Out-Null }
 $public = (& $keygen -y $keyFile 2>$null | Select-Object -First 1)
 $ErrorActionPreference = 'Stop'
 if (-not $public -or -not $public.StartsWith('age1')) { throw 'Could not make the age key pair.' }
@@ -44,7 +45,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not set the repository variable.' }
 
 Push-Location $env:TEMP
 try {
-    railway link --project samska-store --environment production 2>&1 | Out-Null
+    railway link --workspace $workspace --project samska-store --environment production 2>&1 | Out-Null
     $line = railway variables --service Postgres --environment production --kv |
         Where-Object { $_ -like 'DATABASE_PUBLIC_URL=*' } | Select-Object -First 1
 } finally { Pop-Location }
