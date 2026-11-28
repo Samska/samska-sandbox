@@ -23,7 +23,7 @@ There is no real customer data, no card data and no real payment or courier inte
 | --- | --- | --- |
 | Credential stuffing and password guessing | BCrypt hashes; identical sign-in failures; strict per-client limit on sign-in with `429` and `Retry-After` | A distributed attacker has many addresses; limits are per process and in memory |
 | Account lockout abuse | No per-account lockout, so nobody can lock a victim out | Guessing against one account is bounded only by the per-client limit |
-| Session theft | HttpOnly, SameSite Lax session cookie; `Secure` in production; sessions are in memory and end on restart | A stolen cookie works until sign-out or restart |
+| Session theft | HttpOnly, SameSite Lax session cookie; `Secure` in production; sessions are stored in PostgreSQL, expire after 30 idle minutes and end on sign-out | A stolen cookie works until sign-out or the idle timeout, including across restarts |
 | Cross-site request forgery | Cookie-to-header token on every state-changing request | None known |
 | Cross-account access | Every Cart, Order and shipment read is scoped to the signed-in account; others answer 404 | Tests cover it; guessing UUIDs gains nothing |
 | Privilege escalation | Role checked on the server for Product writes, Operations; there is no default administrator and production refuses a weak configured password | The administrator password is a deployment secret |
@@ -37,4 +37,4 @@ There is no real customer data, no card data and no real payment or courier inte
 
 ## Known limitations at v1.0.0
 
-Sessions and rate limits live in one process and are lost on restart. There is no email verification, no password reset, no multi-factor sign-in and no external identity provider. The demo trusts the forwarded client address only behind a proxy the operator controls.
+Sessions live in PostgreSQL and survive a restart; rate limits live in one process and are lost on restart. There is no email verification, no password reset, no multi-factor sign-in and no external identity provider. The demo trusts the forwarded client address only behind a proxy the operator controls.

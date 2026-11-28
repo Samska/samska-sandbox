@@ -105,7 +105,7 @@ class AccountSecurityApiTest {
         assertThat(stored).startsWith("$2").doesNotContain("correct-horse");
 
         var setCookie = String.join(";", reply.raw().headers().allValues("Set-Cookie"));
-        assertThat(setCookie).contains("JSESSIONID").contains("HttpOnly");
+        assertThat(setCookie).contains("SESSION=").contains("HttpOnly");
     }
 
     @Test

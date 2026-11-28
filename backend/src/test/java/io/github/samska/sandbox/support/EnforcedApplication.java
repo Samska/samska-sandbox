@@ -66,7 +66,12 @@ public final class EnforcedApplication implements AutoCloseable {
     }
 
     public Client client() {
-        return new Client(base);
+        return new Client(base, new CookieManager(null, CookiePolicy.ACCEPT_ALL));
+    }
+
+    /** The same browser (cookie jar) talking to this application, as after the server restarted. */
+    public Client continueSession(Client previous) {
+        return new Client(base, previous.cookies);
     }
 
     /**
@@ -96,11 +101,12 @@ public final class EnforcedApplication implements AutoCloseable {
     public static final class Client {
 
         private final URI base;
-        private final CookieManager cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
+        private final CookieManager cookies;
         private final HttpClient http;
 
-        private Client(URI base) {
+        private Client(URI base, CookieManager cookies) {
             this.base = base;
+            this.cookies = cookies;
             this.http = HttpClient.newBuilder().cookieHandler(cookies).connectTimeout(Duration.ofSeconds(5)).build();
         }
 
