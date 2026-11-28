@@ -6,6 +6,7 @@ import {
   type ProductResponse,
 } from "../catalog/catalogApi";
 import ProductFields, {
+  categoryToSend,
   stockToSend,
   validateProductFields,
   type ProductFieldError,
@@ -33,6 +34,7 @@ export default function AdminProductCreate() {
     description: "",
     price: "",
     stock: "25",
+    category: "",
   });
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const previewUrl = useFilePreview(selectedFile);
@@ -98,6 +100,7 @@ export default function AdminProductCreate() {
         description: values.description,
         price: Number(values.price),
         mediaKey: null,
+        category: categoryToSend(values),
         ...stockField(values),
       });
       setCreatedProduct(created);

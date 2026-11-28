@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 import FormField from "../ui/FormField";
+import { productCategories, type ProductCategory } from "../catalog/catalogApi";
 
 export interface ProductFieldValues {
   name: string;
@@ -7,6 +8,13 @@ export interface ProductFieldValues {
   price: string;
   /** Units on hand; empty or absent leaves the server's value alone. */
   stock?: string;
+  /** The category, or empty for none. */
+  category?: ProductCategory | "";
+}
+
+/** The category to send: a name from the fixed set, or null for none. */
+export function categoryToSend(values: ProductFieldValues): ProductCategory | null {
+  return values.category === undefined || values.category === "" ? null : values.category;
 }
 
 export type ProductFieldName = "name" | "description" | "price" | "stock";
@@ -139,6 +147,26 @@ export default function ProductFields({
             onChange={(event) => onChange({ ...values, stock: event.target.value })}
             disabled={disabled}
           />
+        )}
+      </FormField>
+      <FormField id={`${idPrefix}-category`} label="Category" error={null}>
+        {(control) => (
+          <select
+            {...control}
+            name="category"
+            value={values.category ?? ""}
+            onChange={(event) =>
+              onChange({ ...values, category: event.target.value as ProductCategory | "" })
+            }
+            disabled={disabled}
+          >
+            <option value="">No category</option>
+            {productCategories.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
         )}
       </FormField>
     </>

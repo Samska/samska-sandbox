@@ -57,7 +57,8 @@ describe("AdminProductCreate", () => {
       "href",
       "/admin/products",
     );
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /media|image/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Category" })).toHaveValue("");
   });
 
   it("rejects invalid input without calling the create API", () => {
@@ -98,6 +99,7 @@ describe("AdminProductCreate", () => {
         description: created.description,
         price: 12.5,
         mediaKey: null,
+        category: null,
         stock: 25,
       }),
     });

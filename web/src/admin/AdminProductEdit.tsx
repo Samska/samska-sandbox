@@ -7,6 +7,7 @@ import {
   type ProductResponse,
 } from "../catalog/catalogApi";
 import ProductFields, {
+  categoryToSend,
   stockToSend,
   validateProductFields,
   type ProductFieldError,
@@ -78,6 +79,7 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
         description: loaded.description,
         price: String(loaded.price),
         stock: loaded.stock === undefined ? "" : String(loaded.stock),
+        category: loaded.category ?? "",
       });
     } catch (caughtError) {
       setLoadError(adminLoadErrorMessage(caughtError));
@@ -109,7 +111,8 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
     return (
       saved.name === submitted.name &&
       saved.description === submitted.description &&
-      saved.price === Number(submitted.price)
+      saved.price === Number(submitted.price) &&
+      (saved.category ?? "") === (submitted.category ?? "")
     );
   }
 
@@ -167,6 +170,7 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
         description: submitted.description,
         price: Number(submitted.price),
         mediaKey: product.mediaKey,
+        category: categoryToSend(submitted),
         ...(stockToSend(submitted) === undefined ? {} : { stock: stockToSend(submitted) }),
       });
     } catch (caughtError) {
@@ -195,6 +199,7 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
       description: saved.description,
       price: String(saved.price),
       stock: saved.stock === undefined ? "" : String(saved.stock),
+      category: saved.category ?? "",
     });
 
     if (operation === null) {
@@ -223,6 +228,7 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
           description: updated.description,
           price: String(updated.price),
           stock: updated.stock === undefined ? "" : String(updated.stock),
+          category: updated.category ?? "",
         });
         setSelectedFile(null);
         setRemovalStaged(false);
@@ -238,6 +244,7 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
           description: next.description,
           price: String(next.price),
           stock: next.stock === undefined ? "" : String(next.stock),
+          category: next.category ?? "",
         });
         setRemovalStaged(false);
         setPendingMedia(null);
@@ -254,6 +261,7 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
             description: reconciled.description,
             price: String(reconciled.price),
             stock: reconciled.stock === undefined ? "" : String(reconciled.stock),
+            category: reconciled.category ?? "",
           });
           setSelectedFile(null);
           setRemovalStaged(false);
@@ -307,6 +315,7 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
       description: reconciled.description,
       price: String(reconciled.price),
       stock: reconciled.stock === undefined ? "" : String(reconciled.stock),
+      category: reconciled.category ?? "",
     });
     setUncertainMessage(null);
     setMediaMessage(null);
@@ -364,6 +373,7 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
       description: product.description,
       price: String(product.price),
       stock: product.stock === undefined ? "" : String(product.stock),
+      category: product.category ?? "",
     });
   }
 

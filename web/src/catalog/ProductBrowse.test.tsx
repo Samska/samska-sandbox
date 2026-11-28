@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import ProductBrowse from "./ProductBrowse";
 import type { ProductResponse } from "./catalogApi";
@@ -31,6 +31,11 @@ function renderBrowse(overrides: Partial<Parameters<typeof ProductBrowse>[0]> = 
       pageSize={8}
       onPageChange={() => undefined}
       searchable={(overrides.products?.length ?? products.length) > 0}
+      category=""
+      onCategoryChange={() => undefined}
+      sort="name"
+      onSortChange={() => undefined}
+      onClearFilters={() => undefined}
       isPending={false}
       error={null}
       isCartPending={false}
@@ -109,6 +114,50 @@ describe("ProductBrowse (Bench catalog)", () => {
     expect(screen.getByText("1–8 / 18")).toBeInTheDocument();
     screen.getByRole("button", { name: "Page 2" }).click();
     expect(onPageChange).toHaveBeenCalledWith(2);
+  });
+
+  it("offers the four categories and reports the one chosen", () => {
+    const onCategoryChange = vi.fn();
+    renderBrowse({ category: "Kitchen", onCategoryChange });
+    const chips = within(screen.getByRole("group", { name: "Filter by category" }));
+
+    expect(chips.getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "All",
+      "Bags",
+      "Kitchen",
+      "Home",
+      "Workshop",
+    ]);
+    expect(chips.getByRole("button", { name: "Kitchen" })).toHaveAttribute("aria-pressed", "true");
+    expect(chips.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "false");
+    chips.getByRole("button", { name: "Bags" }).click();
+    expect(onCategoryChange).toHaveBeenCalledWith("Bags");
+    chips.getByRole("button", { name: "All" }).click();
+    expect(onCategoryChange).toHaveBeenCalledWith("");
+  });
+
+  it("offers the sort orders and reports the one chosen", () => {
+    const onSortChange = vi.fn();
+    renderBrowse({ sort: "newest", onSortChange });
+    const select = screen.getByLabelText("Sort by");
+
+    expect(select).toHaveValue("newest");
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Name A–Z", "Price low to high", "Price high to low", "Newest"]);
+    fireEvent.change(select, { target: { value: "price_asc" } });
+    expect(onSortChange).toHaveBeenCalledWith("price_asc");
+  });
+
+  it("explains a category with no Products and clears the filters", () => {
+    const onClearFilters = vi.fn();
+    renderBrowse({ products: [], total: 0, category: "Bags", searchable: true, onClearFilters });
+
+    expect(screen.getByText("No Products match these filters.")).toBeInTheDocument();
+    screen.getByRole("button", { name: "Clear filters" }).click();
+    expect(onClearFilters).toHaveBeenCalledTimes(1);
   });
 
   it("announces loading without cards", () => {

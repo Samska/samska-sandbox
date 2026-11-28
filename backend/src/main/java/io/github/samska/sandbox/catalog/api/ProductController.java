@@ -51,7 +51,8 @@ public class ProductController {
     @PostMapping
     public ResponseEntity<ProductResponse> createProduct(@RequestBody CreateProductRequest request) {
         var product = productApplicationService.createProduct(
-                request.name(), request.description(), request.price(), request.mediaKey());
+                request.name(), request.description(), request.price(), request.mediaKey(),
+                request.category());
         var stock = request.stock() == null ? DEFAULT_STOCK : validStock(request.stock());
         inventory.setOnHand(product.id().value(), stock);
         var response = ProductResponse.from(product, null, stock);
@@ -65,7 +66,8 @@ public class ProductController {
             @PathVariable("id") UUID id,
             @RequestBody UpdateProductRequest request) {
         var snapshot = productApplicationService.updateProduct(
-                new ProductId(id), request.name(), request.description(), request.price(), request.mediaKey());
+                new ProductId(id), request.name(), request.description(), request.price(), request.mediaKey(),
+                request.category());
         if (request.stock() != null) {
             inventory.setOnHand(id, validStock(request.stock()));
         }
@@ -121,8 +123,11 @@ public class ProductController {
     public PageResponse<ProductResponse> listProducts(
             @RequestParam(name = "page", required = false) Integer page,
             @RequestParam(name = "size", required = false) Integer size,
-            @RequestParam(name = "q", required = false) String query) {
-        var result = productApplicationService.listProducts(query, PageRequest.of(page, size, DEFAULT_PAGE_SIZE));
+            @RequestParam(name = "q", required = false) String query,
+            @RequestParam(name = "category", required = false) String category,
+            @RequestParam(name = "sort", required = false) String sort) {
+        var result = productApplicationService.listProducts(
+                query, category, sort, PageRequest.of(page, size, DEFAULT_PAGE_SIZE));
         var available = inventory.available(
                 result.items().stream().map(snapshot -> snapshot.product().id().value()).toList());
 

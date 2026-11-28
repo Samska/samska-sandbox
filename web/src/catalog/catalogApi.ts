@@ -1,11 +1,35 @@
 import { apiFetch } from "../http";
 import { isPage, listQuery, type Page } from "../paging";
+/** The fixed set of Product categories; a Product has at most one. */
+export const productCategories = ["Bags", "Kitchen", "Home", "Workshop"] as const;
+export type ProductCategory = (typeof productCategories)[number];
+
+export function isProductCategory(value: unknown): value is ProductCategory {
+  return productCategories.some((category) => category === value);
+}
+
+/** How the server orders a page of Products; "name" is the default. */
+export const productSorts = ["name", "price_asc", "price_desc", "newest"] as const;
+export type ProductSort = (typeof productSorts)[number];
+
+export const productSortLabels: Record<ProductSort, string> = {
+  name: "Name A–Z",
+  price_asc: "Price low to high",
+  price_desc: "Price high to low",
+  newest: "Newest",
+};
+
+export function isProductSort(value: unknown): value is ProductSort {
+  return productSorts.some((sort) => sort === value);
+}
+
 export interface CreateProductRequest {
   name: string;
   description: string;
   price: number;
   mediaKey: string | null;
   stock?: number;
+  category?: ProductCategory | null;
 }
 
 export interface ProductResponse {
@@ -17,6 +41,8 @@ export interface ProductResponse {
   uploadedMediaId: string | null;
   /** Units a customer can still buy; absent in responses from older servers. */
   stock?: number;
+  /** The Product's category; absent in responses from older servers. */
+  category?: ProductCategory | null;
 }
 
 export type CatalogApiErrorKind =
@@ -85,6 +111,8 @@ export interface ListProductsOptions {
   size?: number;
   /** Case-insensitive part of a Product name, matched by the server. */
   q?: string;
+  category?: ProductCategory;
+  sort?: ProductSort;
 }
 
 /** The largest page the server returns. */
@@ -97,7 +125,13 @@ export async function listProducts(
 
   try {
     response = await apiFetch(
-      `/api/products${listQuery({ page: options.page, size: options.size, q: options.q?.trim() })}`,
+      `/api/products${listQuery({
+        page: options.page,
+        size: options.size,
+        q: options.q?.trim(),
+        category: options.category,
+        sort: options.sort === "name" ? undefined : options.sort,
+      })}`,
     );
   } catch {
     throw new CatalogApiError("network");
@@ -238,10 +272,12 @@ function isProductResponse(value: unknown): value is ProductResponse {
   const keys = Object.keys(product);
 
   const hasStock = keys.includes("stock");
+  const hasCategory = keys.includes("category");
 
   return (
-    keys.length === (hasStock ? 7 : 6) &&
+    keys.length === 6 + (hasStock ? 1 : 0) + (hasCategory ? 1 : 0) &&
     (!hasStock || (Number.isInteger(product.stock) && (product.stock as number) >= 0)) &&
+    (!hasCategory || product.category === null || isProductCategory(product.category)) &&
     keys.includes("id") &&
     keys.includes("name") &&
     keys.includes("description") &&

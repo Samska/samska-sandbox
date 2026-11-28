@@ -8,7 +8,7 @@ import io.github.samska.sandbox.catalog.Product;
 /** {@code stock} is the number of units a customer can still buy (on hand minus held units). */
 public record ProductResponse(
         UUID id, String name, String description, BigDecimal price, String mediaKey, UUID uploadedMediaId,
-        int stock) {
+        int stock, String category) {
 
     public static ProductResponse from(Product product, UUID uploadedMediaId, int stock) {
         return new ProductResponse(
@@ -18,6 +18,7 @@ public record ProductResponse(
                 product.price(),
                 product.mediaKey(),
                 uploadedMediaId,
-                stock);
+                stock,
+                product.category());
     }
 }

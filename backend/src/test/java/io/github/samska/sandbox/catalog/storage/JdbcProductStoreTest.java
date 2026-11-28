@@ -21,6 +21,8 @@ import io.github.samska.sandbox.catalog.ProductId;
 import io.github.samska.sandbox.catalog.application.DuplicateProductIdException;
 import io.github.samska.sandbox.catalog.application.MediaChange;
 import io.github.samska.sandbox.catalog.application.MediaChangeResult;
+import io.github.samska.sandbox.catalog.application.ProductSnapshot;
+import io.github.samska.sandbox.catalog.application.ProductSort;
 import io.github.samska.sandbox.catalog.application.ProductStore;
 import io.github.samska.sandbox.catalog.application.UploadedMedia;
 import io.github.samska.sandbox.support.OrderDatabaseTestSupport;
@@ -71,6 +73,35 @@ class JdbcProductStoreTest extends OrderDatabaseTestSupport {
 
         assertThat(store.findAll()).extracting(snapshot -> snapshot.product().name())
                 .containsExactly("First renamed", "Second", "Third");
+    }
+
+    @Test
+    void storesACategoryAndPagesByCategoryAndSort() {
+        var pan = new Product(ProductId.generate(), "pan", "Synthetic", new BigDecimal("30.00"), null, "Kitchen");
+        var ladle = new Product(ProductId.generate(), "Ladle", "Synthetic", new BigDecimal("5.00"), null, "Kitchen");
+        var saw = new Product(ProductId.generate(), "Saw", "Synthetic", new BigDecimal("20.00"), null, "Workshop");
+        var loose = product("Loose", "1.00", null);
+        for (var product : java.util.List.of(pan, ladle, saw, loose)) {
+            store.save(product);
+        }
+        var firstPage = new io.github.samska.sandbox.paging.PageRequest(1, 10);
+
+        assertThat(store.findById(saw.id()).orElseThrow().product().category()).isEqualTo("Workshop");
+        assertThat(store.findById(loose.id()).orElseThrow().product().category()).isNull();
+        assertThat(names(store.findPage(null, "Kitchen", ProductSort.NAME, firstPage).items()))
+                .as("name order ignores case").containsExactly("Ladle", "pan");
+        assertThat(store.findPage(null, "Kitchen", ProductSort.NAME, firstPage).total()).isEqualTo(2);
+        assertThat(names(store.findPage(null, "Kitchen", ProductSort.PRICE_DESC, firstPage).items()))
+                .containsExactly("pan", "Ladle");
+        assertThat(names(store.findPage("a", null, ProductSort.PRICE_ASC, firstPage).items()))
+                .containsExactly("Ladle", "Saw", "pan");
+        assertThat(names(store.findPage(null, null, ProductSort.NEWEST, firstPage).items()))
+                .containsExactly("Loose", "Saw", "Ladle", "pan");
+        assertThat(store.findPage(null, "Bags", ProductSort.NAME, firstPage).total()).isZero();
+    }
+
+    private static java.util.List<String> names(java.util.List<ProductSnapshot> snapshots) {
+        return snapshots.stream().map(snapshot -> snapshot.product().name()).toList();
     }
 
     @Test
