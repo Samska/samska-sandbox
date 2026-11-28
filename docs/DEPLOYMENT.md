@@ -67,7 +67,7 @@ Switching modes is configuration only: set `WEB_ACCESS=none` on `web` and `SAMSK
 
 - With the repository connected, every push to the chosen branch deploys automatically. Use a branch you control, and expect the trial plan's credits to be consumed from the first deployment.
 - Setting variables from PowerShell through standard input can add an invisible byte-order mark to the value; pass the value as an argument or check it after setting.
-- Railway PostgreSQL keeps its own volume and backups policy; `deploy/backup.sh` is for the Compose stack. Take a dump with `pg_dump` against the Railway connection string before risky changes (see the [Operations Runbook](OPERATIONS.md#back-up-and-restore-the-database)).
+- Railway PostgreSQL keeps its own volume; the daily encrypted backup of production runs on GitHub Actions ([Operations Runbook](OPERATIONS.md#automatic-daily-backup)), and `deploy/backup.sh` is for the Compose stack. Take a dump with `pg_dump` against the Railway connection string before risky changes (see the [Operations Runbook](OPERATIONS.md#back-up-and-restore-the-database)).
 - `web` trusts the client address header only from private and Railway address ranges (`10.0.0.0/8`, `100.64.0.0/10`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`), so the rate limiter sees each visitor; check after the first deployment that repeated sign-in failures from one address are limited and a second address is not.
 - `web` finds `backend` again after a redeploy because nginx resolves the name per request with the container's own DNS server.
 - Check the web start-up behavior without Railway: `deploy/verify-web-config.sh` (needs Docker).
@@ -76,7 +76,7 @@ Switching modes is configuration only: set `WEB_ACCESS=none` on `web` and `SAMSK
 
 `scripts/smoke-test.sh <base-url>` sends a few read-only requests and exits with 1 if any check fails: the web health path, the single-page application and a client route, HSTS on https, the catalog readable, an anonymous visitor with no session, and `401` for the orders and admin endpoints. It signs in nowhere and changes nothing. Run it by hand after a deploy (`scripts/smoke-test.sh https://store.samska.dev`); `SMOKE_WAIT_SECONDS=120` waits for a deploy that is still starting, and `SMOKE_TARGET=backend` checks a backend started locally (`http://127.0.0.1:8080`).
 
-The workflow `.github/workflows/smoke-test.yml` runs it against production and staging every two hours and on demand (Actions, Smoke test, Run workflow, with an address). A failed run is the alarm: GitHub emails the repository owner. GitHub runs scheduled workflows only from the default branch, so the schedule starts once the release is on `main`. This covers uptime only; database backups and Railway alerts are a Railway setting.
+The workflow `.github/workflows/smoke-test.yml` runs it against production and staging every two hours and on demand (Actions, Smoke test, Run workflow, with an address). A failed run is the alarm: GitHub emails the repository owner. GitHub runs scheduled workflows only from the default branch, so the schedule starts once the release is on `main`. This covers uptime only; Railway alerts are a Railway setting. Database backups run from the workflow `.github/workflows/database-backup.yml` ([Operations Runbook](OPERATIONS.md#automatic-daily-backup)).
 
 ## Staging on Railway
 

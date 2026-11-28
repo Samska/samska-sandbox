@@ -20,7 +20,7 @@ Update rule: this snapshot must be updated in the same change when project state
 
 ## Pending
 
-- Railway changes made by the owner: scheduled database backups stored outside Railway with a tested restore, alerts, and the two-step key variable.
+- Owner actions: run `scripts/setup-database-backup.ps1` once (secret and variable for the daily backup, SS-121) and practise a restore; Railway alerts and the two-step key variable.
 - Owner decisions: keep or retire the VPS and Caddy path; the P2 items of v1.1.
 - The release `release/1.1` into `main`, with the owner's authorization, then the post-deploy smoke test and the reconciliation of the documents.
 

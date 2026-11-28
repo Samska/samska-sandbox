@@ -50,7 +50,7 @@ Exit criteria: the live store can be restored from a backup, is watched, and eve
 
 | Area | Pri | Item | Why | Status |
 | --- | --- | --- | --- | --- |
-| Infra and ops | P1 | Scheduled PostgreSQL backups stored outside Railway, plus a documented restore drill | The only copy of Orders and accounts is one database; `backup.sh` was never exercised on the hosted setup | Planned: a Railway change, made by the owner |
+| Infra and ops | P1 | Scheduled PostgreSQL backups stored outside Railway, plus a documented restore drill | The only copy of Orders and accounts is one database; `backup.sh` was never exercised on the hosted setup | Done (SS-121): daily encrypted dump on GitHub Actions with a restore check; the owner runs the one-time setup and a restore drill |
 | Infra and ops | P1 | External uptime and health monitor with a notification for `store.samska.dev` | Today an outage is noticed only by visiting | Done (SS-117): scheduled smoke test from GitHub Actions, active once on `main` |
 | Infra and ops | P1 | Deploy from `main` with a post-deploy smoke test (sign in, list Products, place and cancel an Order) | Deploys currently trust CI only; a smoke test catches configuration mistakes such as the resolver 502 | Done (SS-117): read-only checks; signing in and placing an Order are not part of it |
 | Infra and ops | P2 | Decide whether to keep or retire the VPS/Caddy path | It is documented but unexercised; carrying it has a cost | Planned |
