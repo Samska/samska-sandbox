@@ -9,6 +9,7 @@ on:
       - edited
     branches:
       - main
+      - release/**
   push:
     branches:
       - main
