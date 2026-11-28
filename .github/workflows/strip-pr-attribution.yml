@@ -1,7 +1,7 @@
 name: Strip pull request attribution
 
 # Uses pull_request, not pull_request_target: GitHub runs the latter only from the default
-# branch, so it would not run for pull requests into release branches (SS-114). The job
+# branch, so it would not run for pull requests into the staging branch (SS-114). The job
 # only edits the pull request body and runs no code from the pull request.
 on:
   pull_request:
