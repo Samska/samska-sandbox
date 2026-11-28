@@ -82,6 +82,41 @@ jobs:
         with:
           version: v3.11.2
 
+  backup-script:
+    name: Backup script
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:18-trixie
+        env:
+          POSTGRES_PASSWORD: backup-test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install PostgreSQL 18 client and age
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-18 age
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
+
+      - name: Test the database backup script
+        env:
+          TEST_SERVER_URL: postgresql://postgres:backup-test@localhost:5432/postgres
+        run: scripts/backup-database-test.sh
+
   container-images:
     name: Container images
     runs-on: ubuntu-24.04

@@ -1,0 +1,84 @@
+name: Database backup
+
+# Daily encrypted backup of the production database (SS-121), stored as a workflow artifact outside Railway.
+# Scheduled workflows run only from the default branch, so the schedule starts once this is on main.
+# A failed run is the alarm: GitHub emails the repository owner.
+#
+# Needs, set once by the owner (see docs/OPERATIONS.md#automatic-daily-backup):
+#   secret   BACKUP_DATABASE_URL     the public connection string of the production database
+#   variable BACKUP_AGE_PUBLIC_KEY   the age public key (age1...) the dumps are encrypted to
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Dump, verify restore and encrypt
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    services:
+      verify-db:
+        image: postgres:18-trixie
+        env:
+          POSTGRES_PASSWORD: verify-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out the backup script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - name: Check the configuration
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_AGE_PUBLIC_KEY: ${{ vars.BACKUP_AGE_PUBLIC_KEY }}
+        run: |
+          if [ -z "$BACKUP_DATABASE_URL" ] || [ -z "$BACKUP_AGE_PUBLIC_KEY" ]; then
+            echo "::error::Set the secret BACKUP_DATABASE_URL and the variable BACKUP_AGE_PUBLIC_KEY (docs/OPERATIONS.md, Automatic daily backup)."
+            exit 1
+          fi
+
+      - name: Install PostgreSQL 18 client and age
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-18 age
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
+
+      - name: Dump, verify the restore and encrypt
+        env:
+          SOURCE_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          AGE_RECIPIENT: ${{ vars.BACKUP_AGE_PUBLIC_KEY }}
+          VERIFY_DATABASE_URL: postgresql://postgres:verify-only@localhost:5432/postgres
+          OUT_DIR: backups
+        run: |
+          scripts/backup-database.sh | tee "$RUNNER_TEMP/report.txt"
+          {
+            echo "### Database backup"
+            echo '```'
+            cat "$RUNNER_TEMP/report.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the encrypted backup for 90 days
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: samska-database-backup-${{ github.run_id }}
+          path: backups/*.dump.age
+          retention-days: 90
+          if-no-files-found: error
