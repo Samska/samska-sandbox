@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
 
       - name: Validate pull request handoff headings
-        if: ${{ github.event_name == 'pull_request' }}
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' }}
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
