@@ -80,24 +80,22 @@ The workflow `.github/workflows/smoke-test.yml` runs it against production and s
 
 ## Staging on Railway
 
-The Railway project has a second environment, `staging`, at <https://staging.samska.dev>. It always follows the release under development (`release/1.1` at the time of writing), so a change can be seen running before it reaches `main` and the production store.
+The Railway project has a second environment, `staging`, at <https://staging.samska.dev>. It follows the permanent Git branch `staging`, which receives everything meant for the next release, so a change can be seen running before it reaches `main` and the production store.
 
 - **Same shape as production.** `web`, `backend` and `Postgres`, with the variables of [Railway](#railway). The staging database is its own: it started empty, ran every migration and the fixed catalog seed, and shares no data with production. New migrations run on the staging database first.
-- **Branch.** The `web` and `backend` services of the `staging` environment deploy from the release branch, so every push or merge into it publishes to staging. Production keeps deploying from `main`.
+- **Branch.** The `web` and `backend` services of the `staging` environment deploy from the `staging` branch, so every push or merge into it publishes to staging. Production keeps deploying from `main`. The branch is never deleted and never changes between releases, so Railway needs no change when a release ends.
 - **Access.** `WEB_ACCESS=none`: the site is open and holds only synthetic data. Set `WEB_ACCESS=private` with `DEMO_ACCESS_USER` and `DEMO_ACCESS_HASH` on staging `web` to close it.
 - **Administrator.** The account was created from variables copied from production. The password is stored as a hash, so changing `SAMSKA_ADMIN_PASSWORD` later does not change it, and the application has no change-password screen: follow "Rotate Secrets" in the [Operations Runbook](OPERATIONS.md#rotate-secrets), or reset the staging database.
 - **Cost.** A second set of services consumes plan credits; remove the environment if staging is not needed.
 
-### Switch staging to the next release
+### Release flow with the `staging` branch
 
-When a release ends and the next starts, point staging at the new release branch:
+1. Pull requests target `staging` and merge there after green CI; staging redeploys.
+2. When the release is ready, one pull request from `staging` into `main` is merged only with the owner's explicit authorization, then the release is tagged.
+3. The repository squash-merges, so `main` gets one new commit that `staging` does not have. Open a pull request from `main` into `staging` right after the release so both branches hold the same content again.
+4. If a new release has migrations that do not apply cleanly to the existing staging data, delete the staging `Postgres` volume contents (or recreate the service) so the schema is built from scratch.
 
-1. In Railway, open the `staging` environment, then each of `web` and `backend`: Settings, Source, Branch, and select the new release branch (for example `release/1.2`).
-2. Redeploy both services and check <https://staging.samska.dev/healthz> and `/api/products`.
-3. If the new release has migrations that do not apply cleanly to the existing staging data, delete the staging `Postgres` volume contents (or recreate the service) so the schema is built from scratch.
-4. Update the branch name in this section.
-
-Never point a production service at a release branch; production follows `main` only.
+Never point a production service at `staging`; production follows `main` only.
 
 ## What you need to provide
 

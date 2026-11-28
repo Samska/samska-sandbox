@@ -7,15 +7,15 @@ How to run, check, change and recover the hosted store. It is written for the ow
 | Environment | Address | Deploys from | When it changes |
 | --- | --- | --- | --- |
 | Production | <https://store.samska.dev> | branch `main` | Every merge into `main` goes live. |
-| Staging | <https://staging.samska.dev> | the release branch under development (`release/1.1` now) | Every push or merge into that branch. |
+| Staging | <https://staging.samska.dev> | branch `staging` | Every push or merge into `staging`. |
 
 Each environment has `web` (nginx and the application), `backend` (Spring Boot) and `Postgres`. The database holds everything: Products, Carts, Orders, accounts, sessions and Order status history. The backend applies database migrations (Flyway) when it starts.
 
 ## Deploy
 
-1. Work lands in the release branch through pull requests with green CI; staging redeploys from it.
+1. Work lands in the permanent `staging` branch through pull requests with green CI; staging redeploys from it.
 2. Check staging: run the [smoke test](DEPLOYMENT.md#smoke-test-and-uptime-check-ss-117) against it, then use the changed screens by hand.
-3. A release is one pull request from the release branch into `main`, merged only with the owner's explicit authorization. The merge deploys production.
+3. A release is one pull request from `staging` into `main`, merged only with the owner's explicit authorization. The merge deploys production. Afterwards open a pull request from `main` into `staging` so the branch carries the squash commit and the next release merges cleanly; `staging` is never deleted.
 4. Check production the same way, and read the backend logs for start-up errors.
 
 A deploy that fails its health check (`/actuator/health` on `backend`, `/healthz` on `web`) is not switched in: Railway keeps the previous deployment serving.
@@ -64,7 +64,7 @@ A failed run is the alarm: GitHub emails the repository owner. Scheduled workflo
 
 **Why encrypted.** This repository is public, and anyone signed in to GitHub can download the artifacts of a public repository. The dump holds password hashes and encrypted secrets, so only the age private key can open it. The public key is not secret.
 
-**One-time setup, by the owner.** The workflow needs the repository secret `BACKUP_DATABASE_URL` (the public address of the production database, Railway, Postgres, Variables, `DATABASE_PUBLIC_URL`) and the repository variable `BACKUP_AGE_PUBLIC_KEY`. [`scripts/setup-database-backup.ps1`](../scripts/setup-database-backup.ps1) does both in PowerShell with the signed-in `gh` and `railway`: it makes the key pair in `Documents\samska-backup-key.txt`, stores the public key as the variable, and passes the address from Railway straight into the secret without printing it. Copy the private key file into a password manager afterwards. If the private key is lost, existing backups cannot be opened; make a new pair, replace the variable, and the next run uses it.
+**One-time setup, by the owner.** The workflow needs the repository secret `BACKUP_DATABASE_URL` (the public address of the production database; this needs the TCP Proxy of the Postgres service turned on in Railway, Settings, Networking, port 5432, which exposes the database to the internet protected only by its password) and the repository variable `BACKUP_AGE_PUBLIC_KEY`. [`scripts/setup-database-backup.ps1`](../scripts/setup-database-backup.ps1) does both in PowerShell with the signed-in `gh` and `railway`: it makes the key pair in `Documents\samska-backup-key.txt`, stores the public key as the variable, and builds the address from the Railway variables (`DATABASE_PUBLIC_URL`, or the TCP Proxy host and port plus the database user, password and name) and passes it straight into the secret without printing it. If the database password or the proxy changes, run it again to refresh the secret. Copy the private key file into a password manager afterwards. Running it again is safe: it keeps an existing key file and only repeats the other steps. If the private key is lost, existing backups cannot be opened; make a new pair, replace the variable, and the next run uses it.
 
 **Restore drill (do it once, then after any change to the setup).**
 

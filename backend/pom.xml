@@ -7,13 +7,13 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.1</version>
+        <version>4.2.0</version>
         <relativePath/>
     </parent>
 
     <groupId>io.github.samska</groupId>
     <artifactId>backend</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>1.1.0</version>
     <name>Samska Sandbox Backend</name>
     <description>Backend foundation for Samska Sandbox</description>
 
@@ -88,7 +88,7 @@
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>
                 <artifactId>spotless-maven-plugin</artifactId>
-                <version>2.46.1</version>
+                <version>3.12.0</version>
                 <configuration>
                     <!-- Whitespace and import hygiene only: no reformatting of code layout. -->
                     <java>
