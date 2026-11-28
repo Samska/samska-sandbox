@@ -87,7 +87,7 @@ There is no change-password screen. The administrator password and the other sec
 
 ## Logs And Health
 
-- Each request logs method, path, status, duration and a request id; an error response carries the same id in the logs. Read logs in Railway, service, Logs. They never contain passwords, codes or secrets.
+- Each request logs method, path, status, duration and a request id; every response carries the same id in its `X-Request-Id` header, so a reported problem can be found in the logs. Read logs in Railway, service, Logs. They never contain passwords, codes or secrets.
 - The Operations screen in Admin shows request counts, status classes and latency since the last start.
 - `GET /actuator/health` (backend) and `GET /healthz` (web) are public and show only up or down.
 
