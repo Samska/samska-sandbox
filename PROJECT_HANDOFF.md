@@ -4,6 +4,11 @@ Compact, current-state handoff notes. Each entry records only confirmed state ch
 
 Update rule: this snapshot must be updated in the same change when project state, durable decisions, active work, or the next step changes. It must not be updated for routine per-Issue progress, transient branch or working-tree details, or every completed Issue; completed work stays condensed to durable outcomes, and superseded details are removed. It is a project snapshot, not a per-Issue work log or conversation archive.
 
+## SS-104 — v1.0.0 published
+
+- Published 2026-11-28: [v1.0.0](https://github.com/Samska/samska-sandbox/releases/tag/v1.0.0) from commit `22ee15fb4d7474dabaafe678d0cbc6cc62e38963`. The final candidate verification of [Releasing](docs/RELEASING.md) was not run on that commit.
+- State: Railway `web` and `backend` deploy from `main` at <https://store.samska.dev>. Older notes below that mention `release/1.0` are historical.
+
 ## SS-103 — Post-1.0 roadmap (#208)
 
 - Owner approved (2026-11-28) a roadmap for v1.1 to v1.5 covering product, design, quality, security, operations, observability, CI/CD, architecture, data, documentation, DX, governance and portfolio, in [ROADMAP.md](docs/ROADMAP.md). Items are directional; an Issue and SS identifier are created per item when it is scheduled.

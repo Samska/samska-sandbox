@@ -54,7 +54,7 @@ Generate the hash on your own machine, never put the plain password in a variabl
 ### Setup (Railway CLI)
 
 1. Install the CLI (`npm install -g @railway/cli`) and sign in once with `railway login`; the sign-in happens in your browser, so no token is shared.
-2. Create the project and add the PostgreSQL service, then add the `backend` and `web` services by connecting this GitHub repository (branch `release/1.0`, root directories as in the table), set the variables above, and generate a public domain for `web` only. Connect the repository instead of uploading with `railway up` from Windows: the upload drops the executable bit and the Maven wrapper then fails with `Permission denied`.
+2. Create the project and add the PostgreSQL service, then add the `backend` and `web` services by connecting this GitHub repository (branch `main`, so each merge deploys; root directories as in the table), set the variables above, and generate a public domain for `web` only. Connect the repository instead of uploading with `railway up` from Windows: the upload drops the executable bit and the Maven wrapper then fails with `Permission denied`.
 3. If a service does not pick up its `railway.json` (it is found only when the service's config file path is `/backend/railway.json` or `/web/railway.json`), set the health check path and the restart policy in the service settings with the values from that file.
 4. Deploy. Railway builds both Dockerfiles; open the `web` address, enter the private-mode password, and sign in as the administrator.
 
