@@ -30,7 +30,7 @@ not necessarily change on the same date.
 | Issue Forms | Configured | One generic Issue Form defines the canonical Issue Handoff ordered items, and blank issues are disabled; created issue bodies contain the submitted items in order, while the form's `markdown` introduction is display-only. | `.github/ISSUE_TEMPLATE/`; becomes effective on the default branch when merged. |
 | CodeQL | Configured | GitHub-managed CodeQL analysis is active. Current successful checks analyze GitHub Actions, Java/Kotlin, and JavaScript/TypeScript. | GitHub Advanced Security CodeQL check and dynamic `github-code-scanning/codeql` workflow observed on PR #37, 2026-09-19. |
 | GitGuardian | Configured | GitGuardian Security Checks are active as a separate secret-related PR check. | Successful GitGuardian Security Checks observed on PR #37, 2026-09-19. |
-| Releases | Configured | The first versioned release, `v0.1.0 — First Order`, is published (2026-10-15) from commit `23cebe2e08912d22f7364ad9f20198f9c92d2241` as a source-only release with GitHub-generated archives and no additional assets; the annotated `v0.1.0` tag peels to that commit. | API-verified 2026-10-15 |
+| Releases | Configured | The first versioned release, `v0.1.0 — First Order`, is published (2026-10-15) from commit `23cebe2e08912d22f7364ad9f20198f9c92d2241` as a source-only release with GitHub-generated archives and no additional assets; the annotated `v0.1.0` tag peels to that commit. `v1.0.0 — Secured Public Demo` is published (2026-11-28) from commit `22ee15fb4d7474dabaafe678d0cbc6cc62e38963`, source-only and marked latest. | API-verified 2026-11-28 |
 
 ## Deferred Controls
 
