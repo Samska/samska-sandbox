@@ -16,7 +16,7 @@ describe("Button", () => {
     ["primary", "bg-brand"],
     ["secondary", "bg-surface"],
     ["danger", "text-danger"],
-    ["quiet", "text-muted"]
+    ["quiet", "text-muted"],
   ] as const)("renders the %s variant with the Bench shape language", (variant, token) => {
     render(<Button variant={variant}>Action</Button>);
     const button = screen.getByRole("button", { name: "Action" });
@@ -31,7 +31,7 @@ describe("Button", () => {
     render(<Button>Primary</Button>);
 
     expect(screen.getByRole("button", { name: "Primary" }).className).toContain(
-      "shadow-[0_3px_0_var(--color-ink)]"
+      "shadow-[0_3px_0_var(--color-ink)]",
     );
   });
 
@@ -46,7 +46,7 @@ describe("Button", () => {
     const { rerender } = render(
       <Button onClick={onClick} disabled>
         Go
-      </Button>
+      </Button>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Go" }));
     expect(onClick).not.toHaveBeenCalled();

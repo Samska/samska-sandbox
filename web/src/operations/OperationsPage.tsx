@@ -11,7 +11,8 @@ type Load =
   | { state: "error"; forbidden: boolean }
   | { state: "ready"; snapshot: OperationsSnapshot };
 
-const percent = (rate: number | null) => (rate === null ? "No data yet" : `${(rate * 100).toFixed(1)}%`);
+const percent = (rate: number | null) =>
+  rate === null ? "No data yet" : `${(rate * 100).toFixed(1)}%`;
 
 export default function OperationsPage() {
   const [load, setLoad] = useState<Load>({ state: "loading" });
@@ -23,7 +24,10 @@ export default function OperationsPage() {
     try {
       setLoad({ state: "ready", snapshot: await getOperations() });
     } catch (error) {
-      setLoad({ state: "error", forbidden: error instanceof OperationsApiError && error.forbidden });
+      setLoad({
+        state: "error",
+        forbidden: error instanceof OperationsApiError && error.forbidden,
+      });
     } finally {
       setRefreshing(false);
     }
@@ -41,8 +45,14 @@ export default function OperationsPage() {
     <section className="grid gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="font-mono text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-muted">Operations</p>
-          <h1 ref={headingRef} tabIndex={-1} className="text-[clamp(2rem,5vw,3.25rem)] font-black uppercase leading-none">
+          <p className="font-mono text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-muted">
+            Operations
+          </p>
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-[clamp(2rem,5vw,3.25rem)] font-black uppercase leading-none"
+          >
             Store health
           </h1>
         </div>
@@ -50,7 +60,9 @@ export default function OperationsPage() {
           {refreshing ? "Refreshing..." : "Refresh"}
         </Button>
       </div>
-      {load.state === "loading" ? <StatusMessage tone="pending">Loading store figures...</StatusMessage> : null}
+      {load.state === "loading" ? (
+        <StatusMessage tone="pending">Loading store figures...</StatusMessage>
+      ) : null}
       {load.state === "error" ? (
         <StatusMessage tone="error">
           {load.forbidden
@@ -67,8 +79,8 @@ function Figures({ snapshot }: { snapshot: OperationsSnapshot }) {
   return (
     <>
       <p className="text-sm text-muted">
-        Figures were read {formatWhen(snapshot.generatedAt)}. Orders come from the database; latency and
-        errors are measured by this server process since it started.
+        Figures were read {formatWhen(snapshot.generatedAt)}. Orders come from the database; latency
+        and errors are measured by this server process since it started.
       </p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Figure label="Orders, last hour" value={String(snapshot.ordersLastHour)}>
@@ -76,7 +88,11 @@ function Figures({ snapshot }: { snapshot: OperationsSnapshot }) {
         </Figure>
         <Figure
           label="Checkout latency p95"
-          value={snapshot.checkoutP95Millis === null ? "No data yet" : `${Math.round(snapshot.checkoutP95Millis)} ms`}
+          value={
+            snapshot.checkoutP95Millis === null
+              ? "No data yet"
+              : `${Math.round(snapshot.checkoutP95Millis)} ms`
+          }
         >
           {snapshot.checkoutSamples === 0
             ? "No checkout requests since start"
@@ -93,9 +109,15 @@ function Figures({ snapshot }: { snapshot: OperationsSnapshot }) {
           <caption className="sr-only">Service health</caption>
           <thead>
             <tr className="border-b-[1.5px] border-ink font-mono text-[0.75rem] uppercase tracking-[0.08em]">
-              <th scope="col" className="px-4 py-3">Service</th>
-              <th scope="col" className="px-4 py-3">Status</th>
-              <th scope="col" className="px-4 py-3 text-right">Latency</th>
+              <th scope="col" className="px-4 py-3">
+                Service
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Status
+              </th>
+              <th scope="col" className="px-4 py-3 text-right">
+                Latency
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -105,7 +127,9 @@ function Figures({ snapshot }: { snapshot: OperationsSnapshot }) {
                 <td className="px-4 py-3">
                   <span
                     className={`inline-block rounded-full border-[1.5px] px-2.5 py-0.5 font-mono text-[0.75rem] font-semibold uppercase tracking-[0.06em] ${
-                      service.healthy ? "border-success-border bg-success-surface text-success" : "border-danger bg-surface text-danger"
+                      service.healthy
+                        ? "border-success-border bg-success-surface text-success"
+                        : "border-danger bg-surface text-danger"
                     }`}
                   >
                     {service.healthy ? "Healthy" : "Down"}
@@ -124,7 +148,9 @@ function Figures({ snapshot }: { snapshot: OperationsSnapshot }) {
 function Figure({ label, value, children }: { label: string; value: string; children: ReactNode }) {
   return (
     <div className="grid content-start gap-1 rounded-sm border-[1.5px] border-ink bg-surface p-4">
-      <p className="font-mono text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-muted">{label}</p>
+      <p className="font-mono text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-muted">
+        {label}
+      </p>
       <p className="text-3xl font-black">{value}</p>
       <p className="text-sm text-muted">{children}</p>
     </div>

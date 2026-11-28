@@ -27,16 +27,11 @@ export function normalizeForSearch(value: string): string {
  * never searched. The input array and Product objects are not mutated, and
  * Product names are never re-displayed — only compared.
  */
-export function filterProductsByName(
-  products: ProductResponse[],
-  term: string
-): ProductResponse[] {
+export function filterProductsByName(products: ProductResponse[], term: string): ProductResponse[] {
   const trimmed = term.trim();
   if (trimmed.length === 0) {
     return [...products];
   }
   const normalizedTerm = normalizeForSearch(trimmed);
-  return products.filter((product) =>
-    normalizeForSearch(product.name).includes(normalizedTerm)
-  );
+  return products.filter((product) => normalizeForSearch(product.name).includes(normalizedTerm));
 }

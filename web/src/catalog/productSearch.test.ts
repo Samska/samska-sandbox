@@ -9,7 +9,7 @@ function product(id: string, name: string, description: string): ProductResponse
     description,
     price: 1,
     mediaKey: null,
-    uploadedMediaId: null
+    uploadedMediaId: null,
   };
 }
 
@@ -88,7 +88,7 @@ describe("filterProductsByName", () => {
   it("never matches against description", () => {
     const products = [
       product("p1", "Foo", "tote description"),
-      product("p2", "Bar", "another description")
+      product("p2", "Bar", "another description"),
     ];
     expect(filterProductsByName(products, "tote")).toEqual([]);
     expect(filterProductsByName(products, "another")).toEqual([]);

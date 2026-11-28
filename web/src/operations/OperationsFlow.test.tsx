@@ -13,7 +13,10 @@ afterEach(() => {
 });
 
 function json(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 }
 
 const snapshot = (over: Partial<OperationsSnapshot> = {}): OperationsSnapshot => ({
@@ -27,9 +30,9 @@ const snapshot = (over: Partial<OperationsSnapshot> = {}): OperationsSnapshot =>
   errorRate: 0.01,
   services: [
     { name: "Application", healthy: true, latencyMillis: 0 },
-    { name: "Database", healthy: false, latencyMillis: 0 }
+    { name: "Database", healthy: false, latencyMillis: 0 },
   ],
-  ...over
+  ...over,
 });
 
 function open(account: unknown, operations: () => Response, demo = false) {
@@ -41,13 +44,13 @@ function open(account: unknown, operations: () => Response, demo = false) {
       if (path === "/api/admin/operations") return Promise.resolve(operations());
       if (path === "/api/config") return Promise.resolve(json(200, { demo }));
       return Promise.resolve(json(200, []));
-    })
+    }),
   );
   window.history.replaceState({}, "", "/admin/operations");
   return render(
     <AuthProvider>
       <App />
-    </AuthProvider>
+    </AuthProvider>,
   );
 }
 
@@ -55,7 +58,9 @@ describe("Operations screen", () => {
   it("shows each figure with what it measures and the service table", async () => {
     open(admin, () => json(200, snapshot()));
 
-    expect(await screen.findByRole("heading", { name: "Store health", level: 1 })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Store health", level: 1 }),
+    ).toBeInTheDocument();
     expect(await screen.findByText("31 in the last 24 hours")).toBeInTheDocument();
     expect(screen.getByText("182 ms")).toBeInTheDocument();
     expect(screen.getByText("1.0%")).toBeInTheDocument();
@@ -67,7 +72,10 @@ describe("Operations screen", () => {
 
   it("says there is no data yet instead of showing zeros for rates", async () => {
     open(admin, () =>
-      json(200, snapshot({ checkoutP95Millis: null, checkoutSamples: 0, errorRate: null, requests: 0 }))
+      json(
+        200,
+        snapshot({ checkoutP95Millis: null, checkoutSamples: 0, errorRate: null, requests: 0 }),
+      ),
     );
 
     expect(await screen.findByText("No checkout requests since start")).toBeInTheDocument();
@@ -107,7 +115,10 @@ describe("Operations screen", () => {
     open(admin, () => json(200, snapshot()));
 
     const navigation = await screen.findByRole("navigation", { name: "Admin" });
-    expect(within(navigation).getByRole("link", { name: "Operations" })).toHaveAttribute("aria-current", "page");
+    expect(within(navigation).getByRole("link", { name: "Operations" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     expect(screen.queryByRole("link", { name: "Market" })).not.toBeInTheDocument();
   });
 

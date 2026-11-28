@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { currentAccount, signOut as signOutRequest, type Account } from "./authApi";
 import { unauthorizedEvent } from "../http";
 
@@ -21,7 +29,7 @@ export interface AuthValue {
 const AuthContext = createContext<AuthValue>({
   state: { status: "local" },
   setAccount: () => undefined,
-  signOut: async () => undefined
+  signOut: async () => undefined,
 });
 
 export function useAuth(): AuthValue {
@@ -41,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const refresh = () => {
       currentAccount().then(
         (account) => active && setAccount(account),
-        () => active && setAccount(null)
+        () => active && setAccount(null),
       );
     };
 

@@ -28,27 +28,30 @@ function stubApi(session: unknown | null, extra: Handler = () => undefined) {
       }
       if (path === "/api/auth/me") {
         return Promise.resolve(
-          session === null ? new Response(null, { status: 204 }) : json(200, session)
+          session === null ? new Response(null, { status: 204 }) : json(200, session),
         );
       }
       if (path === "/api/products") {
         return Promise.resolve(json(200, []));
       }
       return Promise.resolve(json(200, { items: [], total: 0, revision: 0 }));
-    })
+    }),
   );
   return calls;
 }
 
 function json(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 }
 
 function renderApp() {
   return render(
     <AuthProvider>
       <App />
-    </AuthProvider>
+    </AuthProvider>,
   );
 }
 
@@ -58,7 +61,10 @@ describe("accounts in the application shell", () => {
     renderApp();
 
     const navigation = screen.getByRole("navigation", { name: "Primary" });
-    expect(await within(navigation).findByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/account");
+    expect(await within(navigation).findByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/account",
+    );
     expect(within(navigation).queryByRole("link", { name: "Admin" })).not.toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Products", level: 1 })).toBeInTheDocument();
     expect(calls.some((call) => call.path === "/api/cart")).toBe(false);
@@ -110,15 +116,25 @@ describe("accounts in the application shell", () => {
   });
 
   it("sends an administrator to the Admin area after sign-in and a customer to the Market", async () => {
-    const admin = { ...customer, id: "9", email: "admin@example.test", displayName: "Admin", role: "ADMIN" };
+    const admin = {
+      ...customer,
+      id: "9",
+      email: "admin@example.test",
+      displayName: "Admin",
+      role: "ADMIN",
+    };
     stubApi(null, (path, init) =>
-      path === "/api/auth/login" && init?.method === "POST" ? json(200, admin) : undefined
+      path === "/api/auth/login" && init?.method === "POST" ? json(200, admin) : undefined,
     );
     window.history.replaceState({}, "", "/account");
     renderApp();
 
-    fireEvent.change(await screen.findByLabelText("Email"), { target: { value: "admin@example.test" } });
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "correct-horse-battery" } });
+    fireEvent.change(await screen.findByLabelText("Email"), {
+      target: { value: "admin@example.test" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "correct-horse-battery" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
     await waitFor(() => expect(window.location.pathname).toBe("/admin/products"));
@@ -136,12 +152,14 @@ describe("accounts in the application shell", () => {
 
   it("signs in from the account page and returns to the Market", async () => {
     const calls = stubApi(null, (path, init) =>
-      path === "/api/auth/login" && init?.method === "POST" ? json(200, customer) : undefined
+      path === "/api/auth/login" && init?.method === "POST" ? json(200, customer) : undefined,
     );
     window.history.replaceState({}, "", "/account");
     renderApp();
 
-    fireEvent.change(await screen.findByLabelText("Email"), { target: { value: "ana@example.test" } });
+    fireEvent.change(await screen.findByLabelText("Email"), {
+      target: { value: "ana@example.test" },
+    });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "correct-horse" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
@@ -149,21 +167,27 @@ describe("accounts in the application shell", () => {
     const login = calls.find((call) => call.path === "/api/auth/login");
     expect(JSON.parse(String(login?.init?.body))).toEqual({
       email: "ana@example.test",
-      password: "correct-horse"
+      password: "correct-horse",
     });
     expect(await screen.findByRole("button", { name: "Sign out" })).toBeInTheDocument();
   });
 
   it("explains wrong credentials without saying which part was wrong", async () => {
-    stubApi(null, (path) => (path === "/api/auth/login" ? json(401, { code: "invalid-credentials" }) : undefined));
+    stubApi(null, (path) =>
+      path === "/api/auth/login" ? json(401, { code: "invalid-credentials" }) : undefined,
+    );
     window.history.replaceState({}, "", "/account");
     renderApp();
 
-    fireEvent.change(await screen.findByLabelText("Email"), { target: { value: "ana@example.test" } });
+    fireEvent.change(await screen.findByLabelText("Email"), {
+      target: { value: "ana@example.test" },
+    });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "wrong-password" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("The email or password is not right.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The email or password is not right.",
+    );
     expect(window.location.pathname).toBe("/account");
   });
 

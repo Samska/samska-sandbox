@@ -3,13 +3,19 @@ import { formatAmount } from "../formatAmount";
 import Button from "../ui/Button";
 import type { OrderResponse } from "./orderApi";
 
-export default function OrderResult({ order, onBackToMarket, onBackToCheckout }: {
+export default function OrderResult({
+  order,
+  onBackToMarket,
+  onBackToCheckout,
+}: {
   order: OrderResponse;
   onBackToMarket: () => void;
   onBackToCheckout: () => void;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { headingRef.current?.focus(); }, []);
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
 
   return (
     <section
@@ -20,11 +26,19 @@ export default function OrderResult({ order, onBackToMarket, onBackToCheckout }:
         <span className="-rotate-2 justify-self-start rounded-[4px] border-[2.5px] border-success px-2.5 py-0.5 font-black uppercase tracking-[0.08em] text-success [font-stretch:90%]">
           Order placed
         </span>
-        <h1 id="order-result-heading" ref={headingRef} tabIndex={-1} className="w-fit font-mono text-[0.75rem] font-medium uppercase tracking-[0.12em] text-muted">
+        <h1
+          id="order-result-heading"
+          ref={headingRef}
+          tabIndex={-1}
+          className="w-fit font-mono text-[0.75rem] font-medium uppercase tracking-[0.12em] text-muted"
+        >
           Order created
         </h1>
         <div className="flex flex-wrap items-center gap-3">
-          <p className="font-mono text-[clamp(1.7rem,7vw,2.4rem)] font-semibold" aria-label={`Order number ${order.orderNumber}`}>
+          <p
+            className="font-mono text-[clamp(1.7rem,7vw,2.4rem)] font-semibold"
+            aria-label={`Order number ${order.orderNumber}`}
+          >
             {order.orderNumber}
           </p>
           <CopyButton value={order.orderNumber} />
@@ -37,7 +51,10 @@ export default function OrderResult({ order, onBackToMarket, onBackToCheckout }:
           {order.items.map((item) => (
             <li key={item.productId} className="flex min-w-0 flex-wrap justify-between gap-x-4">
               <span>
-                {item.name} <span className="font-mono text-sm text-muted">× {item.quantity} · {formatAmount(item.unitPrice)} each</span>
+                {item.name}{" "}
+                <span className="font-mono text-sm text-muted">
+                  × {item.quantity} · {formatAmount(item.unitPrice)} each
+                </span>
               </span>
               <strong>{formatAmount(item.lineSubtotal)}</strong>
             </li>
@@ -46,7 +63,9 @@ export default function OrderResult({ order, onBackToMarket, onBackToCheckout }:
         <p className="flex justify-between gap-4 border-t-[1.5px] border-ink pt-2.5 text-lg font-bold">
           Order total: {formatAmount(order.total)}
         </p>
-        <p className="text-sm text-muted">This is a demo: nothing was charged. Your Cart was emptied.</p>
+        <p className="text-sm text-muted">
+          This is a demo: nothing was charged. Your Cart was emptied.
+        </p>
         <div className="flex flex-wrap items-center gap-3">
           <a
             className="inline-flex min-h-11 items-center justify-center rounded-sm border-[1.5px] border-ink bg-brand px-4 font-mono text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-on-brand no-underline shadow-[0_3px_0_var(--color-ink)]"
@@ -54,8 +73,12 @@ export default function OrderResult({ order, onBackToMarket, onBackToCheckout }:
           >
             Track this order
           </a>
-          <Button variant="secondary" onClick={onBackToMarket}>Back to Market</Button>
-          <Button variant="quiet" onClick={onBackToCheckout}>Back to Checkout</Button>
+          <Button variant="secondary" onClick={onBackToMarket}>
+            Back to Market
+          </Button>
+          <Button variant="quiet" onClick={onBackToCheckout}>
+            Back to Checkout
+          </Button>
         </div>
       </div>
     </section>
@@ -71,7 +94,7 @@ function CopyButton({ value }: { value: string }) {
       onClick={() => {
         navigator.clipboard.writeText(value).then(
           () => setState("copied"),
-          () => setState("failed")
+          () => setState("failed"),
         );
       }}
     >

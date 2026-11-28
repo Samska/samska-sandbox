@@ -14,12 +14,7 @@ export interface CartResponse {
 }
 
 export type CartApiErrorKind =
-  | "bad-request"
-  | "not-found"
-  | "out-of-stock"
-  | "network"
-  | "server"
-  | "invalid-response";
+  "bad-request" | "not-found" | "out-of-stock" | "network" | "server" | "invalid-response";
 
 export class CartApiError extends Error {
   readonly kind: CartApiErrorKind;
@@ -40,7 +35,7 @@ export async function addCartItem(productId: string, quantity: number): Promise<
   return requestCart("/api/cart/items", 200, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ productId, quantity })
+    body: JSON.stringify({ productId, quantity }),
   });
 }
 
@@ -48,17 +43,21 @@ export async function updateCartItem(productId: string, quantity: number): Promi
   return requestCart(`/api/cart/items/${encodeURIComponent(productId)}`, 200, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ quantity })
+    body: JSON.stringify({ quantity }),
   });
 }
 
 export async function removeCartItem(productId: string): Promise<CartResponse> {
   return requestCart(`/api/cart/items/${encodeURIComponent(productId)}`, 200, {
-    method: "DELETE"
+    method: "DELETE",
   });
 }
 
-async function requestCart(path: string, expectedStatus: number, options?: RequestInit): Promise<CartResponse> {
+async function requestCart(
+  path: string,
+  expectedStatus: number,
+  options?: RequestInit,
+): Promise<CartResponse> {
   let response: Response;
 
   try {

@@ -2,7 +2,13 @@ import { apiFetch } from "../http";
 
 export type ShipmentStatus = "PLACED" | "PACKED" | "SHIPPED" | "DELIVERED" | "CANCELLED";
 
-export const shipmentStatuses: readonly ShipmentStatus[] = ["PLACED", "PACKED", "SHIPPED", "DELIVERED", "CANCELLED"];
+export const shipmentStatuses: readonly ShipmentStatus[] = [
+  "PLACED",
+  "PACKED",
+  "SHIPPED",
+  "DELIVERED",
+  "CANCELLED",
+];
 
 export interface OrderHistoryEntry {
   orderId: string;
@@ -115,7 +121,7 @@ function isShipment(value: unknown): value is Shipment {
         typeof step.code === "string" &&
         statuses.includes(step.code) &&
         (typeof step.at === "string" || step.at === null) &&
-        typeof step.done === "boolean"
+        typeof step.done === "boolean",
     )
   );
 }

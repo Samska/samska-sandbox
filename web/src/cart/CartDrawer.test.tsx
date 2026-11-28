@@ -11,18 +11,18 @@ const cart: CartResponse = {
       name: "Canvas Tote",
       quantity: 2,
       unitPrice: 12.5,
-      lineSubtotal: 25
+      lineSubtotal: 25,
     },
     {
       productId: "6d1c6f5e-2f6e-4f5a-9c2f-0d4c8a7b1e33",
       name: "Pour-Over Set",
       quantity: 1,
       unitPrice: 68.5,
-      lineSubtotal: 68.5
-    }
+      lineSubtotal: 68.5,
+    },
   ],
   total: 93.5,
-  revision: 1
+  revision: 1,
 };
 
 function renderDrawer(overrides: Partial<Parameters<typeof CartDrawer>[0]> = {}) {
@@ -38,7 +38,7 @@ function renderDrawer(overrides: Partial<Parameters<typeof CartDrawer>[0]> = {})
       onUpdateQuantity={vi.fn().mockResolvedValue(undefined)}
       onRemoveItem={vi.fn().mockResolvedValue(undefined)}
       {...overrides}
-    />
+    />,
   );
 
   return { ...result, onClose };
@@ -103,7 +103,9 @@ describe("CartDrawer", () => {
 
     fireEvent.keyDown(dialog, { key: "Tab", shiftKey: true });
 
-    const enabledButtons = screen.getAllByRole("button").filter((button) => !button.hasAttribute("disabled"));
+    const enabledButtons = screen
+      .getAllByRole("button")
+      .filter((button) => !button.hasAttribute("disabled"));
     expect(enabledButtons[enabledButtons.length - 1]).toHaveFocus();
     expect(dialog.contains(document.activeElement)).toBe(true);
   });

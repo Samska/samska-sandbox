@@ -16,12 +16,7 @@ export interface OrderResponse {
 }
 
 export type OrderApiErrorKind =
-  | "bad-request"
-  | "cart-changed"
-  | "out-of-stock"
-  | "network"
-  | "server"
-  | "invalid-response";
+  "bad-request" | "cart-changed" | "out-of-stock" | "network" | "server" | "invalid-response";
 
 export class OrderApiError extends Error {
   readonly kind: OrderApiErrorKind;
@@ -37,11 +32,15 @@ export function createOrder(requestId: string, cartRevision: number): Promise<Or
   return request("/api/orders", [200, 201], {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ requestId, cartRevision })
+    body: JSON.stringify({ requestId, cartRevision }),
   });
 }
 
-async function request(path: string, expected: number[], options?: RequestInit): Promise<OrderResponse> {
+async function request(
+  path: string,
+  expected: number[],
+  options?: RequestInit,
+): Promise<OrderResponse> {
   let response: Response;
   try {
     response = await apiFetch(path, options);
@@ -90,8 +89,12 @@ function isOrder(value: unknown): value is OrderResponse {
     typeof data.orderNumber === "string" &&
     Number.isInteger(data.cartRevision) &&
     (data.cartRevision as number) >= 0 &&
-    Array.isArray(data.items) && data.items.length > 0 && data.items.every(isItem) &&
-    typeof data.total === "number" && Number.isFinite(data.total) && data.total >= 0
+    Array.isArray(data.items) &&
+    data.items.length > 0 &&
+    data.items.every(isItem) &&
+    typeof data.total === "number" &&
+    Number.isFinite(data.total) &&
+    data.total >= 0
   );
 }
 
@@ -101,9 +104,15 @@ function isItem(value: unknown): value is OrderItemResponse {
   return (
     Object.keys(item).length === 5 &&
     typeof item.productId === "string" &&
-    typeof item.name === "string" && item.name.length > 0 &&
-    typeof item.unitPrice === "number" && Number.isFinite(item.unitPrice) && item.unitPrice >= 0 &&
-    Number.isInteger(item.quantity) && (item.quantity as number) >= 1 &&
-    typeof item.lineSubtotal === "number" && Number.isFinite(item.lineSubtotal) && item.lineSubtotal >= 0
+    typeof item.name === "string" &&
+    item.name.length > 0 &&
+    typeof item.unitPrice === "number" &&
+    Number.isFinite(item.unitPrice) &&
+    item.unitPrice >= 0 &&
+    Number.isInteger(item.quantity) &&
+    (item.quantity as number) >= 1 &&
+    typeof item.lineSubtotal === "number" &&
+    Number.isFinite(item.lineSubtotal) &&
+    item.lineSubtotal >= 0
   );
 }

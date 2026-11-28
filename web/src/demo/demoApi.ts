@@ -11,7 +11,11 @@ export async function readDemoMode(): Promise<boolean> {
 
     const payload: unknown = await response.json();
 
-    return typeof payload === "object" && payload !== null && (payload as { demo?: unknown }).demo === true;
+    return (
+      typeof payload === "object" &&
+      payload !== null &&
+      (payload as { demo?: unknown }).demo === true
+    );
   } catch {
     return false;
   }

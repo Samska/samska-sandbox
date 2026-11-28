@@ -24,7 +24,7 @@ export default function CheckoutReview({
   onRetry,
   orderPending,
   orderError,
-  onPlaceOrder
+  onPlaceOrder,
 }: {
   cart: CartResponse;
   onBack: () => void;
@@ -103,7 +103,7 @@ export default function CheckoutReview({
         activeElement instanceof HTMLElement && sectionRef.current?.contains(activeElement)
           ? activeElement
           : null,
-      seenPending: false
+      seenPending: false,
     };
   }
 
@@ -146,8 +146,8 @@ export default function CheckoutReview({
             Checkout
           </h1>
           <p className="max-w-prose text-muted">
-            Review and edit your current Cart here. Quantities, subtotals, and totals come from
-            the server and update with every change.
+            Review and edit your current Cart here. Quantities, subtotals, and totals come from the
+            server and update with every change.
           </p>
         </div>
         {isPending ? <StatusMessage tone="pending">Updating Cart...</StatusMessage> : null}
@@ -196,8 +196,13 @@ export default function CheckoutReview({
                 {formatAmount(cart.total)}
               </dd>
             </dl>
-            {orderPending ? <StatusMessage tone="pending">Placing your order...</StatusMessage> : null}
-            <Button onClick={() => void onPlaceOrder()} disabled={controlsDisabled || error !== null}>
+            {orderPending ? (
+              <StatusMessage tone="pending">Placing your order...</StatusMessage>
+            ) : null}
+            <Button
+              onClick={() => void onPlaceOrder()}
+              disabled={controlsDisabled || error !== null}
+            >
               Place order
             </Button>
           </>
@@ -218,7 +223,11 @@ function focusItemQuantity(list: HTMLUListElement | null, productId: string) {
     ?.focus();
 }
 
-function focusAdjacentItem(list: HTMLUListElement | null, order: string[], removedProductId: string) {
+function focusAdjacentItem(
+  list: HTMLUListElement | null,
+  order: string[],
+  removedProductId: string,
+) {
   const index = order.indexOf(removedProductId);
   const adjacentProductId = order[index + 1] ?? order[index - 1];
 

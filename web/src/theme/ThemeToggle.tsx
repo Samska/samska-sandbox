@@ -4,7 +4,7 @@ import {
   readThemePreference,
   saveThemePreference,
   themePreferences,
-  type ThemePreference
+  type ThemePreference,
 } from "./theme";
 
 const labels: Record<ThemePreference, string> = { system: "Auto", light: "Light", dark: "Dark" };

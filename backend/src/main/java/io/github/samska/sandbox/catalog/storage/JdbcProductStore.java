@@ -1,6 +1,5 @@
 package io.github.samska.sandbox.catalog.storage;
 
-import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;

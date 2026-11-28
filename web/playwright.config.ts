@@ -21,26 +21,23 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   timeout: 90_000,
   expect: {
-    timeout: 10_000
+    timeout: 10_000,
   },
   globalSetup: "./e2e/global-setup.ts",
-  reporter: [
-    ["list"],
-    ["html", { open: "never", outputFolder: "playwright-report" }]
-  ],
+  reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]],
   outputDir: "test-results",
   use: {
     baseURL: webUrl,
     storageState: authStatePath,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    video: "off"
+    video: "off",
   },
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] }
-    }
+      use: { ...devices["Desktop Chrome"] },
+    },
   ],
   webServer: [
     {
@@ -51,12 +48,12 @@ export default defineConfig({
       env: {
         SAMSKA_ADMIN_EMAIL: adminEmail,
         SAMSKA_ADMIN_PASSWORD: adminPassword,
-        SAMSKA_RATELIMIT_ENABLED: "false"
+        SAMSKA_RATELIMIT_ENABLED: "false",
       },
       timeout: 300_000,
       reuseExistingServer: false,
       stdout: "pipe",
-      stderr: "pipe"
+      stderr: "pipe",
     },
     {
       name: "frontend",
@@ -66,7 +63,7 @@ export default defineConfig({
       timeout: 120_000,
       reuseExistingServer: false,
       stdout: "pipe",
-      stderr: "pipe"
-    }
-  ]
+      stderr: "pipe",
+    },
+  ],
 });

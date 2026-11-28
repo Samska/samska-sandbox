@@ -21,7 +21,7 @@ export default function ProductImageSection({
   onSelectFile,
   onClearSelection,
   onStageRemoval,
-  onUndoRemoval
+  onUndoRemoval,
 }: {
   idPrefix: string;
   mode: "create" | "edit";
@@ -60,10 +60,12 @@ export default function ProductImageSection({
     id: "",
     name: name.trim().length > 0 ? name : "New Product",
     mediaKey: null,
-    uploadedMediaId: null
+    uploadedMediaId: null,
   };
   const displayProduct =
-    removalStaged && product !== null ? { ...product, uploadedMediaId: null } : product ?? placeholder;
+    removalStaged && product !== null
+      ? { ...product, uploadedMediaId: null }
+      : (product ?? placeholder);
   const sourceOverride = selectedFile !== null ? previewUrl : undefined;
   const hasSavedUpload = product !== null && product.uploadedMediaId !== null;
 
@@ -79,7 +81,10 @@ export default function ProductImageSection({
   }
 
   return (
-    <section className="grid gap-4 rounded-sm border-[1.5px] border-ink bg-surface p-5" aria-labelledby={`${idPrefix}-image`}>
+    <section
+      className="grid gap-4 rounded-sm border-[1.5px] border-ink bg-surface p-5"
+      aria-labelledby={`${idPrefix}-image`}
+    >
       <h2 id={`${idPrefix}-image`} className="text-lg leading-[1.15] text-ink">
         Product image
       </h2>
@@ -110,7 +115,13 @@ export default function ProductImageSection({
                 Clear selection
               </Button>
             ) : removalStaged ? (
-              <Button ref={undoButtonRef} variant="secondary" size="sm" onClick={onUndoRemoval} disabled={isBusy}>
+              <Button
+                ref={undoButtonRef}
+                variant="secondary"
+                size="sm"
+                onClick={onUndoRemoval}
+                disabled={isBusy}
+              >
                 Keep uploaded image
               </Button>
             ) : showRemoval && hasSavedUpload ? (
@@ -140,11 +151,17 @@ export default function ProductImageSection({
                 Remove the uploaded image?
               </h3>
               <p className="text-sm text-muted">
-                The Market will show {removalFallback(product)} after you save. Nothing changes until
-                then.
+                The Market will show {removalFallback(product)} after you save. Nothing changes
+                until then.
               </p>
               <div className="flex flex-wrap gap-2">
-                <Button ref={cancelConfirmRef} variant="secondary" size="sm" onClick={cancelRemoval} disabled={isBusy}>
+                <Button
+                  ref={cancelConfirmRef}
+                  variant="secondary"
+                  size="sm"
+                  onClick={cancelRemoval}
+                  disabled={isBusy}
+                >
                   Cancel
                 </Button>
                 <Button variant="danger" size="sm" onClick={confirmRemoval} disabled={isBusy}>
@@ -163,7 +180,7 @@ function stateText({
   mode,
   product,
   selectedFile,
-  removalStaged
+  removalStaged,
 }: {
   mode: "create" | "edit";
   product: ProductResponse | null;

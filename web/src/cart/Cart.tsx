@@ -15,7 +15,7 @@ export default function CartPanel({
   onRemoveItem,
   headingRef,
   onClose,
-  onCheckout
+  onCheckout,
 }: {
   cart: CartResponse | null;
   isPending: boolean;
@@ -30,12 +30,7 @@ export default function CartPanel({
   const itemCount = cart?.items.reduce((total, item) => total + item.quantity, 0) ?? 0;
 
   return (
-    <section
-      id="cart"
-      className="grid gap-4"
-      aria-labelledby="cart-heading"
-      aria-busy={isPending}
-    >
+    <section id="cart" className="grid gap-4" aria-labelledby="cart-heading" aria-busy={isPending}>
       <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
         <h2
           id="cart-heading"

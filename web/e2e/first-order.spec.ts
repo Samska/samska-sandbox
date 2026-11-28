@@ -6,7 +6,7 @@ import {
   fetchOrderById,
   getCart,
   trackTransactionalRequests,
-  type OrderDto
+  type OrderDto,
 } from "./fixtures";
 
 test.describe("First Order journey in a real browser", () => {
@@ -33,7 +33,7 @@ test.describe("First Order journey in a real browser", () => {
     // focusable control wraps to the first on Tab, and the first wraps back to
     // the last on Shift+Tab.
     const drawerFocusables = cartDialog.locator(
-      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
     );
     const firstDrawerControl = drawerFocusables.first();
     const lastDrawerControl = drawerFocusables.last();
@@ -50,7 +50,10 @@ test.describe("First Order journey in a real browser", () => {
     // Re-enter and edit the quantity; the server response drives the drawer.
     await cartTrigger.focus();
     await page.keyboard.press("Enter");
-    const drawerQuantity = page.getByRole("spinbutton", { name: `Quantity for ${product.name}`, exact: true });
+    const drawerQuantity = page.getByRole("spinbutton", {
+      name: `Quantity for ${product.name}`,
+      exact: true,
+    });
     await drawerQuantity.fill("3");
     await drawerQuantity.press("Enter");
     await expect(page.getByText("Cart updated.")).toBeVisible();
@@ -64,7 +67,10 @@ test.describe("First Order journey in a real browser", () => {
     await expect(page.getByRole("button", { name: "Simulate payment" })).toHaveCount(0);
 
     // A live Cart change before placing the order is reflected in what is ordered.
-    const checkoutQuantity = page.getByRole("spinbutton", { name: `Quantity for ${product.name}`, exact: true });
+    const checkoutQuantity = page.getByRole("spinbutton", {
+      name: `Quantity for ${product.name}`,
+      exact: true,
+    });
     await checkoutQuantity.fill("4");
     await checkoutQuantity.press("Enter");
     await expect(page.getByText("Cart updated.")).toBeVisible();
@@ -79,7 +85,8 @@ test.describe("First Order journey in a real browser", () => {
 
     const orderNumber = (await page.getByLabel(/^Order number /).innerText()).trim();
     expect(orderNumber).toMatch(/^SK-\d{6}$/);
-    const trackHref = (await page.getByRole("link", { name: "Track this order" }).getAttribute("href")) ?? "";
+    const trackHref =
+      (await page.getByRole("link", { name: "Track this order" }).getAttribute("href")) ?? "";
     const orderId = trackHref.replace("/orders/", "");
     expect(orderId).toMatch(/^[0-9a-f-]{36}$/i);
     await expect(page.getByText("Order total: $50.00")).toBeVisible();
@@ -90,7 +97,11 @@ test.describe("First Order journey in a real browser", () => {
     const capturedOrder = (await orderById.json()) as OrderDto;
     expect(capturedOrder.orderNumber).toBe(orderNumber);
     expect(capturedOrder.total).toBe(50);
-    expect(capturedOrder.items[0]).toMatchObject({ productId: product.id, quantity: 4, lineSubtotal: 50 });
+    expect(capturedOrder.items[0]).toMatchObject({
+      productId: product.id,
+      quantity: 4,
+      lineSubtotal: 50,
+    });
 
     // Placing the Order emptied the live Cart; a new Cart change leaves the frozen Order untouched.
     const emptiedCart = await getCart(request);
@@ -98,10 +109,12 @@ test.describe("First Order journey in a real browser", () => {
     expect(emptiedCart.total).toBe(0);
     const refilled = await request.post("/api/cart/items", {
       data: { productId: product.id, quantity: 7 },
-      headers: await xsrfHeaders(request)
+      headers: await xsrfHeaders(request),
     });
     expect(refilled.status()).toBe(200);
-    expect((await (await fetchOrderById(request, orderId)).json()) as OrderDto).toEqual(capturedOrder);
+    expect((await (await fetchOrderById(request, orderId)).json()) as OrderDto).toEqual(
+      capturedOrder,
+    );
 
     // The Order shows in the history and opens its tracking.
     await page.goto("/orders");

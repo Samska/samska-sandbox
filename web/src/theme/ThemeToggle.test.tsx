@@ -1,7 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ThemeToggle from "./ThemeToggle";
-import { applyThemePreference, readThemePreference, saveThemePreference, themeStorageKey } from "./theme";
+import {
+  applyThemePreference,
+  readThemePreference,
+  saveThemePreference,
+  themeStorageKey,
+} from "./theme";
 
 beforeEach(() => {
   window.localStorage.clear();

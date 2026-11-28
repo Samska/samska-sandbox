@@ -9,12 +9,12 @@ const created: ProductResponse = {
   description: "A sturdy everyday tote.",
   price: 12.5,
   mediaKey: null,
-  uploadedMediaId: null
+  uploadedMediaId: null,
 };
 
 const createdWithImage: ProductResponse = {
   ...created,
-  uploadedMediaId: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+  uploadedMediaId: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
 };
 
 afterEach(() => {
@@ -24,21 +24,21 @@ afterEach(() => {
 function response(status: number, body?: unknown): Response {
   return {
     status,
-    json: async () => body
+    json: async () => body,
   } as Response;
 }
 
 function fillFields() {
   fireEvent.change(screen.getByLabelText("Name"), { target: { value: created.name } });
   fireEvent.change(screen.getByLabelText("Description"), {
-    target: { value: created.description }
+    target: { value: created.description },
   });
   fireEvent.change(screen.getByLabelText("Price"), { target: { value: "12.50" } });
 }
 
 function selectImage(name = "photo.jpg", type = "image/jpeg") {
   fireEvent.change(screen.getByLabelText("Image file"), {
-    target: { files: [new File(["image-bytes"], name, { type })] }
+    target: { files: [new File(["image-bytes"], name, { type })] },
   });
 }
 
@@ -55,7 +55,7 @@ describe("AdminProductCreate", () => {
     expect(screen.getByText(/JPEG only, up to 2 MiB/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to Product list" })).toHaveAttribute(
       "href",
-      "/admin/products"
+      "/admin/products",
     );
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
@@ -86,7 +86,9 @@ describe("AdminProductCreate", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create Product" }));
 
     expect(
-      await screen.findByText("Product created without an image. You can add one later from the Product list.")
+      await screen.findByText(
+        "Product created without an image. You can add one later from the Product list.",
+      ),
     ).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith("/api/products", {
       method: "POST",
@@ -96,13 +98,13 @@ describe("AdminProductCreate", () => {
         description: created.description,
         price: 12.5,
         mediaKey: null,
-        stock: 25
-      })
+        stock: 25,
+      }),
     });
     expect(fetchMock.mock.calls.some(([input]) => String(input).includes("/media"))).toBe(false);
     expect(screen.getByRole("link", { name: "Go to Product list" })).toHaveAttribute(
       "href",
-      "/admin/products"
+      "/admin/products",
     );
   });
 
@@ -130,9 +132,11 @@ describe("AdminProductCreate", () => {
     expect(await screen.findByText("Product created with its uploaded image.")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
       `/api/products/${created.id}/media`,
-      expect.objectContaining({ method: "PUT", body: expect.any(FormData) })
+      expect.objectContaining({ method: "PUT", body: expect.any(FormData) }),
     );
-    expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/api/products")).toHaveLength(1);
+    expect(
+      fetchMock.mock.calls.filter(([input]) => String(input) === "/api/products"),
+    ).toHaveLength(1);
   });
 
   it("keeps the created Product identity when the image fails and retries without creating again", async () => {
@@ -158,13 +162,17 @@ describe("AdminProductCreate", () => {
     selectImage("photo.png", "image/png");
     fireEvent.click(screen.getByRole("button", { name: "Create Product" }));
 
-    expect(await screen.findByText(/Product created; image could not be uploaded/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Product created; image could not be uploaded/i),
+    ).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Only JPEG images are accepted.");
 
     fireEvent.click(screen.getByRole("button", { name: "Retry image upload" }));
 
     expect(await screen.findByText("Product created with its uploaded image.")).toBeInTheDocument();
-    expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/api/products")).toHaveLength(1);
+    expect(
+      fetchMock.mock.calls.filter(([input]) => String(input) === "/api/products"),
+    ).toHaveLength(1);
     expect(mediaCalls).toBe(2);
   });
 
@@ -194,7 +202,9 @@ describe("AdminProductCreate", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create Product" }));
 
     expect(
-      await screen.findByText(/upload could not be confirmed, and the Product currently has no uploaded image/i)
+      await screen.findByText(
+        /upload could not be confirmed, and the Product currently has no uploaded image/i,
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retry image upload" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reload Product" })).toBeInTheDocument();
@@ -225,7 +235,9 @@ describe("AdminProductCreate", () => {
     selectImage("photo.png", "image/png");
     fireEvent.click(screen.getByRole("button", { name: "Create Product" }));
 
-    expect(await screen.findByText(/Product created; image could not be uploaded/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Product created; image could not be uploaded/i),
+    ).toBeInTheDocument();
 
     selectImage("photo.jpg", "image/jpeg");
     expect(screen.getByRole("button", { name: "Retry image upload" })).toBeInTheDocument();
@@ -234,8 +246,8 @@ describe("AdminProductCreate", () => {
     expect(await screen.findByText("Product created with its uploaded image.")).toBeInTheDocument();
     expect(
       fetchMock.mock.calls.filter(
-        ([input, options]) => String(input) === "/api/products" && options?.method === "POST"
-      )
+        ([input, options]) => String(input) === "/api/products" && options?.method === "POST",
+      ),
     ).toHaveLength(1);
     expect(mediaCalls).toBe(2);
     expect((mediaRequests[0].get("file") as File).name).toBe("photo.png");
@@ -272,7 +284,7 @@ describe("AdminProductCreate", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reload Product" }));
 
     expect(
-      await screen.findByText(/No uploaded image was found for this Product/i)
+      await screen.findByText(/No uploaded image was found for this Product/i),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retry image upload" })).toBeInTheDocument();
     expect(screen.queryByText(/Product created without an image/)).not.toBeInTheDocument();
@@ -314,7 +326,9 @@ describe("AdminProductCreate", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create Product" }));
 
     expect(
-      await screen.findByText("Product created without an image. You can add one later from the Product list.")
+      await screen.findByText(
+        "Product created without an image. You can add one later from the Product list.",
+      ),
     ).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([input]) => String(input).includes("/media"))).toBe(false);
   });

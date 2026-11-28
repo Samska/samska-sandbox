@@ -83,6 +83,7 @@ Human engineering review remains required where the workflow calls for it. Engin
 | [ss-091-plain-copy.md](ss-091-plain-copy.md) | Error messages as interface, and stale messages as defects. |
 | [ss-099-remove-payment-simulation.md](ss-099-remove-payment-simulation.md) | Removing a feature with its support code, and keeping the idempotency key. |
 | [ss-106-dependabot-updates.md](ss-106-dependabot-updates.md) | Dependabot alerts versus version updates, grouping, and why CI also covers release branches. |
+| [ss-107-linters-and-formatters.md](ss-107-linters-and-formatters.md) | Formatter versus linter, and adopting both on existing code with scoped rules. |
 | [ss-102-csrf-never-disabled.md](ss-102-csrf-never-disabled.md) | Keeping test-only security relaxations out of production code. |
 | [ss-094-remove-demo-reset.md](ss-094-remove-demo-reset.md) | Retiring a capability when its context changes, and nginx header inheritance. |
 | [ss-081-demo-sample-products.md](ss-081-demo-sample-products.md) | Idempotent seeding of demo data and why it must not overwrite existing data. |
