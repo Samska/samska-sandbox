@@ -13,3 +13,7 @@ Documentation only. CodeQL was already active through GitHub's default setup. Th
 ## Decisions
 
 No new workflow or dependency. Triage rule recorded in [SECURITY.md](../SECURITY.md): fix real findings in a named pull request, dismiss false positives with a written reason, raise any open alert on a release candidate with the owner before tagging.
+
+## Result
+
+The owner confirmed 0 open alerts on `main` (2026-11-29). Because pull requests into `staging` are not scanned, the first scan of v1.2 code was the promotion pull request, which reported three findings. They were small and were fixed in that pull request: use a regular expression without overlapping groups, and look a view up in a fixed list of names instead of indexing by user input. Lesson: scanning only at the promotion means findings arrive in one batch at the end of a release.
