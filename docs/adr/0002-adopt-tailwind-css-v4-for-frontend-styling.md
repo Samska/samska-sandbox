@@ -4,6 +4,7 @@
 - Date: 2026-09-20
 - Decision makers: Samska (human owner) with AI implementation support
 - Related: [SS-028](https://github.com/Samska/samska-sandbox/issues/43), [ADR 0001](0001-adopt-modular-monolith.md), [Architecture](../ARCHITECTURE.md), [Testing](../TESTING.md)
+- Learning notes: [SS-028](../learning/ss-028-product-ux-foundation.md); [SS-029](../learning/ss-029-product-discovery.md); [SS-031](../learning/ss-031-product-storefront.md)
 
 ## Context
 

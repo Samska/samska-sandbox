@@ -4,6 +4,7 @@
 - Date: 2026-11-27
 - Decision makers: Samska (human owner) with AI implementation support
 - Related: [SS-071 (#138)](https://github.com/Samska/samska-sandbox/issues/138), [ADR 0012](0012-adopt-release-plan-to-v1.md)
+- Learning notes: [SS-071](../learning/ss-071-inventory-reservations.md)
 
 ## Context
 

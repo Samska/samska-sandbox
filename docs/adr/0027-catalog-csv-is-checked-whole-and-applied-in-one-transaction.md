@@ -4,6 +4,7 @@
 - Date: 2026-11-29
 - Decision makers: Owner (scope in SS-136), implemented by the agent
 - Related: SS-136, SS-146 (audit log), [Architecture](../ARCHITECTURE.md), [Security](../SECURITY.md), [learning record](../learning/ss-136-catalog-csv.md)
+- Learning notes: [SS-136](../learning/ss-136-catalog-csv.md)
 
 ## Context
 

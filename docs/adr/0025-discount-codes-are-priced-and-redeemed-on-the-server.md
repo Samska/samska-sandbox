@@ -4,6 +4,7 @@
 - Date: 2026-11-29
 - Decision makers: Owner (scope in SS-134), implemented by the agent
 - Related: SS-134, SS-135 (variants), [Architecture](../ARCHITECTURE.md), [learning record](../learning/ss-134-discount-codes.md)
+- Learning notes: [SS-134](../learning/ss-134-discount-codes.md)
 
 ## Context
 

@@ -4,6 +4,7 @@
 - Date: 2026-09-22
 - Decision makers: Samska (human owner) with AI implementation support
 - Related: [SS-031](https://github.com/Samska/samska-sandbox/issues/49), [ADR 0001](0001-adopt-modular-monolith.md), [ADR 0002](0002-adopt-tailwind-css-v4-for-frontend-styling.md), [ADR 0004](0004-adopt-product-media-upload.md), [Architecture](../ARCHITECTURE.md), [Testing](../TESTING.md), [Product](../PRODUCT.md)
+- Learning notes: [SS-031](../learning/ss-031-product-storefront.md); [SS-033](../learning/ss-033-admin-catalog.md); [SS-034](../learning/ss-034-product-media-upload.md)
 
 ## Context
 

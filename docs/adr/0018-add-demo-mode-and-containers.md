@@ -4,6 +4,7 @@
 - Date: 2026-11-27
 - Decision makers: Samska (human owner) with AI implementation support
 - Related: [SS-074 (#144)](https://github.com/Samska/samska-sandbox/issues/144), [ADR 0017](0017-harden-the-public-demo.md)
+- Learning notes: [SS-074](../learning/ss-074-demo-mode-and-containers.md); [SS-094](../learning/ss-094-remove-demo-reset.md)
 
 ## Context
 

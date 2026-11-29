@@ -5,6 +5,7 @@
 - Decision makers: Samska (human owner) with AI implementation support
 - Supersedes: [ADR 0014](0014-derive-simulated-shipments.md)
 - Related: [SS-097 (#196)](https://github.com/Samska/samska-sandbox/issues/196), [ADR 0013](0013-adopt-account-sessions-and-ownership.md)
+- Learning notes: [SS-097](../learning/ss-097-admin-order-status.md)
 
 ## Context
 

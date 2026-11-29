@@ -4,6 +4,7 @@
 - Date: 2026-11-27
 - Decision makers: Samska (human owner) with AI implementation support
 - Related: [SS-068 (#132)](https://github.com/Samska/samska-sandbox/issues/132), [Roadmap](../ROADMAP.md), [ADR 0001](0001-adopt-modular-monolith.md), [ADR 0008](0008-adopt-postgresql-order-persistence.md)
+- Learning notes: [SS-068](../learning/ss-068-release-planning.md)
 
 ## Context
 

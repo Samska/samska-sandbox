@@ -4,6 +4,7 @@
 - Date: 2026-11-29
 - Decision makers: Owner (SS-095), recorded by the agent in SS-141
 - Related: [ADR 0013](0013-adopt-account-sessions-and-ownership.md), [ADR 0021](0021-remove-the-simulated-payment.md), [Security](../SECURITY.md), [Threat Model](../THREAT-MODEL.md)
+- Learning notes: [SS-141](../learning/ss-141-hygiene.md)
 
 ## Context
 
