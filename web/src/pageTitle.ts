@@ -17,6 +17,7 @@ function screenName(path: string): string | null {
   if (path === "/admin/orders") return "Admin orders";
   if (path === "/admin/stock") return "Admin stock";
   if (path === "/admin/discount-codes") return "Discount codes";
+  if (path === "/admin/audit-log") return "Audit log";
   if (path === "/admin/operations") return "Operations";
   return null;
 }

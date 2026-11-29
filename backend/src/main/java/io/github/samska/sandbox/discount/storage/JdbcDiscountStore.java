@@ -7,6 +7,8 @@ import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
 
+import io.github.samska.sandbox.audit.AuditKind;
+import io.github.samska.sandbox.audit.AuditLog;
 import io.github.samska.sandbox.discount.DiscountCode;
 import io.github.samska.sandbox.discount.DiscountKind;
 import io.github.samska.sandbox.discount.application.DiscountStore;
@@ -16,9 +18,11 @@ public class JdbcDiscountStore implements DiscountStore {
     private static final String COLUMNS = "code, kind, value, expires_on, usage_limit, used_count, active";
 
     private final JdbcClient jdbc;
+    private final AuditLog audit;
 
-    public JdbcDiscountStore(JdbcClient jdbc) {
+    public JdbcDiscountStore(JdbcClient jdbc, AuditLog audit) {
         this.jdbc = jdbc;
+        this.audit = audit;
     }
 
     @Override
@@ -41,7 +45,7 @@ public class JdbcDiscountStore implements DiscountStore {
     @Override
     @Transactional
     public boolean create(DiscountCode code) {
-        return jdbc.sql("""
+        boolean created = jdbc.sql("""
                         INSERT INTO discount_codes (code, kind, value, expires_on, usage_limit, used_count, active)
                         VALUES (:code, :kind, :value, :expiresOn, :usageLimit, 0, :active)
                         ON CONFLICT (code) DO NOTHING
@@ -53,11 +57,37 @@ public class JdbcDiscountStore implements DiscountStore {
                 .param("usageLimit", code.usageLimit(), java.sql.Types.INTEGER)
                 .param("active", code.active())
                 .update() > 0;
+        if (created) {
+            audit.record(AuditKind.CODE, "Code " + code.code(), "Created " + describe(code));
+        }
+        return created;
+    }
+
+    private static String describe(DiscountCode code) {
+        return (code.kind() == DiscountKind.PERCENT ? code.value().stripTrailingZeros().toPlainString() + "%"
+                        : code.value().toPlainString())
+                + (code.usageLimit() == null ? "" : " · limit " + code.usageLimit())
+                + (code.expiresOn() == null ? "" : " · until " + code.expiresOn())
+                + (code.active() ? "" : " · inactive");
+    }
+
+    private static String changes(DiscountCode before, DiscountCode after) {
+        var parts = new java.util.ArrayList<String>();
+        if (before.active() != after.active()) {
+            parts.add(after.active() ? "Activated" : "Deactivated");
+        }
+        if (before.kind() != after.kind() || before.value().compareTo(after.value()) != 0
+                || !java.util.Objects.equals(before.usageLimit(), after.usageLimit())
+                || !java.util.Objects.equals(before.expiresOn(), after.expiresOn())) {
+            parts.add(describe(before) + " → " + describe(after));
+        }
+        return String.join("; ", parts);
     }
 
     @Override
     @Transactional
     public Optional<DiscountCode> update(DiscountCode code) {
+        var before = find(code.code());
         int changed = jdbc.sql("""
                         UPDATE discount_codes
                         SET kind = :kind, value = :value, expires_on = :expiresOn, usage_limit = :usageLimit,
@@ -71,7 +101,14 @@ public class JdbcDiscountStore implements DiscountStore {
                 .param("usageLimit", code.usageLimit(), java.sql.Types.INTEGER)
                 .param("active", code.active())
                 .update();
-        return changed == 0 ? Optional.empty() : find(code.code());
+        var after = changed == 0 ? Optional.<DiscountCode>empty() : find(code.code());
+        if (before.isPresent() && after.isPresent()) {
+            var summary = changes(before.get(), after.get());
+            if (!summary.isEmpty()) {
+                audit.record(AuditKind.CODE, "Code " + code.code(), summary);
+            }
+        }
+        return after;
     }
 
     /** One statement, so two Orders cannot both take the last use: the row lock makes the second one re-check. */

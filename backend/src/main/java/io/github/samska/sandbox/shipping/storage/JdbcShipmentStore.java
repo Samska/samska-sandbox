@@ -11,6 +11,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
 
 import io.github.samska.sandbox.account.CurrentAccount;
+import io.github.samska.sandbox.audit.AuditKind;
+import io.github.samska.sandbox.audit.AuditLog;
 import io.github.samska.sandbox.inventory.StockLine;
 import io.github.samska.sandbox.inventory.application.Inventory;
 import io.github.samska.sandbox.order.ShippingAddress;
@@ -44,11 +46,13 @@ public class JdbcShipmentStore implements ShipmentStore {
     private final JdbcClient jdbc;
     private final CurrentAccount currentAccount;
     private final Inventory inventory;
+    private final AuditLog audit;
 
-    public JdbcShipmentStore(JdbcClient jdbc, CurrentAccount currentAccount, Inventory inventory) {
+    public JdbcShipmentStore(JdbcClient jdbc, CurrentAccount currentAccount, Inventory inventory, AuditLog audit) {
         this.jdbc = jdbc;
         this.currentAccount = currentAccount;
         this.inventory = inventory;
+        this.audit = audit;
     }
 
     @Override
@@ -154,6 +158,9 @@ public class JdbcShipmentStore implements ShipmentStore {
                 .param("status", status.name())
                 .update();
 
+        audit.record(AuditKind.ORDER, "Order " + String.format("SK-%06d", orderNumber(orderId)),
+                "Status " + label(current) + " → " + label(status));
+
         if (status == OrderStatus.CANCELLED) {
             var lines = jdbc.sql("SELECT COALESCE(variant_id, product_id) AS stock_key, quantity FROM order_items WHERE order_id = :orderId")
                     .param("orderId", orderId)
@@ -163,6 +170,11 @@ public class JdbcShipmentStore implements ShipmentStore {
         }
 
         return adminOrder(orderId);
+    }
+
+    private static String label(OrderStatus status) {
+        var name = status.name().toLowerCase().replace('_', ' ');
+        return Character.toUpperCase(name.charAt(0)) + name.substring(1);
     }
 
     private long orderNumber(UUID orderId) {

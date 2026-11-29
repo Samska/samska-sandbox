@@ -4,6 +4,7 @@ import AdminProductEdit from "./admin/AdminProductEdit";
 import AdminOrders, { adminOrdersPath } from "./admin/AdminOrders";
 import AdminProducts from "./admin/AdminProducts";
 import AdminStock, { adminStockPath } from "./admin/AdminStock";
+import AdminAuditLog, { adminAuditLogPath } from "./admin/AdminAuditLog";
 import AdminDiscountCodes, { adminDiscountCodesPath } from "./admin/AdminDiscountCodes";
 import AdminSecurity, { adminSecurityPath } from "./admin/AdminSecurity";
 import Catalog from "./catalog/Catalog";
@@ -161,7 +162,8 @@ function AdminShell({
   const inSecurity = path === adminSecurityPath;
   const inStock = path === adminStockPath;
   const inCodes = path === adminDiscountCodesPath;
-  const inProducts = !inOperations && !inOrders && !inSecurity && !inStock && !inCodes;
+  const inAudit = path === adminAuditLogPath;
+  const inProducts = !inOperations && !inOrders && !inSecurity && !inStock && !inCodes && !inAudit;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -213,6 +215,13 @@ function AdminShell({
               aria-current={inCodes ? "page" : undefined}
             >
               Codes
+            </a>
+            <a
+              className={adminNavClassName(inAudit)}
+              href={adminAuditLogPath}
+              aria-current={inAudit ? "page" : undefined}
+            >
+              Audit
             </a>
             <a
               className={adminNavClassName(inOperations)}
@@ -324,6 +333,7 @@ function renderSurface(path: string, auth: AuthState) {
     path === adminSecurityPath ||
     path === adminStockPath ||
     path === adminDiscountCodesPath ||
+    path === adminAuditLogPath ||
     path === adminOrdersPath;
 
   if ((isCheckout || isAdminPath || isOrdersPath) && auth.status === "loading") {
@@ -388,6 +398,10 @@ function renderSurface(path: string, auth: AuthState) {
 
   if (path === adminStockPath) {
     return <AdminStock />;
+  }
+
+  if (path === adminAuditLogPath) {
+    return <AdminAuditLog />;
   }
 
   if (path === adminDiscountCodesPath) {
