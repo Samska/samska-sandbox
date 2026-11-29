@@ -93,4 +93,4 @@ Product detail, Cart drawer, Checkout, Orders, Tracking, Account and sign-in,
 Admin list, create, edit and Orders, Operations, Security, and the not-found pages. A
 violation fails the job and names the rule and elements. Automated checks find
 only part of the problems; keyboard use, screen readers, reduced motion and
-200 percent zoom stay a manual pass (planned for v1.2).
+200 percent zoom stay a manual pass. SS-137 added `web/e2e/accessibility-pass.spec.ts` (reflow at 320 px on every screen, reduced motion, the skip link, focus trap and return for the Cart drawer and the stock dialog, focus on arrival at each screen, and the Cart live region) and the manual checklist with its results in [Accessibility](ACCESSIBILITY.md); a screen-reader run stays with the owner.
