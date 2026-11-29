@@ -28,6 +28,8 @@ An idempotent script checks the state before changing it: `.env` is created only
 
 `scripts/setup.sh`, `scripts/reset-local-data.sh`, `scripts/local-scripts-test.sh` and `.devcontainer/devcontainer.json`. The dev container uses Docker-in-Docker because the backend connects to PostgreSQL at `127.0.0.1`, which is then the container's own loopback.
 
+The base image is pinned to `base:noble` (SS-155). The floating `base:ubuntu` tag moved to a release without the packages the Docker-in-Docker feature installs, and the build broke with no change in the repository: pin the base image of a build.
+
 ## Reference
 
 - Issue: [SS-152 / #325](https://github.com/Samska/samska-sandbox/issues/325)
