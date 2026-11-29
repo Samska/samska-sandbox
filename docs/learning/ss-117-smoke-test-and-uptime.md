@@ -32,3 +32,7 @@ The script is run against a healthy local backend, where it must pass, and again
 ## Repository evidence
 
 `scripts/smoke-test.sh`, `.github/workflows/smoke-test.yml`.
+
+## Fix after the v1.2.0 deploy
+
+SS-129 made `GET /api/products` return a page (`{"items":[...],"page":...}`) instead of a bare array, but the smoke test still expected a body starting with `[`, so the first production run after the v1.2.0 deploy failed on "catalog is readable" while the store itself was healthy. The check now expects `{"items":[`. Lesson: a deployment check that asserts a response shape must be updated in the same change that alters the shape; the scheduled uptime run would otherwise have failed every two hours.
