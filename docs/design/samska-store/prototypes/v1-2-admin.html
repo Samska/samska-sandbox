@@ -214,7 +214,7 @@ function render(){if(!Object.hasOwn(SCREENS,route[0]))route=["orders","default"]
  $("nav").innerHTML=NAV.map(([k,l])=>`<a class="nl" href="#${k}" data-go="${k}" ${route[0]===k?'aria-current="page"':""}>${l}</a>`).join("");
  $("proto").innerHTML=Object.keys(SCREENS).map(s=>`<button data-s="${s}" aria-pressed="${route[0]===s}">${s}</button>`).join("")+`<i>|</i><button data-th="system">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button>`;
  $("states").innerHTML=`<span class="lbl" style="font-size:.64rem">state</span>`+SCREENS[route[0]].map(s=>`<button data-st="${s}" aria-pressed="${route[1]===s}">${s}</button>`).join("");
- $("main").innerHTML=VIEWS[route[0]](route[1]);
+ $("main").innerHTML=VIEWS[Object.keys(VIEWS).find(k=>k===route[0])](route[1]);
  $("proto").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>go(b.dataset.s));
  $("proto").querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>theme(b.dataset.th));
  $("states").querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>go(route[0],b.dataset.st));
