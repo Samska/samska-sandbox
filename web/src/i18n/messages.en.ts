@@ -461,7 +461,7 @@ export const en = {
   "caseStudy.diagram.nginx": "nginx",
   "caseStudy.diagram.railway": "Railway · web + backend + Postgres",
   "caseStudy.diagram.web": "Web · React",
-  "caseStudy.eyebrow": "Case study · v1.2.0",
+  "caseStudy.eyebrow": "Case study · v1.2.1",
   "caseStudy.fact.adrs": "ADRs",
   "caseStudy.fact.backend": "Deployable backend",
   "caseStudy.fact.languages": "Interface languages",

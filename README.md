@@ -140,7 +140,7 @@ variables and the private-first mode are in [Deployment](docs/DEPLOYMENT.md).
 
 ## Documentation
 
-- [Product](docs/PRODUCT.md), [Roadmap](docs/ROADMAP.md) and [release notes](docs/releases/v1.2.0.md)
+- [Product](docs/PRODUCT.md), [Roadmap](docs/ROADMAP.md) and [release notes](docs/releases/v1.2.1.md)
 - [Architecture](docs/ARCHITECTURE.md) and [ADRs](docs/adr/README.md)
 - [Design system and prototypes](docs/design/samska-store/README.md)
 - [Testing](docs/TESTING.md), [Security](docs/SECURITY.md) and [Threat Model](docs/THREAT-MODEL.md)
