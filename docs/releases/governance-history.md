@@ -18,7 +18,7 @@ On 2026-11-27 the owner decided that Build and pull request creation no longer n
 
 ## Superseded Agent Role Instructions (2026-10-27)
 
-The mandatory Orchestrator, role hierarchy, specialist catalogue, and Maestri adapter formerly under `docs/agents/` were superseded as active requirements on 2026-10-27. The portable requirements they carried are now in this document and in [AGENTS.md](../AGENTS.md). The historical instruction files are preserved at commit `4ec11f8f7397806b7920e99f707693babb989467`:
+The mandatory Orchestrator, role hierarchy, specialist catalogue, and Maestri adapter formerly under `docs/agents/` were superseded as active requirements on 2026-10-27. The portable requirements they carried are now in this document and in [AGENTS.md](../../AGENTS.md). The historical instruction files are preserved at commit `4ec11f8f7397806b7920e99f707693babb989467`:
 
 - [Agent instructions index](https://github.com/Samska/samska-sandbox/blob/4ec11f8f7397806b7920e99f707693babb989467/docs/agents/README.md)
 - [Shared instructions](https://github.com/Samska/samska-sandbox/blob/4ec11f8f7397806b7920e99f707693babb989467/docs/agents/shared-instructions.md)
