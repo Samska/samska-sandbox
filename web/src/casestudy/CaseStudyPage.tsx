@@ -284,7 +284,7 @@ export default function CaseStudyPage() {
 
       <nav aria-label={t("caseStudy.links")} className="flex flex-wrap gap-2.5">
         <a
-          className="inline-flex min-h-11 items-center rounded-sm border-[1.5px] border-ink bg-brand px-3.5 font-mono text-[0.74rem] uppercase text-ink no-underline shadow-[0_3px_0_var(--color-ink)]"
+          className="inline-flex min-h-11 items-center rounded-sm border-[1.5px] border-ink bg-brand px-3.5 font-mono text-[0.74rem] uppercase text-on-brand no-underline shadow-[0_3px_0_var(--color-ink)]"
           href={repoUrl}
         >
           {t("caseStudy.source")}
