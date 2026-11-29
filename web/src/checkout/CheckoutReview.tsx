@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { lineKey, type CartResponse } from "../cart/cartApi";
 import CartItemRow from "../cart/CartItemRow";
-import { formatAmount } from "../formatAmount";
+import CartTotals from "../cart/CartTotals";
+import DiscountCodeField from "../cart/DiscountCodeField";
 import Button from "../ui/Button";
 import StatusMessage from "../ui/StatusMessage";
 import ShippingForm from "./ShippingForm";
@@ -28,6 +29,8 @@ export default function CheckoutReview({
   onBack,
   onUpdateQuantity,
   onRemoveItem,
+  onApplyDiscount,
+  onRemoveDiscount,
   isPending,
   error,
   onRetry,
@@ -39,6 +42,8 @@ export default function CheckoutReview({
   onBack: () => void;
   onUpdateQuantity: (productId: string, quantity: number, variantId?: string) => Promise<void>;
   onRemoveItem: (productId: string, variantId?: string) => Promise<void>;
+  onApplyDiscount?: (code: string) => Promise<string | null>;
+  onRemoveDiscount?: () => Promise<void>;
   isPending: boolean;
   error: string | null;
   onRetry: () => void;
@@ -244,12 +249,16 @@ export default function CheckoutReview({
                 />
               ))}
             </ul>
-            <dl className="flex items-baseline justify-between gap-4 rounded-sm bg-surface-muted px-4 py-3.5">
-              <dt className="text-sm font-bold uppercase tracking-[0.12em] text-muted">Total</dt>
-              <dd className="m-0 text-2xl font-extrabold tracking-[-0.02em] text-ink">
-                {formatAmount(cart.total)}
-              </dd>
-            </dl>
+            {onApplyDiscount === undefined || onRemoveDiscount === undefined ? null : (
+              <DiscountCodeField
+                idPrefix="checkout"
+                cart={cart}
+                disabled={controlsDisabled}
+                onApply={onApplyDiscount}
+                onRemove={onRemoveDiscount}
+              />
+            )}
+            <CartTotals cart={cart} />
             <form noValidate className="grid gap-5" onSubmit={handleSubmit}>
               <ShippingForm
                 address={address}

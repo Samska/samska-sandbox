@@ -89,7 +89,7 @@ Gate: every item marked "Prototype" waits for owner approval of the v1.2 prototy
 | 6 | SS-132 | Low-stock indicator and Admin stock adjustments with history | Yes | History reused by variants; merged |
 | 7 | SS-133 | Multiple images and gallery per Product | Yes | merged into `staging` |
 | 8 | SS-135 | Product variants (size, colour) | Yes | in review; ADR 0024 |
-| 9 | SS-134 | Discount codes | Yes | Server-side totals; shown on the receipt |
+| 9 | SS-134 | Discount codes | Yes | in review; ADR 0025 |
 | 10 | SS-146 | Admin audit log | Yes | After the features it records |
 | 11 | SS-136 | Catalog import and export (CSV) | Yes | Safe against CSV injection |
 | 12 | SS-140 | Route-level code splitting and image optimization | No | Numbers measured before and after |

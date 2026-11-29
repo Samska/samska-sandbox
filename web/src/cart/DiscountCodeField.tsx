@@ -1,0 +1,97 @@
+import { useState, type FormEvent } from "react";
+import Button from "../ui/Button";
+import FormField from "../ui/FormField";
+import StatusMessage from "../ui/StatusMessage";
+import type { CartResponse } from "./cartApi";
+import { discountProblemMessage } from "./discountMessages";
+
+/**
+ * The one optional discount code field (SS-134). The server owns the arithmetic; this only sends the
+ * code, shows the answer and lets the visitor remove an applied code. `onApply` resolves to an error
+ * message, or null when the code was applied.
+ */
+export default function DiscountCodeField({
+  idPrefix,
+  cart,
+  disabled,
+  onApply,
+  onRemove,
+}: {
+  idPrefix: string;
+  cart: CartResponse;
+  disabled: boolean;
+  onApply: (code: string) => Promise<string | null>;
+  onRemove: () => Promise<void>;
+}) {
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const applied = cart.discountCode ?? null;
+  const problem = cart.discountProblem === undefined ? null : cart.discountProblem;
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (code.trim() === "") {
+      setError("Enter a code.");
+      return;
+    }
+
+    const message = await onApply(code.trim());
+    setError(message);
+
+    if (message === null) {
+      setCode("");
+    }
+  }
+
+  if (applied !== null) {
+    return (
+      <div className="grid gap-2">
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-mono text-sm font-semibold uppercase tracking-[0.06em] text-ink">
+            Code <span data-testid="applied-code">{applied}</span>
+          </p>
+          <Button variant="secondary" size="sm" disabled={disabled} onClick={() => void onRemove()}>
+            Remove
+          </Button>
+        </div>
+        {problem === null ? (
+          <StatusMessage tone="success">Code applied</StatusMessage>
+        ) : (
+          <StatusMessage tone="error">
+            {discountProblemMessage(problem) ?? "This code cannot be used."}
+          </StatusMessage>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <form noValidate className="grid gap-2" onSubmit={(event) => void handleSubmit(event)}>
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <FormField id={`${idPrefix}-discount-code`} label="Discount code" error={error}>
+            {(control) => (
+              <input
+                {...control}
+                type="text"
+                autoComplete="off"
+                autoCapitalize="characters"
+                maxLength={20}
+                value={code}
+                disabled={disabled}
+                onChange={(event) => {
+                  setCode(event.target.value);
+                  setError(null);
+                }}
+              />
+            )}
+          </FormField>
+        </div>
+        <Button type="submit" variant="secondary" disabled={disabled}>
+          Apply
+        </Button>
+      </div>
+    </form>
+  );
+}

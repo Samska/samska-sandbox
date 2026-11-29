@@ -70,3 +70,5 @@ The first accepted decision is [ADR 0001: Adopt a Modular Monolith for v0.1](000
 [ADR 0023: Adopt Optional TOTP Two-Step Sign-In For The Administrator](0023-adopt-optional-totp-for-the-administrator.md) records the JDK-only TOTP, the encrypted secret with a deployment key, the stateless setup token, replay protection, the wrong-code wait and the recovery codes.
 
 [ADR 0024: Product Variants Keep Their Stock Under The Variant ID](0024-product-variants-keep-stock-under-the-variant-id.md) records the variant table, stock kept by the Inventory under the variant's ID, the Cart and Order line identity, and how the form updates the list.
+
+[ADR 0025: Discount Codes Are Priced And Redeemed On The Server](0025-discount-codes-are-priced-and-redeemed-on-the-server.md) records server-computed totals, rounding, the atomic redemption update, and why a cancelled Order does not return a use.

@@ -9,8 +9,13 @@ public final class Cart {
 
     private final Map<ProductReference, CartItem> items = new LinkedHashMap<>();
     private long revision;
+    private String discountCode;
 
     public static Cart restore(List<CartItem> storedItems, long storedRevision) {
+        return restore(storedItems, storedRevision, null);
+    }
+
+    public static Cart restore(List<CartItem> storedItems, long storedRevision, String storedDiscountCode) {
         if (storedRevision < 0) {
             throw new InvalidCartException("Cart revision must not be negative");
         }
@@ -21,6 +26,7 @@ public final class Cart {
             }
         }
         cart.revision = storedRevision;
+        cart.discountCode = storedDiscountCode;
         return cart;
     }
 
@@ -71,11 +77,29 @@ public final class Cart {
     }
 
     public synchronized void clear() {
-        if (items.isEmpty()) {
+        if (items.isEmpty() && discountCode == null) {
             return;
         }
         items.clear();
+        discountCode = null;
         revision++;
+    }
+
+    /** The one code applied to this Cart, in capitals; null when there is none. */
+    public synchronized String discountCode() {
+        return discountCode;
+    }
+
+    public synchronized void applyDiscountCode(String code) {
+        discountCode = code;
+        revision++;
+    }
+
+    public synchronized void removeDiscountCode() {
+        if (discountCode != null) {
+            discountCode = null;
+            revision++;
+        }
     }
 
     public synchronized List<CartItem> items() {
@@ -83,7 +107,7 @@ public final class Cart {
     }
 
     public synchronized CartSnapshot snapshot() {
-        return new CartSnapshot(List.copyOf(items.values()), total(), revision);
+        return new CartSnapshot(List.copyOf(items.values()), total(), revision, discountCode);
     }
 
     public synchronized CartSnapshot snapshotForRevision(long expectedRevision) {

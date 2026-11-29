@@ -15,6 +15,10 @@ export interface OrderResponse {
   orderNumber: string;
   cartRevision: number;
   items: OrderItemResponse[];
+  /** Before the discount; absent for a response without one (SS-134). */
+  subtotal?: number;
+  discountCode?: string | null;
+  discount?: number;
   total: number;
   /** Absent only for an Order placed before addresses were captured. */
   shippingAddress: ShippingAddress | null;
@@ -22,7 +26,13 @@ export interface OrderResponse {
 }
 
 export type OrderApiErrorKind =
-  "bad-request" | "cart-changed" | "out-of-stock" | "network" | "server" | "invalid-response";
+  | "bad-request"
+  | "cart-changed"
+  | "out-of-stock"
+  | "discount-rejected"
+  | "network"
+  | "server"
+  | "invalid-response";
 
 export class OrderApiError extends Error {
   readonly kind: OrderApiErrorKind;
@@ -88,6 +98,7 @@ async function request(
       const code = await errorCode(response);
       if (code === "cart-changed") throw new OrderApiError("cart-changed");
       if (code === "out-of-stock") throw new OrderApiError("out-of-stock");
+      if (code?.startsWith("discount-")) throw new OrderApiError("discount-rejected");
     }
     throw new OrderApiError("server");
   }
@@ -118,7 +129,13 @@ function isOrder(value: unknown): value is OrderResponse {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const data = value as Record<string, unknown>;
   return (
-    Object.keys(data).length === 7 &&
+    Object.keys(data).length ===
+      7 + ["subtotal", "discountCode", "discount"].filter((key) => key in data).length &&
+    (data.subtotal === undefined || typeof data.subtotal === "number") &&
+    (data.discount === undefined || typeof data.discount === "number") &&
+    (data.discountCode === undefined ||
+      data.discountCode === null ||
+      typeof data.discountCode === "string") &&
     typeof data.orderId === "string" &&
     typeof data.orderNumber === "string" &&
     Number.isInteger(data.cartRevision) &&

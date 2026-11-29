@@ -11,6 +11,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import io.github.samska.sandbox.cart.InvalidCartException;
 import io.github.samska.sandbox.cart.application.CartItemNotFoundException;
 import io.github.samska.sandbox.cart.application.OutOfStockException;
+import io.github.samska.sandbox.discount.application.DiscountRejectedException;
 import io.github.samska.sandbox.cart.application.UnknownVariantException;
 import io.github.samska.sandbox.cart.application.VariantRequiredException;
 import io.github.samska.sandbox.cart.application.ProductUnavailableException;
@@ -40,6 +41,11 @@ public class CartApiExceptionHandler {
     @ExceptionHandler(UnknownVariantException.class)
     public ResponseEntity<CartErrorResponse> handleUnknownVariant() {
         return ResponseEntity.badRequest().body(new CartErrorResponse("unknown-variant"));
+    }
+
+    @ExceptionHandler(DiscountRejectedException.class)
+    public ResponseEntity<CartErrorResponse> handleDiscountRejected(DiscountRejectedException exception) {
+        return ResponseEntity.badRequest().body(new CartErrorResponse(exception.reason().code()));
     }
 
     @ExceptionHandler(OutOfStockException.class)

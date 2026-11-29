@@ -48,17 +48,19 @@ public class JdbcCartStore implements CartStore {
 
         var snapshot = cart.snapshot();
         if (snapshot.revision() != revisionBefore) {
-            save(snapshot.items(), snapshot.revision());
+            save(snapshot.items(), snapshot.revision(), snapshot.discountCode());
         }
         return cart;
     }
 
     private Cart load() {
-        var revision = jdbc.sql("SELECT revision FROM cart WHERE owner_id = :ownerId")
+        var header = jdbc.sql("SELECT revision, discount_code FROM cart WHERE owner_id = :ownerId")
                 .param("ownerId", currentAccount.id())
-                .query(Long.class)
+                .query((resultSet, rowNumber) -> new String[] {
+                        String.valueOf(resultSet.getLong("revision")), resultSet.getString("discount_code")})
                 .optional()
-                .orElse(0L);
+                .orElse(new String[] {"0", null});
+        var revision = Long.parseLong(header[0]);
 
         List<CartItem> items = jdbc.sql("""
                         SELECT product_id, variant_id, variant_label, name, unit_price, quantity
@@ -77,10 +79,10 @@ public class JdbcCartStore implements CartStore {
                         resultSet.getString("variant_label")))
                 .list();
 
-        return Cart.restore(items, revision);
+        return Cart.restore(items, revision, header[1]);
     }
 
-    private void save(List<CartItem> items, long revision) {
+    private void save(List<CartItem> items, long revision, String discountCode) {
         jdbc.sql("DELETE FROM cart_items WHERE owner_id = :ownerId")
                 .param("ownerId", currentAccount.id())
                 .update();
@@ -103,8 +105,9 @@ public class JdbcCartStore implements CartStore {
             lineNumber++;
         }
 
-        jdbc.sql("UPDATE cart SET revision = :revision WHERE owner_id = :ownerId")
+        jdbc.sql("UPDATE cart SET revision = :revision, discount_code = :discountCode WHERE owner_id = :ownerId")
                 .param("revision", revision)
+                .param("discountCode", discountCode, java.sql.Types.VARCHAR)
                 .param("ownerId", currentAccount.id())
                 .update();
     }

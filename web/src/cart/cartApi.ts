@@ -17,12 +17,35 @@ export function lineKey(item: Pick<CartItemResponse, "productId" | "variantId">)
 
 export interface CartResponse {
   items: CartItemResponse[];
+  /** What the server charges: the subtotal less the discount (SS-134). */
   total: number;
   revision: number;
+  subtotal?: number;
+  /** The applied discount code, or null/absent when none is. */
+  discountCode?: string | null;
+  discount?: number;
+  /** Why an applied code no longer works (it expired or ran out); the discount is then 0. */
+  discountProblem?: DiscountProblem | null;
 }
 
+export type DiscountProblem =
+  "discount-unknown" | "discount-inactive" | "discount-expired" | "discount-used-up";
+
+const discountProblems: readonly string[] = [
+  "discount-unknown",
+  "discount-inactive",
+  "discount-expired",
+  "discount-used-up",
+];
+
 export type CartApiErrorKind =
-  "bad-request" | "not-found" | "out-of-stock" | "network" | "server" | "invalid-response";
+  | "bad-request"
+  | "not-found"
+  | "out-of-stock"
+  | "network"
+  | "server"
+  | "invalid-response"
+  | DiscountProblem;
 
 export class CartApiError extends Error {
   readonly kind: CartApiErrorKind;
@@ -33,6 +56,19 @@ export class CartApiError extends Error {
     this.kind = kind;
     this.available = available;
   }
+}
+
+/** Applies a discount code to the Cart; the server rejects an unknown, inactive, expired or used-up code. */
+export async function applyDiscountCode(code: string): Promise<CartResponse> {
+  return requestCart("/api/cart/discount", 200, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code }),
+  });
+}
+
+export async function removeDiscountCode(): Promise<CartResponse> {
+  return requestCart("/api/cart/discount", 200, { method: "DELETE" });
 }
 
 export async function getCart(): Promise<CartResponse> {
@@ -126,6 +162,16 @@ async function errorFor(response: Response): Promise<CartApiError> {
     }
   }
 
+  if (response.status === 400) {
+    const body: unknown = await response.json().catch(() => null);
+    const code =
+      typeof body === "object" && body !== null ? (body as { code?: unknown }).code : null;
+
+    if (typeof code === "string" && discountProblems.includes(code)) {
+      return new CartApiError(code as DiscountProblem);
+    }
+  }
+
   return new CartApiError(errorKindFor(response.status));
 }
 
@@ -148,9 +194,10 @@ function isCartResponse(value: unknown): value is CartResponse {
 
   const cart = value as Record<string, unknown>;
   const keys = Object.keys(cart);
+  const extra = ["subtotal", "discountCode", "discount", "discountProblem"];
 
   return (
-    keys.length === 3 &&
+    keys.length === 3 + extra.filter((key) => keys.includes(key)).length &&
     keys.includes("items") &&
     keys.includes("total") &&
     keys.includes("revision") &&
@@ -158,7 +205,15 @@ function isCartResponse(value: unknown): value is CartResponse {
     cart.items.every(isCartItemResponse) &&
     isFiniteNumber(cart.total) &&
     isInteger(cart.revision) &&
-    cart.revision >= 0
+    cart.revision >= 0 &&
+    (cart.subtotal === undefined || isFiniteNumber(cart.subtotal)) &&
+    (cart.discount === undefined || isFiniteNumber(cart.discount)) &&
+    (cart.discountCode === undefined ||
+      cart.discountCode === null ||
+      typeof cart.discountCode === "string") &&
+    (cart.discountProblem === undefined ||
+      cart.discountProblem === null ||
+      (typeof cart.discountProblem === "string" && discountProblems.includes(cart.discountProblem)))
   );
 }
 
