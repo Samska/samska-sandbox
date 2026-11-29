@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Button from "../ui/Button";
 import FormField from "../ui/FormField";
 import StatusMessage from "../ui/StatusMessage";
@@ -36,6 +36,11 @@ export default function AccountPage({ notice }: { notice?: string }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // Arriving on this screen puts focus on its heading, as on every other screen, once the auth state is known.
+  useEffect(() => {
+    if (state.status !== "loading") headingRef.current?.focus();
+  }, [state.status]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -88,7 +93,7 @@ export default function AccountPage({ notice }: { notice?: string }) {
   if (state.status === "signed-in") {
     return (
       <section className="grid gap-4">
-        <h1 ref={headingRef} className="text-4xl font-black uppercase">
+        <h1 ref={headingRef} tabIndex={-1} className="text-4xl font-black uppercase">
           Signed in
         </h1>
         <p>
@@ -107,7 +112,11 @@ export default function AccountPage({ notice }: { notice?: string }) {
     <div className="grid gap-6 md:grid-cols-[1.25fr_1fr]">
       <section className="grid content-start gap-4 rounded-sm bg-ink p-[clamp(1.4rem,4vw,2.75rem)] text-canvas">
         <span className="font-mono text-base tracking-[0.06em] text-brand-text">MEMBER AREA</span>
-        <h1 className="text-[clamp(2.4rem,6vw,4.4rem)] font-black uppercase leading-none">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-[clamp(2.4rem,6vw,4.4rem)] font-black uppercase leading-none"
+        >
           Sign in
         </h1>
         <p>This store is private. Sign in to manage the catalog or to check out.</p>

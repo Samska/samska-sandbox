@@ -185,7 +185,7 @@ describe("Checkout review flow", () => {
       name: "Increase quantity for Canvas Tote",
     });
     expect(pendingButton).toBeDisabled();
-    expect(screen.getByRole("status")).toHaveTextContent("Updating Cart...");
+    expect(screen.getByText("Updating Cart...")).toHaveAttribute("role", "status");
     expect(screen.getByLabelText("Quantity for Canvas Tote")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Remove Canvas Tote" })).toBeDisabled();
 
