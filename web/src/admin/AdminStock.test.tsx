@@ -216,4 +216,60 @@ describe("Admin stock", () => {
 
     expect(await screen.findByText(/Could not load the stock/)).toBeInTheDocument();
   });
+
+  it("lists a Product with variants as one row per variant and adjusts the variant's own stock", async () => {
+    const tee = {
+      ...product("p9", "Field Tee", 9),
+      variants: [
+        {
+          id: "v-m",
+          size: "M",
+          colour: "Signal",
+          priceDelta: 0,
+          price: 10,
+          stock: 6,
+          lowStock: false,
+        },
+        {
+          id: "v-l",
+          size: "L",
+          colour: "Navy",
+          priceDelta: 2,
+          price: 12,
+          stock: 3,
+          lowStock: true,
+        },
+      ],
+    };
+    const calls = open((path, init) => {
+      if (path.startsWith("/api/products")) return json(200, pageOf([tee], { size: 50 }));
+      if (path === "/api/admin/stock/v-l/adjustments" && init?.method === "POST") {
+        return json(200, movement(5, 4, 7, "Delivery"));
+      }
+      return undefined;
+    });
+
+    const list = await screen.findByRole("list", { name: "Products by stock" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows.map((row) => within(row).getByRole("heading").textContent)).toEqual([
+      "Field Tee · L / Navy",
+      "Field Tee · M / Signal",
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Adjust stock for Field Tee · L / Navy" }));
+    const dialog = await screen.findByRole("dialog", { name: /Adjust stock/ });
+    fireEvent.change(within(dialog).getByLabelText("Quantity"), { target: { value: "4" } });
+    fireEvent.change(within(dialog).getByLabelText("Reason (required)"), {
+      target: { value: "Delivery" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save adjustment" }));
+
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (call) => call.path === "/api/admin/stock/v-l/adjustments" && call.method === "POST",
+        ),
+      ).toBe(true),
+    );
+  });
 });

@@ -83,6 +83,7 @@ export default function CartItemRow({
         <div className="grid gap-1">
           <label className="sr-only" htmlFor={quantityInputId}>
             Quantity for {item.name}
+            {item.variant ? `, ${item.variant}` : ""}
           </label>
           <div className="inline-flex items-center overflow-hidden rounded-sm border-[1.5px] border-ink">
             <button

@@ -15,6 +15,7 @@ export interface ProductFixture {
 
 export interface CartItemDto {
   productId: string;
+  variantId?: string | null;
   name: string;
   quantity: number;
   unitPrice: number;
@@ -70,9 +71,13 @@ export async function clearCart(request: APIRequestContext): Promise<CartDto> {
   const initial = await getCart(request);
 
   for (const item of initial.items) {
-    const response = await request.delete(`/api/cart/items/${encodeURIComponent(item.productId)}`, {
-      headers: await xsrfHeaders(request),
-    });
+    const query = item.variantId ? `?variantId=${encodeURIComponent(item.variantId)}` : "";
+    const response = await request.delete(
+      `/api/cart/items/${encodeURIComponent(item.productId)}${query}`,
+      {
+        headers: await xsrfHeaders(request),
+      },
+    );
     expect(response.status(), `remove ${item.productId} from cart`).toBe(200);
   }
 
