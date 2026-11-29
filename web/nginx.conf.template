@@ -77,6 +77,15 @@ server {
         try_files $uri =404;
     }
 
+    # The service worker is checked against the server on every visit so a new version is picked up at once.
+    location = /sw.js {
+        add_header Cache-Control "no-cache";
+        add_header Content-Security-Policy "default-src 'self'" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        try_files $uri =404;
+    }
+
     # Fonts keep fixed names, so they are cached for a month rather than forever.
     location /fonts/ {
         add_header Cache-Control "public, max-age=2592000";
