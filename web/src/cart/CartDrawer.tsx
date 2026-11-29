@@ -22,8 +22,8 @@ export default function CartDrawer({
   isPending: boolean;
   error: string | null;
   onRetry: () => void;
-  onUpdateQuantity: (productId: string, quantity: number) => Promise<void>;
-  onRemoveItem: (productId: string) => Promise<void>;
+  onUpdateQuantity: (productId: string, quantity: number, variantId?: string) => Promise<void>;
+  onRemoveItem: (productId: string, variantId?: string) => Promise<void>;
   onCheckout?: () => void;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);

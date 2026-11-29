@@ -29,11 +29,25 @@ public final class Cart {
             String name,
             BigDecimal unitPrice,
             Quantity quantity) {
+        addItem(product, name, unitPrice, quantity, null);
+    }
+
+    public synchronized void addItem(
+            ProductReference product,
+            String name,
+            BigDecimal unitPrice,
+            Quantity quantity,
+            String variantLabel) {
         var existingItem = items.get(product);
         items.put(product, existingItem == null
-                ? new CartItem(product, name, unitPrice, quantity)
+                ? new CartItem(product, name, unitPrice, quantity, variantLabel)
                 : existingItem.addQuantity(quantity));
         revision++;
+    }
+
+    /** True when any line is for this Product, whichever variant. */
+    public synchronized boolean hasProduct(java.util.UUID productId) {
+        return items.keySet().stream().anyMatch(reference -> reference.value().equals(productId));
     }
 
     public synchronized boolean hasItem(ProductReference product) {

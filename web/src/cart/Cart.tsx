@@ -1,5 +1,5 @@
 import type { Ref } from "react";
-import type { CartResponse } from "./cartApi";
+import { lineKey, type CartResponse } from "./cartApi";
 import CartItemRow from "./CartItemRow";
 import { formatAmount } from "../formatAmount";
 import Button from "../ui/Button";
@@ -21,8 +21,8 @@ export default function CartPanel({
   isPending: boolean;
   error: string | null;
   onRetry: () => void;
-  onUpdateQuantity: (productId: string, quantity: number) => Promise<void>;
-  onRemoveItem: (productId: string) => Promise<void>;
+  onUpdateQuantity: (productId: string, quantity: number, variantId?: string) => Promise<void>;
+  onRemoveItem: (productId: string, variantId?: string) => Promise<void>;
   headingRef?: Ref<HTMLHeadingElement>;
   onClose?: () => void;
   onCheckout?: () => void;
@@ -83,7 +83,7 @@ export default function CartPanel({
           <ul className="grid list-none gap-3 p-0 m-0" aria-label="Cart items">
             {cart.items.map((item) => (
               <CartItemRow
-                key={item.productId}
+                key={lineKey(item)}
                 item={item}
                 isPending={isPending}
                 onUpdateQuantity={onUpdateQuantity}

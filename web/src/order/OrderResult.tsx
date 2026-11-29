@@ -56,9 +56,13 @@ export default function OrderResult({
         <h2 className="sr-only">Ordered items</h2>
         <ul className="m-0 grid list-none gap-2 p-0">
           {order.items.map((item) => (
-            <li key={item.productId} className="flex min-w-0 flex-wrap justify-between gap-x-4">
+            <li
+              key={`${item.productId}-${item.variant ?? ""}`}
+              className="flex min-w-0 flex-wrap justify-between gap-x-4"
+            >
               <span>
-                {item.name}{" "}
+                {item.name}
+                {item.variant ? <span className="text-muted"> ({item.variant})</span> : null}{" "}
                 <span className="font-mono text-sm text-muted">
                   × {item.quantity} · {formatAmount(item.unitPrice)} each
                 </span>

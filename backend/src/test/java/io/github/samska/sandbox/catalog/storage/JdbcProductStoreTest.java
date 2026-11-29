@@ -18,6 +18,7 @@ import org.springframework.test.context.TestPropertySource;
 import io.github.samska.sandbox.catalog.JpegTestImages;
 import io.github.samska.sandbox.catalog.Product;
 import io.github.samska.sandbox.catalog.ProductId;
+import io.github.samska.sandbox.catalog.Variant;
 import io.github.samska.sandbox.catalog.application.DuplicateProductIdException;
 import io.github.samska.sandbox.catalog.application.MediaChange;
 import io.github.samska.sandbox.catalog.application.MediaChangeResult;
@@ -300,6 +301,44 @@ class JdbcProductStoreTest extends OrderDatabaseTestSupport {
 
     private static Product product(String name, String price, String mediaKey) {
         return new Product(ProductId.generate(), name, "Synthetic description", new BigDecimal(price), mediaKey);
+    }
+
+    @Test
+    void storesOrderedVariantsKeepsTheirIdsAndRefusesTheSameOptionsTwice() {
+        var product = product("Tee", "20.00", null);
+        store.save(product);
+        var signal = new Variant(UUID.randomUUID(), "M", "Signal", new BigDecimal("0"));
+        var navy = new Variant(UUID.randomUUID(), "L", "Navy", new BigDecimal("2.00"));
+
+        store.replaceVariants(product.id(), List.of(signal, navy));
+
+        assertThat(store.variantsOf(product.id())).containsExactly(signal, navy);
+        assertThat(store.variantsOf(List.of(product.id().value(), UUID.randomUUID())))
+                .containsOnlyKeys(product.id().value())
+                .containsEntry(product.id().value(), List.of(signal, navy));
+
+        store.replaceVariants(product.id(), List.of(navy));
+        assertThat(store.variantsOf(product.id())).containsExactly(navy);
+
+        var sameOptions = new Variant(UUID.randomUUID(), "l", "NAVY", BigDecimal.ZERO);
+        assertThatThrownBy(() -> store.replaceVariants(product.id(), List.of(navy, sameOptions)))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        assertThat(store.variantsOf(product.id())).containsExactly(navy);
+
+        store.replaceVariants(product.id(), List.of());
+        assertThat(store.variantsOf(product.id())).isEmpty();
+    }
+
+    @Test
+    void deletingAProductDeletesItsVariants() {
+        var product = product("Tee", "20.00", null);
+        store.save(product);
+        store.replaceVariants(product.id(), List.of(new Variant(UUID.randomUUID(), "M", "Signal", BigDecimal.ZERO)));
+        assertThat(count("product_variants")).isEqualTo(1);
+
+        assertThat(store.deleteById(product.id())).isTrue();
+
+        assertThat(count("product_variants")).isZero();
     }
 
     /** A few bytes, so several images fit in this test's small media budget. */

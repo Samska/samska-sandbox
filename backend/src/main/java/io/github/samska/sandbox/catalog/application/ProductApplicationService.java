@@ -1,14 +1,20 @@
 package io.github.samska.sandbox.catalog.application;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
 import io.github.samska.sandbox.catalog.Product;
+import io.github.samska.sandbox.catalog.InvalidProductException;
 import io.github.samska.sandbox.catalog.ProductId;
+import io.github.samska.sandbox.catalog.Variant;
 import io.github.samska.sandbox.paging.InvalidPageRequestException;
 import io.github.samska.sandbox.paging.Page;
 import io.github.samska.sandbox.paging.PageRequest;
@@ -17,6 +23,7 @@ import io.github.samska.sandbox.paging.PageRequest;
 public class ProductApplicationService implements ProductCatalog {
 
     static final int MAX_QUERY_LENGTH = 100;
+    public static final int MAX_VARIANTS = 20;
 
     private final ProductStore productStore;
     private final ProductMediaNormalizer productMediaNormalizer;
@@ -45,6 +52,7 @@ public class ProductApplicationService implements ProductCatalog {
     public ProductSnapshot updateProduct(
             ProductId id, String name, String description, BigDecimal price, String mediaKey, String category) {
         var updatedProduct = new Product(id, name, description, price, mediaKey, category);
+        requireNonNegativeVariantPrices(price, productStore.variantsOf(id));
         return productStore.replaceProduct(updatedProduct)
                 .orElseThrow(() -> new ProductNotFoundException(id));
     }
@@ -179,6 +187,75 @@ public class ProductApplicationService implements ProductCatalog {
                 .map(snapshot -> new CatalogProduct(
                         snapshot.product().id().value(),
                         snapshot.product().name(),
-                        snapshot.product().price()));
+                        snapshot.product().price(),
+                        productStore.variantsOf(snapshot.product().id())));
+    }
+
+    public List<Variant> variantsOf(ProductId id) {
+        return productStore.variantsOf(id);
+    }
+
+    public Map<UUID, List<Variant>> variantsOf(Collection<UUID> productIds) {
+        return productStore.variantsOf(productIds);
+    }
+
+    /**
+     * Replaces the Product's variants. A draft with the ID of an existing variant keeps it (and so its stock);
+     * one without an ID is new. Variants left out are removed.
+     */
+    public List<Variant> replaceVariants(ProductId id, List<VariantDraft> drafts) {
+        var product = getProduct(id);
+        var variants = buildVariants(id, drafts);
+        requireNonNegativeVariantPrices(product.price(), variants);
+        productStore.replaceVariants(id, variants);
+        return variants;
+    }
+
+    /** Updates the Product and, when {@code drafts} is not null, replaces its variants, or changes nothing. */
+    public ProductSnapshot updateProduct(
+            ProductId id, String name, String description, BigDecimal price, String mediaKey, String category,
+            List<VariantDraft> drafts) {
+        if (drafts == null) {
+            return updateProduct(id, name, description, price, mediaKey, category);
+        }
+
+        var variants = buildVariants(id, drafts);
+        var updatedProduct = new Product(id, name, description, price, mediaKey, category);
+        requireNonNegativeVariantPrices(price, variants);
+        var snapshot = productStore.replaceProduct(updatedProduct)
+                .orElseThrow(() -> new ProductNotFoundException(id));
+        productStore.replaceVariants(id, variants);
+        return snapshot;
+    }
+
+    private List<Variant> buildVariants(ProductId id, List<VariantDraft> drafts) {
+        if (drafts.size() > MAX_VARIANTS) {
+            throw new InvalidProductException("A Product has at most " + MAX_VARIANTS + " variants");
+        }
+
+        var existing = productStore.variantsOf(id).stream().map(Variant::id).collect(Collectors.toSet());
+        var variants = new ArrayList<Variant>();
+        for (var draft : drafts) {
+            if (draft.id() != null && !existing.contains(draft.id())) {
+                throw new InvalidProductException("Unknown variant " + draft.id());
+            }
+
+            var variant = new Variant(
+                    draft.id() == null ? UUID.randomUUID() : draft.id(),
+                    draft.size(), draft.colour(), draft.priceDelta());
+            if (variants.stream().anyMatch(other -> other.sameOptionsAs(variant) || other.id().equals(variant.id()))) {
+                throw new InvalidProductException("Each variant needs its own size and colour");
+            }
+
+            variants.add(variant);
+        }
+
+        return List.copyOf(variants);
+    }
+
+    private static void requireNonNegativeVariantPrices(BigDecimal price, List<Variant> variants) {
+        if (variants.stream().anyMatch(variant -> variant.priceFor(price).signum() < 0)) {
+            throw new InvalidProductException("A variant's price must not be negative");
+        }
     }
 }

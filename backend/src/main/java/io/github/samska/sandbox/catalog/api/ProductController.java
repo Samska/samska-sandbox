@@ -2,7 +2,10 @@ package io.github.samska.sandbox.catalog.api;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.UUID;
 
 import org.springframework.http.HttpHeaders;
@@ -21,6 +24,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import io.github.samska.sandbox.catalog.InvalidProductException;
 import io.github.samska.sandbox.catalog.ProductId;
+import io.github.samska.sandbox.catalog.Variant;
+import io.github.samska.sandbox.catalog.application.VariantDraft;
 import io.github.samska.sandbox.catalog.application.InvalidMediaException;
 import io.github.samska.sandbox.catalog.application.ProductApplicationService;
 import io.github.samska.sandbox.catalog.application.ProductSnapshot;
@@ -51,12 +56,15 @@ public class ProductController {
 
     @PostMapping
     public ResponseEntity<ProductResponse> createProduct(@RequestBody CreateProductRequest request) {
+        requireValidStocks(request.variants());
         var product = productApplicationService.createProduct(
                 request.name(), request.description(), request.price(), request.mediaKey(),
                 request.category());
         var stock = request.stock() == null ? DEFAULT_STOCK : validStock(request.stock());
         inventory.setOnHand(product.id().value(), stock, "Product created");
-        var response = ProductResponse.from(product, null, List.of(), stock, inventory.lowStockThreshold());
+        var variants = saveVariants(product.id(), request.variants(), Set.of());
+        var response = ProductResponse.from(
+                product, null, List.of(), stockOf(stock, variants), inventory.lowStockThreshold(), variants);
         var location = URI.create("/api/products/" + response.id());
 
         return ResponseEntity.created(location).body(response);
@@ -66,11 +74,20 @@ public class ProductController {
     public ProductResponse updateProduct(
             @PathVariable("id") UUID id,
             @RequestBody UpdateProductRequest request) {
+        requireValidStocks(request.variants());
+        var productId = new ProductId(id);
+        var before = productApplicationService.variantsOf(productId).stream()
+                .map(Variant::id).collect(Collectors.toSet());
+        var drafts = request.variants() == null ? null : drafts(request.variants());
         var snapshot = productApplicationService.updateProduct(
-                new ProductId(id), request.name(), request.description(), request.price(), request.mediaKey(),
-                request.category());
+                productId, request.name(), request.description(), request.price(), request.mediaKey(),
+                request.category(), drafts);
         if (request.stock() != null) {
             inventory.setOnHand(id, validStock(request.stock()), "Edited in the Product form");
+        }
+
+        if (drafts != null) {
+            storeVariantStock(request.variants(), productApplicationService.variantsOf(productId), before);
         }
 
         return response(snapshot);
@@ -78,8 +95,10 @@ public class ProductController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProduct(@PathVariable("id") UUID id) {
+        var variantIds = productApplicationService.variantsOf(new ProductId(id)).stream().map(Variant::id).toList();
         catalogCartCoordinator.deleteProduct(id);
         inventory.remove(id);
+        variantIds.forEach(inventory::remove);
 
         return ResponseEntity.noContent().build();
     }
@@ -152,16 +171,9 @@ public class ProductController {
             @RequestParam(name = "sort", required = false) String sort) {
         var result = productApplicationService.listProducts(
                 query, category, sort, PageRequest.of(page, size, DEFAULT_PAGE_SIZE));
-        var available = inventory.available(
-                result.items().stream().map(snapshot -> snapshot.product().id().value()).toList());
-        var threshold = inventory.lowStockThreshold();
-
-        return PageResponse.from(result.map(snapshot -> ProductResponse.from(
-                snapshot.product(),
-                snapshot.uploadedMediaId(),
-                snapshot.imageIds(),
-                available.getOrDefault(snapshot.product().id().value(), 0),
-                threshold)));
+        var responses = responses(result.items());
+        return PageResponse.from(new io.github.samska.sandbox.paging.Page<>(
+                responses, result.page(), result.size(), result.total()));
     }
 
     private static int validStock(int stock) {
@@ -172,9 +184,80 @@ public class ProductController {
     }
 
     private ProductResponse response(ProductSnapshot snapshot) {
-        return ProductResponse.from(
-                snapshot.product(), snapshot.uploadedMediaId(), snapshot.imageIds(),
-                inventory.available(snapshot.product().id().value()), inventory.lowStockThreshold());
+        return responses(List.of(snapshot)).get(0);
+    }
+
+    /** The Products as the API returns them, reading all stock in one go; a variant Product sums its variants. */
+    private List<ProductResponse> responses(List<ProductSnapshot> snapshots) {
+        var productIds = snapshots.stream().map(snapshot -> snapshot.product().id().value()).toList();
+        var variantsByProduct = productApplicationService.variantsOf(productIds);
+        var stockKeys = new ArrayList<UUID>(productIds);
+        variantsByProduct.values().forEach(list -> list.forEach(variant -> stockKeys.add(variant.id())));
+        var available = inventory.available(stockKeys);
+        var threshold = inventory.lowStockThreshold();
+        return snapshots.stream().map(snapshot -> {
+            var product = snapshot.product();
+            var variants = variantsByProduct.getOrDefault(product.id().value(), List.<Variant>of()).stream()
+                    .map(variant -> VariantResponse.from(
+                            variant, product.price(), available.getOrDefault(variant.id(), 0), threshold))
+                    .toList();
+            return ProductResponse.from(
+                    product, snapshot.uploadedMediaId(), snapshot.imageIds(),
+                    stockOf(available.getOrDefault(product.id().value(), 0), variants), threshold, variants);
+        }).toList();
+    }
+
+    /** A Product with variants has no stock of its own: it is the sum of its variants. */
+    private static int stockOf(int productStock, List<VariantResponse> variants) {
+        return variants.isEmpty() ? productStock : variants.stream().mapToInt(VariantResponse::stock).sum();
+    }
+
+    /** Refuses a stock out of range before anything is stored. */
+    private static void requireValidStocks(List<VariantRequest> requested) {
+        if (requested != null) {
+            requested.stream().map(VariantRequest::stock).filter(java.util.Objects::nonNull)
+                    .forEach(ProductController::validStock);
+        }
+    }
+
+    private static List<VariantDraft> drafts(List<VariantRequest> requested) {
+        return requested.stream()
+                .map(variant -> new VariantDraft(variant.id(), variant.size(), variant.colour(), variant.priceDelta()))
+                .toList();
+    }
+
+    /** Stores a new Product's variants with their stock. */
+    private List<VariantResponse> saveVariants(ProductId id, List<VariantRequest> requested, Set<UUID> before) {
+        if (requested == null) {
+            return List.of();
+        }
+
+        var product = productApplicationService.getProduct(id);
+        var saved = productApplicationService.replaceVariants(id, drafts(requested));
+        storeVariantStock(requested, saved, before);
+        return saved.stream()
+                .map(variant -> VariantResponse.from(
+                        variant, product.price(), inventory.available(variant.id()), inventory.lowStockThreshold()))
+                .toList();
+    }
+
+    /**
+     * Writes each variant's units on hand; variants that were left out lose their stock. A new variant
+     * without a stock starts at zero. {@code saved} is in the order of {@code requested}.
+     */
+    private void storeVariantStock(List<VariantRequest> requested, List<Variant> saved, Set<UUID> before) {
+        var kept = saved.stream().map(Variant::id).collect(Collectors.toSet());
+        before.stream().filter(variantId -> !kept.contains(variantId)).forEach(inventory::remove);
+        for (int index = 0; index < saved.size(); index++) {
+            var variant = saved.get(index);
+            var stock = requested.get(index).stock();
+            if (stock != null) {
+                inventory.setOnHand(variant.id(), validStock(stock),
+                        before.contains(variant.id()) ? "Edited in the Product form" : "Variant created");
+            } else if (!before.contains(variant.id())) {
+                inventory.setOnHand(variant.id(), 0, "Variant created");
+            }
+        }
     }
 
     private static byte[] readBytes(MultipartFile file) {

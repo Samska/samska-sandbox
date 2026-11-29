@@ -2,11 +2,13 @@ package io.github.samska.sandbox.catalog.application;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 import io.github.samska.sandbox.catalog.Product;
 import io.github.samska.sandbox.catalog.ProductId;
+import io.github.samska.sandbox.catalog.Variant;
 import io.github.samska.sandbox.paging.Page;
 import io.github.samska.sandbox.paging.PageRequest;
 
@@ -45,4 +47,13 @@ public interface ProductStore {
 
     /** One image of the Product, with its bytes. */
     Optional<UploadedMedia> findImage(ProductId id, UUID mediaId);
+
+    /** The Product's variants in display order; empty for a Product without any. */
+    List<Variant> variantsOf(ProductId id);
+
+    /** The variants of each listed Product, keyed by Product ID; a Product without variants is absent. */
+    Map<UUID, List<Variant>> variantsOf(Collection<UUID> productIds);
+
+    /** Replaces all of the Product's variants, in the given order. */
+    void replaceVariants(ProductId id, List<Variant> variants);
 }

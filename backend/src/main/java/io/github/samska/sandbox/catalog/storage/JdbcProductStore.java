@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import io.github.samska.sandbox.catalog.Product;
 import io.github.samska.sandbox.catalog.ProductId;
+import io.github.samska.sandbox.catalog.Variant;
 import io.github.samska.sandbox.catalog.application.DuplicateProductIdException;
 import io.github.samska.sandbox.catalog.application.MediaChange;
 import io.github.samska.sandbox.catalog.application.MediaChangeResult;
@@ -394,5 +396,57 @@ public class JdbcProductStore implements ProductStore {
     }
 
     private record Row(Product product, UUID mediaId) {
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Variant> variantsOf(ProductId id) {
+        return variantsOf(List.of(id.value())).getOrDefault(id.value(), List.of());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, List<Variant>> variantsOf(Collection<UUID> productIds) {
+        var result = new HashMap<UUID, List<Variant>>();
+        if (productIds.isEmpty()) {
+            return result;
+        }
+
+        jdbc.sql("""
+                        SELECT product_id, variant_id, size, colour, price_delta
+                        FROM product_variants WHERE product_id IN (:ids) ORDER BY position
+                        """)
+                .param("ids", productIds)
+                .query((resultSet, rowNumber) -> {
+                    result.computeIfAbsent(resultSet.getObject("product_id", UUID.class), key -> new ArrayList<>())
+                            .add(new Variant(
+                                    resultSet.getObject("variant_id", UUID.class),
+                                    resultSet.getString("size"),
+                                    resultSet.getString("colour"),
+                                    resultSet.getBigDecimal("price_delta")));
+                    return null;
+                })
+                .list();
+        return result;
+    }
+
+    @Override
+    @Transactional
+    public void replaceVariants(ProductId id, List<Variant> variants) {
+        jdbc.sql("DELETE FROM product_variants WHERE product_id = :id").param("id", id.value()).update();
+        int position = 1;
+        for (var variant : variants) {
+            jdbc.sql("""
+                            INSERT INTO product_variants (variant_id, product_id, size, colour, price_delta, position)
+                            VALUES (:variantId, :id, :size, :colour, :delta, :position)
+                            """)
+                    .param("variantId", variant.id())
+                    .param("id", id.value())
+                    .param("size", variant.size())
+                    .param("colour", variant.colour())
+                    .param("delta", variant.priceDelta())
+                    .param("position", position++)
+                    .update();
+        }
     }
 }

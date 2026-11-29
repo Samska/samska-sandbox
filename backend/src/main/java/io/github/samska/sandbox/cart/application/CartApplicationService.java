@@ -4,6 +4,8 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import io.github.samska.sandbox.catalog.Variant;
+import io.github.samska.sandbox.catalog.application.CatalogProduct;
 import io.github.samska.sandbox.cart.Cart;
 import io.github.samska.sandbox.cart.CartSnapshot;
 import io.github.samska.sandbox.cart.InvalidCartException;
@@ -34,23 +36,35 @@ public class CartApplicationService {
     }
 
     public boolean currentCartContainsProduct(UUID productId) {
-        return cartStore.current().hasItem(new ProductReference(productId));
+        return cartStore.current().hasProduct(productId);
     }
 
     public Cart addItem(UUID productId, Integer quantity) {
+        return addItem(productId, null, quantity);
+    }
+
+    /** {@code variantId} is required exactly when the Product has variants. */
+    public Cart addItem(UUID productId, UUID variantId, Integer quantity) {
         var validatedQuantity = quantity(quantity);
         var product = productCatalog.findById(productId)
                 .orElseThrow(() -> new ProductUnavailableException(productId));
-        var reference = new ProductReference(product.id());
+        var variant = chosenVariant(product, variantId);
+        var reference = new ProductReference(product.id(), variant == null ? null : variant.id());
+        var price = variant == null ? product.price() : variant.priceFor(product.price());
         return cartStore.update(cart -> {
-            cart.addItem(reference, product.name(), product.price(), validatedQuantity);
+            cart.addItem(reference, product.name(), price, validatedQuantity,
+                    variant == null ? null : variant.label());
             requireStock(cart, reference);
         });
     }
 
     public Cart updateQuantity(UUID productId, Integer quantity) {
+        return updateQuantity(productId, null, quantity);
+    }
+
+    public Cart updateQuantity(UUID productId, UUID variantId, Integer quantity) {
         var validatedQuantity = quantity(quantity);
-        var productReference = new ProductReference(productId);
+        var productReference = new ProductReference(productId, variantId);
         return cartStore.update(cart -> {
             if (!cart.hasItem(productReference)) {
                 throw new CartItemNotFoundException(productId);
@@ -61,7 +75,11 @@ public class CartApplicationService {
     }
 
     public Cart removeItem(UUID productId) {
-        var productReference = new ProductReference(productId);
+        return removeItem(productId, null);
+    }
+
+    public Cart removeItem(UUID productId, UUID variantId) {
+        var productReference = new ProductReference(productId, variantId);
         return cartStore.update(cart -> {
             if (!cart.hasItem(productReference)) {
                 throw new CartItemNotFoundException(productId);
@@ -80,10 +98,28 @@ public class CartApplicationService {
                 .filter(item -> item.product().equals(product))
                 .mapToInt(item -> item.quantity().value())
                 .sum();
-        var available = inventory.available(product.value());
+        var available = inventory.available(product.stockKey());
         if (wanted > available) {
             throw new OutOfStockException(product.value(), available);
         }
+    }
+
+    private static Variant chosenVariant(CatalogProduct product, UUID variantId) {
+        if (product.variants().isEmpty()) {
+            if (variantId != null) {
+                throw new UnknownVariantException(product.id(), variantId);
+            }
+            return null;
+        }
+
+        if (variantId == null) {
+            throw new VariantRequiredException(product.id());
+        }
+
+        return product.variants().stream()
+                .filter(variant -> variant.id().equals(variantId))
+                .findFirst()
+                .orElseThrow(() -> new UnknownVariantException(product.id(), variantId));
     }
 
     private static Quantity quantity(Integer value) {

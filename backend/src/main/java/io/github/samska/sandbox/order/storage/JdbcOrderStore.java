@@ -106,20 +106,25 @@ public class JdbcOrderStore implements OrderStore {
 
         var items = snapshot.items().stream()
                 .map(item -> new OrderItem(item.product().value(), item.name(), item.unitPrice(),
-                        item.quantity().value(), item.lineSubtotal()))
+                        item.quantity().value(), item.lineSubtotal(), item.product().variantId(),
+                        item.variantLabel()))
                 .toList();
 
         int lineNumber = 1;
         for (var item : items) {
             jdbc.sql("""
                             INSERT INTO order_items
-                                (order_id, line_number, product_id, name, unit_price, quantity, line_subtotal)
+                                (order_id, line_number, product_id, variant_id, variant_label, name, unit_price, quantity,
+                                 line_subtotal)
                             VALUES
-                                (:orderId, :lineNumber, :productId, :name, :unitPrice, :quantity, :lineSubtotal)
+                                (:orderId, :lineNumber, :productId, :variantId, :variantLabel, :name, :unitPrice,
+                                 :quantity, :lineSubtotal)
                             """)
                     .param("orderId", orderId)
                     .param("lineNumber", lineNumber)
                     .param("productId", item.productId())
+                    .param("variantId", item.variantId(), java.sql.Types.OTHER)
+                    .param("variantLabel", item.variantLabel(), java.sql.Types.VARCHAR)
                     .param("name", item.name())
                     .param("unitPrice", item.unitPrice())
                     .param("quantity", item.quantity())
@@ -131,7 +136,7 @@ public class JdbcOrderStore implements OrderStore {
         // Same transaction as the Order: when the units are gone, no Order is recorded.
         try {
             inventory.consume(items.stream()
-                    .map(item -> new StockLine(item.productId(), item.quantity()))
+                    .map(item -> new StockLine(item.stockKey(), item.quantity()))
                     .toList(), "Order " + String.format("SK-%06d", inserted.get()));
         } catch (InsufficientStockException exception) {
             throw new OrderOutOfStockException(exception.productId());
@@ -209,7 +214,7 @@ public class JdbcOrderStore implements OrderStore {
 
     private Order toOrder(OrderRow row) {
         var items = jdbc.sql("""
-                        SELECT product_id, name, unit_price, quantity, line_subtotal
+                        SELECT product_id, variant_id, variant_label, name, unit_price, quantity, line_subtotal
                         FROM order_items
                         WHERE order_id = :orderId
                         ORDER BY line_number
@@ -220,7 +225,9 @@ public class JdbcOrderStore implements OrderStore {
                         resultSet.getString("name"),
                         resultSet.getBigDecimal("unit_price"),
                         resultSet.getInt("quantity"),
-                        resultSet.getBigDecimal("line_subtotal")))
+                        resultSet.getBigDecimal("line_subtotal"),
+                        resultSet.getObject("variant_id", UUID.class),
+                        resultSet.getString("variant_label")))
                 .list();
 
         if (items.isEmpty()) {

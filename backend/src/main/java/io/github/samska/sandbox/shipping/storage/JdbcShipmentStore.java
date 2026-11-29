@@ -155,9 +155,9 @@ public class JdbcShipmentStore implements ShipmentStore {
                 .update();
 
         if (status == OrderStatus.CANCELLED) {
-            var lines = jdbc.sql("SELECT product_id, quantity FROM order_items WHERE order_id = :orderId")
+            var lines = jdbc.sql("SELECT COALESCE(variant_id, product_id) AS stock_key, quantity FROM order_items WHERE order_id = :orderId")
                     .param("orderId", orderId)
-                    .query((rs, row) -> new StockLine(rs.getObject("product_id", UUID.class), rs.getInt("quantity")))
+                    .query((rs, row) -> new StockLine(rs.getObject("stock_key", UUID.class), rs.getInt("quantity")))
                     .list();
             inventory.restock(lines, "Order " + String.format("SK-%06d", orderNumber(orderId)) + " cancelled");
         }

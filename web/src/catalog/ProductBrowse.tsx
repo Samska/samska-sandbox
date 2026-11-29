@@ -59,7 +59,7 @@ export default function ProductBrowse({
   error: string | null;
   isCartPending: boolean;
   onRetry: () => void;
-  onAdd: (product: ProductResponse) => Promise<void>;
+  onAdd: (product: ProductResponse, variantId?: string) => Promise<void>;
   onSelect: (product: ProductResponse) => void;
   onViewDetailsRef: (productId: string, node: HTMLButtonElement | null) => void;
   cartTrigger: ReactNode;
@@ -240,11 +240,17 @@ export default function ProductBrowse({
                 <Button
                   size="sm"
                   className="flex-1"
-                  onClick={() => void onAdd(product)}
+                  onClick={() =>
+                    (product.variants?.length ?? 0) > 0 ? onSelect(product) : void onAdd(product)
+                  }
                   disabled={isCartPending || isSoldOut(product)}
-                  aria-label={`${isSoldOut(product) ? "Sold out" : "Add to Cart"}: ${product.name}`}
+                  aria-label={`${isSoldOut(product) ? "Sold out" : (product.variants?.length ?? 0) > 0 ? "Choose options" : "Add to Cart"}: ${product.name}`}
                 >
-                  {isSoldOut(product) ? "Sold out" : "Add to Cart"}
+                  {isSoldOut(product)
+                    ? "Sold out"
+                    : (product.variants?.length ?? 0) > 0
+                      ? "Choose options"
+                      : "Add to Cart"}
                 </Button>
               </div>
             </li>
