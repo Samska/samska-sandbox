@@ -155,13 +155,13 @@ Exit criteria: failure behavior is designed, measured and rehearsed.
 | Area | Item | Why |
 | --- | --- | --- |
 | Portfolio | Case-study page on the site: goals, architecture diagram, key ADRs, screenshots, what was learned | The project doubles as a portfolio piece. Done (SS-148): `/case-study` |
-| Portfolio | README and repository social preview kept current with each release | First impression for readers |
-| Governance | Labels and GitHub milestones per release; Project board fields aligned with the release plan | Makes this roadmap visible in tracking |
-| Governance | Review `AI-GOVERNANCE.md` yearly and after each release; trim rules that no longer pay for themselves | Process should shrink as trust grows |
-| Learning | Keep `docs/learning/` notes only for decisions worth teaching; link them from ADRs | Prevents note sprawl |
-| DX | Dev container and one-command local setup; script to reset local data | New machine, new session or new agent starts fast |
-| DX | Pre-commit checks for formatting and secrets | Catch problems before CI |
-| Security | Yearly threat-model refresh and dependency-risk review | Keeps the threat model true |
+| Portfolio | README and repository social preview kept current with each release | First impression for readers. Done (SS-149); a step in the release checklist, the owner uploads the image |
+| Governance | Labels and GitHub milestones per release; Project board fields aligned with the release plan | Makes this roadmap visible in tracking. Milestones done (SS-150); Project board fields are the owner's |
+| Governance | Review `AI-GOVERNANCE.md` yearly and after each release; trim rules that no longer pay for themselves | Process should shrink as trust grows. First review done (SS-151); repeat yearly |
+| Learning | Keep `docs/learning/` notes only for decisions worth teaching; link them from ADRs | Prevents note sprawl. Done (SS-151) |
+| DX | Dev container and one-command local setup; script to reset local data | New machine, new session or new agent starts fast. Done (SS-152) |
+| DX | Pre-commit checks for formatting and secrets | Catch problems before CI. Done (SS-153) |
+| Security | Yearly threat-model refresh and dependency-risk review | Keeps the threat model true. First refresh done (SS-154); repeat yearly |
 
 ### Candidate pool (unscheduled, evidence-gated)
 
