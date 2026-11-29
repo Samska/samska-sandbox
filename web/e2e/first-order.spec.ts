@@ -96,6 +96,19 @@ test.describe("First Order journey in a real browser", () => {
     await expect(page.getByText("Order total: $50.00")).toBeVisible();
     await expect(page.getByText("× 4 · $12.50 each")).toBeVisible();
 
+    // The printed receipt keeps the Order and drops the app chrome (SS-131).
+    await page.emulateMedia({ media: "print", colorScheme: "dark" });
+    await expect(page.getByRole("banner")).toBeHidden();
+    await expect(page.getByRole("contentinfo")).toBeHidden();
+    await expect(page.getByRole("button", { name: "Print receipt" })).toBeHidden();
+    await expect(page.getByLabel(/^Order number /)).toBeVisible();
+    await expect(page.getByRole("region", { name: "Ship to" })).toBeVisible();
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
+      "rgb(255, 255, 255)",
+    );
+    await page.emulateMedia({ media: "screen", colorScheme: "light" });
+    await expect(page.getByRole("button", { name: "Print receipt" })).toBeVisible();
+
     const orderById = await fetchOrderById(request, orderId);
     expect(orderById.status()).toBe(200);
     const capturedOrder = (await orderById.json()) as OrderDto;

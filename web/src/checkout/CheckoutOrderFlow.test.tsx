@@ -189,6 +189,18 @@ describe("Checkout places the Order directly", () => {
     });
   });
 
+  it("offers to print the receipt from the confirmation", async () => {
+    stubApi([() => Promise.resolve(response(201, order))]);
+    const print = vi.fn();
+    vi.stubGlobal("print", print);
+    fireEvent.click(await enterCheckout());
+    await screen.findByRole("heading", { name: "Order created", level: 1 });
+
+    fireEvent.click(screen.getByRole("button", { name: "Print receipt" }));
+
+    expect(print).toHaveBeenCalledTimes(1);
+  });
+
   it("reloads the Cart after the Order so Checkout shows it empty", async () => {
     stubApi([() => Promise.resolve(response(201, order))]);
     fireEvent.click(await enterCheckout());
