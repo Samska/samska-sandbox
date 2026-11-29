@@ -9,6 +9,7 @@ export const adminCatalogCsvPath = "/admin/catalog-csv";
 export const adminStockPath = "/admin/stock";
 export const adminOrdersPath = "/admin/orders";
 export const accountPath = "/account";
+export const caseStudyPath = "/case-study";
 export const ordersPath = "/orders";
 export const operationsPath = "/admin/operations";
 
