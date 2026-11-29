@@ -90,10 +90,10 @@ Gate: every item marked "Prototype" waits for owner approval of the v1.2 prototy
 | 7 | SS-133 | Multiple images and gallery per Product | Yes | merged into `staging` |
 | 8 | SS-135 | Product variants (size, colour) | Yes | in review; ADR 0024 |
 | 9 | SS-134 | Discount codes | Yes | in review; ADR 0025 |
-| 10 | SS-146 | Admin audit log | Yes | in review; ADR 0026 |
-| 11 | SS-136 | Catalog import and export (CSV) | Yes | in review; ADR 0027 |
-| 12 | SS-140 | Route-level code splitting and image optimization | No | in review; first JavaScript 434.40 kB to 294.51 kB |
-| 13 | SS-139 | Installable PWA | Yes | After SS-140 |
+| 10 | SS-146 | Admin audit log | Yes | merged into `staging`; ADR 0026 |
+| 11 | SS-136 | Catalog import and export (CSV) | Yes | merged into `staging`; ADR 0027 |
+| 12 | SS-140 | Route-level code splitting and image optimization | No | merged into `staging`; first JavaScript 434.40 kB to 294.51 kB |
+| 13 | SS-139 | Installable PWA | Yes | in review |
 | 14 | SS-137 | Full accessibility pass | No | After the UI items so it covers them |
 | 15 | SS-138 | Portuguese (pt-BR) interface | Yes (switch) | Last UI item so strings are stable |
 | Any | SS-141 | Retire the VPS/Caddy path, ADR index review, `security.txt` and CSP reporting | No | Carried from v1.1 |
