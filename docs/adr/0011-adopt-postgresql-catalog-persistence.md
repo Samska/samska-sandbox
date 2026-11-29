@@ -4,6 +4,7 @@
 - Date: 2026-11-27
 - Decision makers: Samska (human owner) with AI implementation support
 - Related: [SS-067 (#130)](https://github.com/Samska/samska-sandbox/issues/130), [ADR 0003](0003-adopt-optional-product-media-reference.md), [ADR 0004](0004-adopt-product-media-upload.md), [ADR 0008](0008-adopt-postgresql-order-persistence.md), [ADR 0009](0009-adopt-postgresql-cart-persistence.md), [ADR 0010](0010-adopt-postgresql-payment-attempt-persistence.md)
+- Learning notes: [SS-067](../learning/ss-067-catalog-persistence.md)
 
 ## Context
 

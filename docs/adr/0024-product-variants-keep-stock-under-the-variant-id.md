@@ -4,6 +4,7 @@
 - Date: 2026-11-29
 - Decision makers: Owner (scope in SS-135), implemented by the agent
 - Related: SS-135, SS-132 (stock history), SS-133 (gallery), [Architecture](../ARCHITECTURE.md), [learning record](../learning/ss-135-product-variants.md)
+- Learning notes: [SS-135](../learning/ss-135-product-variants.md)
 
 ## Context
 

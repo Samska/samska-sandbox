@@ -4,6 +4,7 @@
 - Date: 2026-11-28
 - Decision makers: Samuel (owner)
 - Related: SS-113 (design), SS-115 ([#236](https://github.com/Samska/samska-sandbox/issues/236)), [Security](../SECURITY.md), [Threat Model](../THREAT-MODEL.md)
+- Learning notes: [SS-115](../learning/ss-115-two-step-sign-in.md)
 
 ## Context
 

@@ -13,6 +13,7 @@ describe("pageTitle", () => {
     expect(pageTitle("/admin/products/p1/edit")).toBe("Edit product · Samska Store");
     expect(pageTitle("/admin/orders")).toBe("Admin orders · Samska Store");
     expect(pageTitle("/admin/operations")).toBe("Operations · Samska Store");
+    expect(pageTitle("/case-study")).toBe("Case study · Samska Store");
     expect(pageTitle("/somewhere/else")).toBe("Samska Store");
   });
 });

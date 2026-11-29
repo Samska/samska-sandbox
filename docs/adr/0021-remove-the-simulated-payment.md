@@ -4,6 +4,7 @@
 - Date: 2026-11-28
 - Decision makers: Samska (human owner) with AI implementation support
 - Related: [SS-099 (#189)](https://github.com/Samska/samska-sandbox/issues/189), [ADR 0008](0008-adopt-postgresql-order-persistence.md), [Architecture](../ARCHITECTURE.md), [Security](../SECURITY.md)
+- Learning notes: [SS-099](../learning/ss-099-remove-payment-simulation.md)
 
 ## Context
 

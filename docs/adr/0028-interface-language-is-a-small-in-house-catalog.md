@@ -4,6 +4,7 @@
 - Date: 2026-11-29
 - Decision makers: Owner (scope in SS-138), implemented by the agent
 - Related: SS-138, [Architecture](../ARCHITECTURE.md), [Testing](../TESTING.md), [learning record](../learning/ss-138-pt-br.md)
+- Learning notes: [SS-138](../learning/ss-138-pt-br.md)
 
 ## Context
 

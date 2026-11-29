@@ -107,6 +107,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Test the secret scanner and pre-commit hook
+        run: scripts/scan-secrets-test.sh
+
       - name: Install PostgreSQL 18 client and age
         run: |
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
@@ -117,6 +120,9 @@ jobs:
         env:
           TEST_SERVER_URL: postgresql://postgres:backup-test@localhost:5432/postgres
         run: scripts/backup-database-test.sh
+
+      - name: Test the local setup and reset scripts
+        run: scripts/local-scripts-test.sh
 
   container-images:
     name: Container images

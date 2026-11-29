@@ -154,7 +154,7 @@ Exit criteria: failure behavior is designed, measured and rehearsed.
 
 | Area | Item | Why |
 | --- | --- | --- |
-| Portfolio | Case-study page on the site: goals, architecture diagram, key ADRs, screenshots, what was learned | The project doubles as a portfolio piece |
+| Portfolio | Case-study page on the site: goals, architecture diagram, key ADRs, screenshots, what was learned | The project doubles as a portfolio piece. Done (SS-148): `/case-study` |
 | Portfolio | README and repository social preview kept current with each release | First impression for readers |
 | Governance | Labels and GitHub milestones per release; Project board fields aligned with the release plan | Makes this roadmap visible in tracking |
 | Governance | Review `AI-GOVERNANCE.md` yearly and after each release; trim rules that no longer pay for themselves | Process should shrink as trust grows |

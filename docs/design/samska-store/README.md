@@ -442,3 +442,11 @@ Status: **For owner review (2026-11-28). Design only. Not approved until the own
 - Gap: the app has no Security screen yet; it is a new item in the Admin navigation. The QR picture is a placeholder.
 - Agent Verification: axe-core reports no violations in any state, in light and dark.
 - Open questions for the owner: whether the Security screen belongs in the Admin navigation; whether recovery codes are enough or a "download" file is wanted; whether two-step sign-in should be optional or required.
+
+## SS-148 — Case-study page prototype (owner-approved)
+
+Status: **Owner-approved prototype (2026-11-29, project thread: "Eu aprovo"). Design only for the prototype; the page itself is built in the SS-148 pull request.**
+
+- Issue: [SS-148 / #321](https://github.com/Samska/samska-sandbox/issues/321)
+- Source: [prototypes/case-study.html](prototypes/case-study.html), self-contained, with a theme control and an EN/PT-BR switch. It uses the Bench tokens from [design-system.html](prototypes/design-system.html).
+- Sections: introduction with facts, goals, architecture diagram (inline SVG), key ADRs, screenshots, what was learned, links. The built page is `web/src/casestudy/CaseStudyPage.tsx` at `/case-study`, linked from the footer.

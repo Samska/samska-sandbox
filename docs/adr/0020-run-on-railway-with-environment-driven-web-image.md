@@ -4,6 +4,7 @@
 - Date: 2026-11-27
 - Decision makers: Samska (human owner) with AI implementation support
 - Related: [SS-076 (#148)](https://github.com/Samska/samska-sandbox/issues/148), [ADR 0018](0018-add-demo-mode-and-containers.md), [ADR 0019](0019-separate-admin-area-and-terminate-tls-with-caddy.md)
+- Learning notes: [SS-076](../learning/ss-076-railway-deployment.md)
 
 ## Context
 

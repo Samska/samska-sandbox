@@ -16,6 +16,7 @@ import {
   adminOrdersPath,
   adminSecurityPath,
   adminStockPath,
+  caseStudyPath,
   checkoutPath,
   marketPath,
   operationsPath,
@@ -27,6 +28,7 @@ import { useLanguage } from "./i18n/useLanguage";
 
 // Everything but the Market loads on demand, so the first visit downloads only what it shows.
 const AccountPage = lazy(() => import("./auth/AccountPage"));
+const CaseStudyPage = lazy(() => import("./casestudy/CaseStudyPage"));
 const AdminAuditLog = lazy(() => import("./admin/AdminAuditLog"));
 const AdminCatalogCsv = lazy(() => import("./admin/AdminCatalogCsv"));
 const AdminDiscountCodes = lazy(() => import("./admin/AdminDiscountCodes"));
@@ -165,7 +167,12 @@ export default function App() {
           <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-ink">
             {t("app.samskaStore")}
           </p>
-          <p>{t("app.2026SamskaStore")}</p>
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <a className="text-ink underline" href={caseStudyPath}>
+              {t("app.caseStudy")}
+            </a>
+            <span>{t("app.2026SamskaStore")}</span>
+          </p>
         </div>
       </footer>
     </div>
@@ -361,6 +368,10 @@ function AccountControls({
 function renderSurface(path: string, auth: AuthState) {
   if (path === accountPath) {
     return <AccountPage />;
+  }
+
+  if (path === caseStudyPath) {
+    return <CaseStudyPage />;
   }
 
   const isCheckout = path === checkoutPath;
