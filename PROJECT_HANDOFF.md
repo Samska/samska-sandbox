@@ -22,7 +22,7 @@ Update rule: this snapshot must be updated in the same change when project state
 ## Pending
 
 - Owner actions: run `scripts/setup-database-backup.ps1` once (secret and variable for the daily backup, SS-121) and practise a restore; Railway alerts and the two-step key variable in production and staging.
-- Owner decision: keep or retire the VPS and Caddy path (SS-141). The other P2 items left from v1.1 are now v1.2 Issues.
+- SS-141 (in review) retires the VPS and Caddy path, which the Issue recommended; the owner confirms or reverses it in the pull request. The other P2 items left from v1.1 are v1.2 Issues.
 
 ## v1.2 "A Better Store"
 

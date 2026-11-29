@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks the web image's start-up configuration without building the application: renders the real nginx
 # template and entrypoint script inside the stock nginx image and exercises the access modes with curl.
-# Usage: deploy/verify-web-config.sh   (needs Docker; pulls nginx-unprivileged and caddy images)
+# Usage: scripts/verify-web-config.sh   (needs Docker; pulls the nginx-unprivileged image, and the caddy image only to make a bcrypt hash)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

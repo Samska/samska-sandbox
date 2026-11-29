@@ -97,6 +97,10 @@ Coverage is measured for information only: there is no threshold and no check fa
 
 The browser suite runs on Chromium (`npm run test:e2e`). The main journey (browse, add to Cart, change the quantity, check out, place the Order, track it) and the Portuguese switch also run on Firefox and WebKit through `web/e2e/cross-browser.spec.ts`, in a separate CI job, `Browser E2E (Firefox and WebKit)` (`npm run test:e2e:engines`), so the Chromium job stays fast. Only that one file is assigned to the two extra engines in `web/playwright.config.ts`; the rest of the suite is not repeated on them. The spec uses plain clicks; keyboard and focus rules are checked on Chromium. Locally, install the engines with `npx playwright install firefox webkit` first.
 
+## CSP Reports And security.txt (SS-141)
+
+`CspReportApiTest` (a real application with sign-in enforced, needs Docker like the other API tests) covers a valid report without a session or CSRF header (204), an oversized one (413), malformed and unexpected bodies (400) and the per-address limit (429). `CspReportControllerTest` checks that the logged fields hold only the directive, the page path and the blocked origin. `web/src/securityTxt.test.ts` checks that `security.txt` has a contact and an expiry date in the future.
+
 ## Accessibility Checks (SS-108)
 
 `web/e2e/accessibility.spec.ts` runs axe-core (WCAG 2.0 and 2.1 level A and
