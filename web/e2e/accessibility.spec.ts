@@ -66,6 +66,10 @@ test.describe("Accessibility (axe) on every screen", () => {
       await expectNoViolations(page, `Checkout (${scheme})`);
 
       // The error state of the address form must stay accessible too.
+      // An earlier Order may have left a remembered address, so empty the fields first.
+      for (const label of ["Full name", "Address", "City", "Postal code", "Country"]) {
+        await page.getByLabel(label, { exact: true }).fill("");
+      }
       await page.getByRole("button", { name: "Place order" }).click();
       await expect(page.getByText("This field is required.").first()).toBeVisible();
       await expectNoViolations(page, `Checkout with errors (${scheme})`);
