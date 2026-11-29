@@ -100,7 +100,7 @@ Gate: every item marked "Prototype" waits for owner approval of the v1.2 prototy
 | Any | SS-142 | Release workflow from a tag | No | Carried from v1.1 |
 | Any | SS-147 | CodeQL results and how to run it | No | Carried from v1.1 |
 | Any | SS-143 | Coverage reporting, information only | No | Carried from v1.1 |
-| Any | SS-144 | E2E main journey on Firefox and WebKit | No | Carried from v1.1 |
+| Any | SS-144 | E2E main journey on Firefox and WebKit | No | in review |
 | Any | SS-145 | Faster CI | No | After SS-143 and SS-144 |
 
 The design system page (originally a P1 Design item) is delivered inside SS-127 and kept beside the prototypes. The order is a proposal; the owner can reorder it.
