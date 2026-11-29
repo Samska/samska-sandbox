@@ -8,7 +8,7 @@ const blob = `${repoUrl}/blob/main/docs`;
 
 const facts: { value: string; label: MessageKey }[] = [
   { value: "29", label: "caseStudy.fact.adrs" },
-  { value: "4", label: "caseStudy.fact.releases" },
+  { value: "5", label: "caseStudy.fact.releases" },
   { value: "1", label: "caseStudy.fact.backend" },
   { value: "EN · PT", label: "caseStudy.fact.languages" },
 ];

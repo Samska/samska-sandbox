@@ -471,7 +471,7 @@ export const ptBR: Record<MessageKey, string> = {
   "caseStudy.diagram.nginx": "nginx",
   "caseStudy.diagram.railway": "Railway · web + backend + Postgres",
   "caseStudy.diagram.web": "Web · React",
-  "caseStudy.eyebrow": "Estudo de caso · v1.2.0",
+  "caseStudy.eyebrow": "Estudo de caso · v1.2.1",
   "caseStudy.fact.adrs": "ADRs",
   "caseStudy.fact.backend": "Backend implantável",
   "caseStudy.fact.languages": "Idiomas da interface",
