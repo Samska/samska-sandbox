@@ -10,6 +10,8 @@ export function orderErrorMessage(error: unknown): string {
       return "Your Cart changed since you reviewed it. The latest Cart is shown; review it and place the order again.";
     case "out-of-stock":
       return "An item in your Cart is no longer available in that quantity. No Order was placed. Review your Cart and try again.";
+    case "discount-rejected":
+      return "Your discount code can no longer be used. No Order was placed. Review your Cart and try again.";
     case "bad-request":
       return "The Order request was rejected. No Order was placed.";
     default:

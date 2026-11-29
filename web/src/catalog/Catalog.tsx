@@ -12,7 +12,9 @@ import { listQuery } from "../paging";
 import useDebounced from "../useDebounced";
 import {
   addCartItem,
+  applyDiscountCode,
   getCart,
+  removeDiscountCode,
   removeCartItem,
   updateCartItem,
   type CartResponse,
@@ -28,7 +30,7 @@ import ProductBrowse from "./ProductBrowse";
 import ProductDetail from "./ProductDetail";
 import StatusMessage from "../ui/StatusMessage";
 import Button from "../ui/Button";
-import { catalogBrowseErrorMessage, cartErrorMessage } from "./messages";
+import { catalogBrowseErrorMessage, cartErrorMessage, discountErrorMessage } from "./messages";
 import { checkoutPath, marketPath, navigateTo, usePath } from "../journey/routes";
 
 /** The server returns eight Products a page unless asked otherwise; used until the first reply. */
@@ -357,6 +359,41 @@ export default function Catalog() {
     }
   }
 
+  /** Resolves to a message when the server refuses the code, or null once it is applied. */
+  async function handleApplyDiscount(code: string): Promise<string | null> {
+    cartSeqRef.current += 1;
+    setCartPending(true);
+    setCartError(null);
+    setCartNotice(null);
+    setOrderError(null);
+
+    try {
+      setCart(await applyDiscountCode(code));
+      return null;
+    } catch (caughtError) {
+      return discountErrorMessage(caughtError);
+    } finally {
+      setCartPending(false);
+    }
+  }
+
+  async function handleRemoveDiscount() {
+    cartSeqRef.current += 1;
+    setCartPending(true);
+    setCartError(null);
+    setCartNotice(null);
+    setOrderError(null);
+
+    try {
+      setCart(await removeDiscountCode());
+      setCartNotice("Discount code removed.");
+    } catch (caughtError) {
+      setCartError(cartErrorMessage(caughtError));
+    } finally {
+      setCartPending(false);
+    }
+  }
+
   async function handlePlaceOrder(address: ShippingAddress, note: string) {
     if (
       cart === null ||
@@ -428,6 +465,8 @@ export default function Catalog() {
             onBack={handleBackToMarket}
             onUpdateQuantity={handleUpdateQuantity}
             onRemoveItem={handleRemoveItem}
+            onApplyDiscount={handleApplyDiscount}
+            onRemoveDiscount={handleRemoveDiscount}
             isPending={cartPending}
             error={cartError}
             onRetry={() => void refreshCart()}
@@ -453,6 +492,8 @@ export default function Catalog() {
           onRetry={() => void refreshCart()}
           onUpdateQuantity={handleUpdateQuantity}
           onRemoveItem={handleRemoveItem}
+          onApplyDiscount={handleApplyDiscount}
+          onRemoveDiscount={handleRemoveDiscount}
           onCheckout={handleOpenCheckout}
         />
       </div>
@@ -505,6 +546,8 @@ export default function Catalog() {
         onRetry={() => void refreshCart()}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveItem}
+        onApplyDiscount={handleApplyDiscount}
+        onRemoveDiscount={handleRemoveDiscount}
         onCheckout={handleOpenCheckout}
       />
     </div>

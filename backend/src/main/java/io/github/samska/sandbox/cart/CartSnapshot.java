@@ -3,7 +3,13 @@ package io.github.samska.sandbox.cart;
 import java.math.BigDecimal;
 import java.util.List;
 
-public record CartSnapshot(List<CartItem> items, BigDecimal total, long revision) {
+/** {@code total} is the sum of the lines; {@code discountCode} is the code the buyer applied, if any. */
+public record CartSnapshot(List<CartItem> items, BigDecimal total, long revision, String discountCode) {
+
+    public CartSnapshot(List<CartItem> items, BigDecimal total, long revision) {
+        this(items, total, revision, null);
+    }
+
 
     public CartSnapshot {
         if (items == null) {

@@ -1,10 +1,16 @@
 package io.github.samska.sandbox.cart.application;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import io.github.samska.sandbox.catalog.Variant;
+import io.github.samska.sandbox.discount.DiscountCode;
+import io.github.samska.sandbox.discount.DiscountRejection;
+import io.github.samska.sandbox.discount.application.DiscountRejectedException;
+import io.github.samska.sandbox.discount.application.Discounts;
 import io.github.samska.sandbox.catalog.application.CatalogProduct;
 import io.github.samska.sandbox.cart.Cart;
 import io.github.samska.sandbox.cart.CartSnapshot;
@@ -20,12 +26,33 @@ public class CartApplicationService {
     private final CartStore cartStore;
     private final ProductCatalog productCatalog;
     private final Inventory inventory;
+    private final Discounts discounts;
 
     public CartApplicationService(CartStore cartStore, ProductCatalog productCatalog, Inventory inventory) {
+        this(cartStore, productCatalog, inventory, NO_DISCOUNTS);
+    }
+
+    @Autowired
+    public CartApplicationService(
+            CartStore cartStore, ProductCatalog productCatalog, Inventory inventory, Discounts discounts) {
         this.cartStore = cartStore;
         this.productCatalog = productCatalog;
         this.inventory = inventory;
+        this.discounts = discounts;
     }
+
+    /** For tests that are not about discount codes: every code is unknown. */
+    private static final Discounts NO_DISCOUNTS = new Discounts() {
+        @Override
+        public BigDecimal quote(String code, BigDecimal subtotal) {
+            throw new DiscountRejectedException(DiscountRejection.UNKNOWN);
+        }
+
+        @Override
+        public BigDecimal redeem(String code, BigDecimal subtotal) {
+            throw new DiscountRejectedException(DiscountRejection.UNKNOWN);
+        }
+    };
 
     public Cart currentCart() {
         return cartStore.current();
@@ -86,6 +113,41 @@ public class CartApplicationService {
             }
             cart.removeItem(productReference);
         });
+    }
+
+    /** The Cart with the discount recomputed now: the total is always the server's, never the client's. */
+    public PricedCart priced(Cart cart) {
+        var snapshot = cart.snapshot();
+        if (snapshot.discountCode() == null) {
+            return new PricedCart(snapshot, BigDecimal.ZERO.setScale(2), snapshot.total(), null);
+        }
+
+        try {
+            var discount = discounts.quote(snapshot.discountCode(), snapshot.total());
+            return new PricedCart(snapshot, discount, snapshot.total().subtract(discount), null);
+        } catch (DiscountRejectedException rejected) {
+            return new PricedCart(snapshot, BigDecimal.ZERO.setScale(2), snapshot.total(), rejected.reason());
+        }
+    }
+
+    /**
+     * Applies one code to the Cart, replacing any other. A code that cannot be used is refused and the Cart
+     * keeps what it had.
+     */
+    public Cart applyDiscountCode(String code) {
+        var normalized = DiscountCode.normalize(code);
+        return cartStore.update(cart -> {
+            if (cart.items().isEmpty()) {
+                throw new InvalidCartException("Add an item before applying a discount code");
+            }
+
+            discounts.quote(normalized, cart.total());
+            cart.applyDiscountCode(normalized);
+        });
+    }
+
+    public Cart removeDiscountCode() {
+        return cartStore.update(Cart::removeDiscountCode);
     }
 
     public Cart clear() {

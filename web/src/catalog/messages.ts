@@ -1,5 +1,6 @@
 import { CatalogApiError } from "./catalogApi";
 import { CartApiError } from "../cart/cartApi";
+import { discountProblemMessage } from "../cart/discountMessages";
 
 export function catalogBrowseErrorMessage(error: unknown): string {
   if (error instanceof CatalogApiError && error.kind === "network") {
@@ -7,6 +8,22 @@ export function catalogBrowseErrorMessage(error: unknown): string {
   }
 
   return generalErrorMessage(error);
+}
+
+export function discountErrorMessage(error: unknown): string {
+  if (error instanceof CartApiError) {
+    if (error.kind === "bad-request") {
+      return "Add an item to your Cart before using a code.";
+    }
+
+    const problem = discountProblemMessage(error.kind);
+
+    if (problem !== null) {
+      return problem;
+    }
+  }
+
+  return cartErrorMessage(error);
 }
 
 export function cartErrorMessage(error: unknown): string {

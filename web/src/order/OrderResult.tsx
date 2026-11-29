@@ -71,6 +71,18 @@ export default function OrderResult({
             </li>
           ))}
         </ul>
+        {order.discountCode != null && (order.discount ?? 0) > 0 ? (
+          <dl className="m-0 grid gap-1 border-t-[1.5px] border-ink pt-2.5 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt>Subtotal</dt>
+              <dd className="m-0">{formatAmount(order.subtotal ?? order.total)}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt>Discount · {order.discountCode}</dt>
+              <dd className="m-0">&minus;{formatAmount(order.discount ?? 0)}</dd>
+            </div>
+          </dl>
+        ) : null}
         <p className="flex justify-between gap-4 border-t-[1.5px] border-ink pt-2.5 text-lg font-bold">
           Order total: {formatAmount(order.total)}
         </p>

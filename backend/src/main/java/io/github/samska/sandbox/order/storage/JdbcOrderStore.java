@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
 
 import io.github.samska.sandbox.account.CurrentAccount;
+import io.github.samska.sandbox.discount.application.Discounts;
 import io.github.samska.sandbox.inventory.StockLine;
 import io.github.samska.sandbox.inventory.application.InsufficientStockException;
 import io.github.samska.sandbox.inventory.application.Inventory;
@@ -25,7 +26,8 @@ public class JdbcOrderStore implements OrderStore {
 
     private static final String ORDER_COLUMNS = """
             order_id, order_number, request_id, cart_revision, total,
-            ship_name, ship_line, ship_city, ship_postal_code, ship_country, note""";
+            ship_name, ship_line, ship_city, ship_postal_code, ship_country, note, discount_code,
+            discount_amount""";
 
     private static final String SUMMARY_SELECT = """
             SELECT o.order_id, o.order_number, o.created_at, o.total,
@@ -35,11 +37,14 @@ public class JdbcOrderStore implements OrderStore {
     private final JdbcClient jdbc;
     private final CurrentAccount currentAccount;
     private final Inventory inventory;
+    private final Discounts discounts;
 
-    public JdbcOrderStore(JdbcClient jdbc, CurrentAccount currentAccount, Inventory inventory) {
+    public JdbcOrderStore(
+            JdbcClient jdbc, CurrentAccount currentAccount, Inventory inventory, Discounts discounts) {
         this.jdbc = jdbc;
         this.currentAccount = currentAccount;
         this.inventory = inventory;
+        this.discounts = discounts;
     }
 
     @Override
@@ -73,12 +78,21 @@ public class JdbcOrderStore implements OrderStore {
             throw new IllegalArgumentException("An Order cannot be placed from an empty Cart");
         }
 
+        // The server's own figures: the code is counted here, in the Order's transaction, so a refusal stores
+        // nothing and a rolled-back Order does not use up the code. Nothing the client sent is trusted.
+        var discount = snapshot.discountCode() == null
+                ? BigDecimal.ZERO.setScale(2)
+                : discounts.redeem(snapshot.discountCode(), snapshot.total());
+        var payable = snapshot.total().subtract(discount);
+
         var orderId = UUID.randomUUID();
         var inserted = jdbc.sql("""
                         INSERT INTO orders (order_id, account_id, request_id, cart_revision, total,
-                                            ship_name, ship_line, ship_city, ship_postal_code, ship_country, note)
+                                            ship_name, ship_line, ship_city, ship_postal_code, ship_country, note,
+                                            discount_code, discount_amount)
                         VALUES (:orderId, :accountId, :requestId, :cartRevision, :total,
-                                :shipName, :shipLine, :shipCity, :shipPostalCode, :shipCountry, :note)
+                                :shipName, :shipLine, :shipCity, :shipPostalCode, :shipCountry, :note,
+                                :discountCode, :discountAmount)
                         ON CONFLICT (request_id) DO NOTHING
                         RETURNING order_number
                         """)
@@ -86,7 +100,9 @@ public class JdbcOrderStore implements OrderStore {
                 .param("accountId", currentAccount.id())
                 .param("requestId", requestId)
                 .param("cartRevision", cartRevision)
-                .param("total", snapshot.total())
+                .param("total", payable)
+                .param("discountCode", snapshot.discountCode(), java.sql.Types.VARCHAR)
+                .param("discountAmount", discount)
                 .param("shipName", address == null ? null : address.fullName(), java.sql.Types.VARCHAR)
                 .param("shipLine", address == null ? null : address.line(), java.sql.Types.VARCHAR)
                 .param("shipCity", address == null ? null : address.city(), java.sql.Types.VARCHAR)
@@ -143,7 +159,8 @@ public class JdbcOrderStore implements OrderStore {
         }
 
         return new OrderResult(
-                new Order(orderId, inserted.get(), requestId, cartRevision, items, snapshot.total(), address, note),
+                new Order(orderId, inserted.get(), requestId, cartRevision, items, payable, address, note,
+                        snapshot.discountCode(), discount),
                 true);
     }
 
@@ -207,7 +224,9 @@ public class JdbcOrderStore implements OrderStore {
                         addressOf(resultSet.getString("ship_name"), resultSet.getString("ship_line"),
                                 resultSet.getString("ship_city"), resultSet.getString("ship_postal_code"),
                                 resultSet.getString("ship_country")),
-                        resultSet.getString("note")))
+                        resultSet.getString("note"),
+                        resultSet.getString("discount_code"),
+                        resultSet.getBigDecimal("discount_amount")))
                 .optional()
                 .map(this::toOrder);
     }
@@ -235,7 +254,7 @@ public class JdbcOrderStore implements OrderStore {
         }
 
         return new Order(row.orderId(), row.orderNumber(), row.requestId(), row.cartRevision(), items, row.total(),
-                row.address(), row.note());
+                row.address(), row.note(), row.discountCode(), row.discountAmount());
     }
 
     private record OrderRow(
@@ -245,7 +264,9 @@ public class JdbcOrderStore implements OrderStore {
             long cartRevision,
             BigDecimal total,
             ShippingAddress address,
-            String note) {
+            String note,
+            String discountCode,
+            BigDecimal discountAmount) {
     }
 
     @Override
