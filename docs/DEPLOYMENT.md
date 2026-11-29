@@ -88,7 +88,7 @@ The Railway project has a second environment, `staging`, at <https://staging.sam
 
 1. Pull requests target `staging` and merge there after green CI; staging redeploys.
 2. When the release is ready, one pull request from `staging` into `main` is merged only with the owner's explicit authorization, then the release is tagged.
-3. The repository squash-merges, so `main` gets one new commit that `staging` does not have. Open a pull request from `main` into `staging` right after the release so both branches hold the same content again.
+3. The release pull request from `staging` into `main` is merged with the merge commit method (task pull requests into `staging` stay squash), so `main` receives the commits of `staging`. Right after the release, fast-forward `staging` to `main` so it also holds the merge commit (see [Keeping Staging Level With Main](RELEASING.md#keeping-staging-level-with-main)).
 4. If a new release has migrations that do not apply cleanly to the existing staging data, delete the staging `Postgres` volume contents (or recreate the service) so the schema is built from scratch.
 
 Never point a production service at `staging`; production follows `main` only.
