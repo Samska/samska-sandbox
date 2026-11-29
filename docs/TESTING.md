@@ -89,6 +89,10 @@ warning for the same reason.
 
 `web/src/i18n/i18n.test.tsx` checks that both catalogs have the same keys and placeholders, that every plural message has both forms, that no Portuguese text was left equal to the English one by accident, and the language choice, the toggle and `<html lang>`. `noHardcodedText.test.ts` scans every source file for user-facing English that bypasses the catalog. `web/e2e/language.spec.ts` follows a real browser through the switch, a saved choice, a Portuguese browser, the accent-insensitive search, a full Order in Portuguese, and axe plus a 390 px layout check on every screen in Portuguese. Server-side accent search is covered by `ProductPagingApiTest` and `JdbcProductStoreTest`. The wording of the Portuguese text is for the owner to review.
 
+## Coverage Reports (SS-143)
+
+Coverage is measured for information only: there is no threshold and no check fails because of a number. The backend job's `./mvnw verify` runs JaCoCo (`prepare-agent` and `report`, in `backend/pom.xml`); the frontend job runs `npm test -- --coverage` (Vitest with the v8 provider, `@vitest/coverage-v8`, a development dependency used only to measure). `scripts/coverage-summary.py` writes a table of line and branch coverage per backend module and per web folder into each job's summary, and the full HTML reports are uploaded as the `backend-coverage` and `frontend-coverage` artifacts (7 days). Locally, `cd web && npm run test:coverage` writes `web/coverage/` and `./mvnw verify` writes `backend/target/site/jacoco/`. Read the numbers as a map of where tests are thin, not as a goal: the Testcontainers-backed tests count toward the backend figures in CI, so a local run without Docker shows less. A threshold would be a separate decision.
+
 ## Accessibility Checks (SS-108)
 
 `web/e2e/accessibility.spec.ts` runs axe-core (WCAG 2.0 and 2.1 level A and
