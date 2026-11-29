@@ -147,7 +147,7 @@ export default function ProductGallerySection({
                     data-action="primary"
                     disabled={busy}
                     onClick={() => move(index, 0)}
-                    aria-label={`Make image ${index + 1} primary`}
+                    aria-label={`Make primary: image ${index + 1}`}
                   >
                     Make primary
                   </Button>

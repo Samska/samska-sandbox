@@ -27,7 +27,7 @@ test.describe("Product gallery in a real browser", () => {
     await expect(rows.first()).toContainText("Primary");
 
     // Make the third image primary, then move the new second one up and down again by keyboard.
-    await gallery.getByRole("button", { name: "Make image 3 primary" }).click();
+    await gallery.getByRole("button", { name: "Make primary: image 3" }).click();
     await expect(gallery.getByText("Image 3 is now the primary image.")).toBeVisible();
     await expect(rows.first()).toContainText("Primary");
 

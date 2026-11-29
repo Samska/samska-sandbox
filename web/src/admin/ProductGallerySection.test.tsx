@@ -42,14 +42,14 @@ describe("Product gallery (admin)", () => {
     expect(within(rows[1]).queryByText("Primary")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Move image 1 up" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Move image 3 down" })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Make image 1 primary" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Make primary: image 1" })).not.toBeInTheDocument();
   });
 
   it("makes an image primary by sending the new order", async () => {
     const updated = { ...base, uploadedMediaId: "c", imageIds: ["c", "a", "b"] };
     const { onChange, fetchMock } = setup(base, () => reply(200, updated));
 
-    fireEvent.click(screen.getByRole("button", { name: "Make image 3 primary" }));
+    fireEvent.click(screen.getByRole("button", { name: "Make primary: image 3" }));
 
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(updated));
     expect(screen.getByText("Image 3 is now the primary image.")).toBeInTheDocument();
