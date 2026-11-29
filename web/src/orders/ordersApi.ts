@@ -1,5 +1,6 @@
 import { apiFetch } from "../http";
 import { isPage, listQuery, type Page } from "../paging";
+import { isShippingAddress, type ShippingAddress } from "../order/address";
 
 export type ShipmentStatus = "PLACED" | "PACKED" | "SHIPPED" | "DELIVERED" | "CANCELLED";
 
@@ -32,6 +33,8 @@ export interface Shipment {
   orderNumber: string;
   status: ShipmentStatus;
   steps: ShipmentStep[];
+  shippingAddress?: ShippingAddress | null;
+  note?: string | null;
 }
 
 export type OrdersApiErrorKind = "not-found" | "bad-request" | "network" | "server";
@@ -138,6 +141,10 @@ function isShipment(value: unknown): value is Shipment {
         statuses.includes(step.code) &&
         (typeof step.at === "string" || step.at === null) &&
         typeof step.done === "boolean",
-    )
+    ) &&
+    (value.shippingAddress === undefined ||
+      value.shippingAddress === null ||
+      isShippingAddress(value.shippingAddress)) &&
+    (value.note === undefined || value.note === null || typeof value.note === "string")
   );
 }

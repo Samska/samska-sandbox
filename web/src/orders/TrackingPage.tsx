@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import ShipTo from "../order/ShipTo";
 import Button from "../ui/Button";
 import StatusMessage from "../ui/StatusMessage";
 import { getShipment, OrdersApiError, type Shipment } from "./ordersApi";
@@ -130,6 +131,7 @@ export default function TrackingPage({ orderId }: { orderId: string }) {
           ))}
         </ol>
         <p className="text-sm text-muted">The store updates this when each step happens.</p>
+        <ShipTo address={ready.shippingAddress} note={ready.note} headingLevel="h3" />
         <div className="flex flex-wrap gap-3">
           <Button variant="secondary" size="sm" onClick={refresh} disabled={checking}>
             {checking ? "Checking..." : "Check again"}

@@ -252,6 +252,22 @@ function OrderRow({
         {order.lines.map((line) => `${line.name} × ${line.quantity}`).join(", ")}
         <br />
         <span className="font-mono text-[0.75rem] text-muted">{order.customerEmail}</span>
+        {order.shippingAddress !== undefined && order.shippingAddress !== null ? (
+          <>
+            <br />
+            <span className="text-[0.8rem]">
+              Ship to: {order.shippingAddress.fullName}, {order.shippingAddress.line},{" "}
+              {order.shippingAddress.postalCode} {order.shippingAddress.city},{" "}
+              {order.shippingAddress.country}
+            </span>
+          </>
+        ) : null}
+        {order.note !== undefined && order.note !== null && order.note !== "" ? (
+          <>
+            <br />
+            <span className="whitespace-pre-line text-[0.8rem]">Note: {order.note}</span>
+          </>
+        ) : null}
       </p>
       <span className="font-mono text-[1.05rem] font-semibold min-[48rem]:text-right">
         {formatAmount(order.total)}

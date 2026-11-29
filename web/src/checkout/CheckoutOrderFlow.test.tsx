@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Catalog from "../catalog/Catalog";
 import { pageOf } from "../test/pages";
+import { fillAddress, testAddress } from "../test/address";
 
 const productId = "f84c1a1d-6d7a-4c07-b40f-3c5ca66ab612";
 const cart = {
@@ -16,6 +17,8 @@ const order = {
   cartRevision: 3,
   items: [{ productId, name: "Canvas Tote", unitPrice: 12.5, quantity: 2, lineSubtotal: 25 }],
   total: 25,
+  shippingAddress: testAddress,
+  note: "Ring twice.",
 };
 
 afterEach(() => {
@@ -35,6 +38,10 @@ function stubApi(orders: Array<() => Promise<Response>>) {
 
     if (path === "/api/products") {
       return Promise.resolve(response(200, pageOf([])));
+    }
+
+    if (path === "/api/orders/last-address") {
+      return Promise.resolve(response(204));
     }
 
     if (path === "/api/cart") {
@@ -62,14 +69,21 @@ function orderPosts(fetchMock: ReturnType<typeof stubApi>) {
     .filter(([input, options]) => String(input) === "/api/orders" && options?.method === "POST")
     .map(
       ([, options]) =>
-        JSON.parse(String(options?.body)) as { requestId: string; cartRevision: number },
+        JSON.parse(String(options?.body)) as {
+          requestId: string;
+          cartRevision: number;
+          address: typeof testAddress;
+          note?: string;
+        },
     );
 }
 
 async function enterCheckout() {
   window.history.replaceState({}, "", "/checkout");
   render(<Catalog />);
-  return screen.findByRole("button", { name: "Place order" });
+  const button = await screen.findByRole("button", { name: "Place order" });
+  fillAddress();
+  return button;
 }
 
 describe("Checkout places the Order directly", () => {
@@ -91,7 +105,88 @@ describe("Checkout places the Order directly", () => {
     expect(posts).toHaveLength(1);
     expect(posts[0].cartRevision).toBe(3);
     expect(posts[0].requestId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(posts[0].address).toEqual(testAddress);
+    expect(posts[0].note).toBeUndefined();
     expect(screen.queryByText(/payment/i)).not.toBeInTheDocument();
+  });
+
+  it("sends the note and shows where the Order is going on the confirmation", async () => {
+    const fetchMock = stubApi([() => Promise.resolve(response(201, order))]);
+    const button = await enterCheckout();
+    fireEvent.change(screen.getByLabelText("Order note (optional)"), {
+      target: { value: "  Ring twice.  " },
+    });
+    fireEvent.click(button);
+
+    await screen.findByRole("heading", { name: "Order created", level: 1 });
+    expect(orderPosts(fetchMock)[0].note).toBe("Ring twice.");
+    const shipTo = screen.getByRole("region", { name: "Ship to" });
+    expect(shipTo).toHaveTextContent("Test Buyer");
+    expect(shipTo).toHaveTextContent("1 Example Street");
+    expect(shipTo).toHaveTextContent("12345 Exampleville");
+    expect(shipTo).toHaveTextContent("Note: Ring twice.");
+  });
+
+  it("explains each missing or invalid field and places nothing until they are fixed", async () => {
+    const fetchMock = stubApi([() => Promise.resolve(response(201, order))]);
+    window.history.replaceState({}, "", "/checkout");
+    render(<Catalog />);
+    const button = await screen.findByRole("button", { name: "Place order" });
+
+    fireEvent.click(button);
+
+    expect(await screen.findAllByText("This field is required.")).toHaveLength(5);
+    expect(screen.getByLabelText("Full name")).toHaveFocus();
+    expect(screen.getByLabelText("Full name")).toHaveAttribute("aria-invalid", "true");
+    expect(orderPosts(fetchMock)).toHaveLength(0);
+
+    fillAddress({ ...testAddress, postalCode: "!!" });
+    fireEvent.click(button);
+    expect(await screen.findByText("Enter a valid postal code.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Postal code")).toHaveFocus();
+    expect(orderPosts(fetchMock)).toHaveLength(0);
+
+    fillAddress();
+    fireEvent.change(screen.getByLabelText("Order note (optional)"), {
+      target: { value: "n".repeat(201) },
+    });
+    fireEvent.click(button);
+    expect(await screen.findByText("Use at most 200 characters.")).toBeInTheDocument();
+    expect(orderPosts(fetchMock)).toHaveLength(0);
+
+    fireEvent.change(screen.getByLabelText("Order note (optional)"), { target: { value: "" } });
+    fireEvent.click(button);
+    await screen.findByRole("heading", { name: "Order created", level: 1 });
+    expect(orderPosts(fetchMock)).toHaveLength(1);
+  });
+
+  it("offers the address of the last Order and lets the buyer change it", async () => {
+    const remembered = { ...testAddress, line: "9 Remembered Road" };
+    const fetchMock = stubApi([() => Promise.resolve(response(201, order))]);
+    const base = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation((input, options) =>
+      String(input) === "/api/orders/last-address"
+        ? Promise.resolve(response(200, remembered))
+        : (base as NonNullable<typeof base>)(input, options),
+    );
+    window.history.replaceState({}, "", "/checkout");
+    render(<Catalog />);
+
+    await screen.findByDisplayValue("9 Remembered Road");
+    expect(
+      screen.getByText("Remembered from your last order. Change it any time."),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("City"), { target: { value: "Elsewhere" } });
+    expect(
+      screen.queryByText("Remembered from your last order. Change it any time."),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Place order" }));
+    await screen.findByRole("heading", { name: "Order created", level: 1 });
+    expect(orderPosts(fetchMock)[0].address).toEqual({
+      ...remembered,
+      city: "Elsewhere",
+    });
   });
 
   it("reloads the Cart after the Order so Checkout shows it empty", async () => {

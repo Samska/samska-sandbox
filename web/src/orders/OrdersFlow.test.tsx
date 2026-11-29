@@ -5,6 +5,7 @@ import { AuthProvider } from "../auth/AuthContext";
 import { formatWhen, statusTone } from "./shipmentText";
 import type { OrderHistoryEntry, Shipment } from "./ordersApi";
 import { pageOf } from "../test/pages";
+import { testAddress } from "../test/address";
 
 const customer = { id: "1", email: "ana@example.test", displayName: "Ana", role: "CUSTOMER" };
 const orderId = "2afa6574-1b2c-4d3e-8f90-a1b2c3d4e5f6";
@@ -194,6 +195,27 @@ describe("Delivery tracking", () => {
     expect(within(steps[3]).queryByText(/Nov/)).not.toBeInTheDocument();
     expect(screen.queryByText(/simulated/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/courier|Tracking SK/i)).not.toBeInTheDocument();
+  });
+
+  it("shows where the order is going and the note, when the order has them", async () => {
+    stub({
+      [`/api/orders/${orderId}/shipment`]: () =>
+        json(200, shipment({ shippingAddress: testAddress, note: "Leave at the door." })),
+    });
+    open(`/orders/${orderId}`);
+
+    const shipTo = await screen.findByRole("region", { name: "Ship to" });
+    expect(shipTo).toHaveTextContent("Test Buyer");
+    expect(shipTo).toHaveTextContent("12345 Exampleville");
+    expect(shipTo).toHaveTextContent("Note: Leave at the door.");
+  });
+
+  it("shows no address for an order placed before addresses were captured", async () => {
+    stub({ [`/api/orders/${orderId}/shipment`]: () => json(200, shipment()) });
+    open(`/orders/${orderId}`);
+
+    await screen.findByRole("heading", { name: "On its way", level: 1 });
+    expect(screen.queryByRole("region", { name: "Ship to" })).not.toBeInTheDocument();
   });
 
   it("shows a cancelled order with its history and nothing to come", async () => {

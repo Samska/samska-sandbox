@@ -4,6 +4,7 @@ import {
   clearCart,
   createProduct,
   fetchOrderById,
+  fillCheckoutAddress,
   getCart,
   trackTransactionalRequests,
   type OrderDto,
@@ -78,7 +79,8 @@ test.describe("First Order journey in a real browser", () => {
     await expect(page.getByText("Cart updated.")).toBeVisible();
     await expect(page.locator("#checkout dd")).toHaveText("$50.00");
 
-    // Placing the Order through keyboard activation approves it directly.
+    // Placing the Order needs a delivery address; keyboard activation approves it directly.
+    await fillCheckoutAddress(page);
     const placeOrder = page.getByRole("button", { name: "Place order" });
     await expect(placeOrder).toBeEnabled();
     await placeOrder.press("Enter");

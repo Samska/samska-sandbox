@@ -1,9 +1,18 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { CartResponse } from "../cart/cartApi";
 import CartItemRow from "../cart/CartItemRow";
 import { formatAmount } from "../formatAmount";
 import Button from "../ui/Button";
 import StatusMessage from "../ui/StatusMessage";
+import ShippingForm from "./ShippingForm";
+import { getLastAddress } from "../order/orderApi";
+import {
+  emptyAddress,
+  trimmedAddress,
+  validateAddress,
+  type AddressErrors,
+  type ShippingAddress,
+} from "../order/address";
 import EmptyState, { EmptyNote, EmptyTitle, emptyActionClassName } from "../ui/EmptyState";
 
 type MutationIntent = {
@@ -35,7 +44,7 @@ export default function CheckoutReview({
   onRetry: () => void;
   orderPending: boolean;
   orderError: string | null;
-  onPlaceOrder: () => Promise<void>;
+  onPlaceOrder: (address: ShippingAddress, note: string) => Promise<void>;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
@@ -43,6 +52,48 @@ export default function CheckoutReview({
   const emptyStateRef = useRef<HTMLHeadingElement>(null);
   const mutationIntentRef = useRef<MutationIntent | null>(null);
   const controlsDisabled = isPending || orderPending;
+  const [address, setAddress] = useState<ShippingAddress>(emptyAddress);
+  const [note, setNote] = useState("");
+  const [errors, setErrors] = useState<AddressErrors>({});
+  const [remembered, setRemembered] = useState(false);
+  const touchedRef = useRef(false);
+
+  // The owner is the only buyer, so the last address is offered again; typing first wins over the reply.
+  useEffect(() => {
+    let active = true;
+    void getLastAddress().then((last) => {
+      if (active && last !== null && !touchedRef.current) {
+        setAddress(last);
+        setRemembered(true);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function handleAddressChange(next: ShippingAddress) {
+    touchedRef.current = true;
+    setRemembered(false);
+    setAddress(next);
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const found = validateAddress(address, note);
+    setErrors(found);
+    const first = (["fullName", "line", "city", "postalCode", "country", "note"] as const).find(
+      (field) => found[field] !== undefined,
+    );
+
+    if (first !== undefined) {
+      document.getElementById(`checkout-${first}`)?.focus();
+      return;
+    }
+
+    void onPlaceOrder(trimmedAddress(address), note);
+  }
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -196,15 +247,26 @@ export default function CheckoutReview({
                 {formatAmount(cart.total)}
               </dd>
             </dl>
-            {orderPending ? (
-              <StatusMessage tone="pending">Placing your order...</StatusMessage>
-            ) : null}
-            <Button
-              onClick={() => void onPlaceOrder()}
-              disabled={controlsDisabled || error !== null}
-            >
-              Place order
-            </Button>
+            <form noValidate className="grid gap-5" onSubmit={handleSubmit}>
+              <ShippingForm
+                address={address}
+                note={note}
+                errors={errors}
+                remembered={remembered}
+                disabled={orderPending}
+                onAddressChange={handleAddressChange}
+                onNoteChange={(value) => {
+                  touchedRef.current = true;
+                  setNote(value);
+                }}
+              />
+              {orderPending ? (
+                <StatusMessage tone="pending">Placing your order...</StatusMessage>
+              ) : null}
+              <Button type="submit" disabled={controlsDisabled || error !== null}>
+                Place order
+              </Button>
+            </form>
           </>
         )}
       </div>

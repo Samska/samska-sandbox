@@ -30,4 +30,4 @@ The owner chose the full scope on 2026-11-28: all v1.2 candidate items plus the 
 
 ## Next step
 
-Prototypes (SS-127) are merged. Pagination (SS-129) is merged into `staging`; the Market filters (SS-128) are in review, then the shipping address (SS-130). Items without a visible change (SS-141 to SS-145, SS-147) can start at any time.
+Prototypes (SS-127) are merged. Pagination (SS-129) and the Market filters (SS-128) are merged into `staging`; the shipping address (SS-130) is in review. Items without a visible change (SS-141 to SS-145, SS-147) can start at any time.

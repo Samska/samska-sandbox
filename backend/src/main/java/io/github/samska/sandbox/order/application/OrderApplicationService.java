@@ -1,6 +1,7 @@
 package io.github.samska.sandbox.order.application;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -11,6 +12,7 @@ import io.github.samska.sandbox.cart.application.CartApplicationService;
 
 import io.github.samska.sandbox.order.Order;
 import io.github.samska.sandbox.order.OrderSummary;
+import io.github.samska.sandbox.order.ShippingAddress;
 
 @Service
 public class OrderApplicationService {
@@ -25,18 +27,40 @@ public class OrderApplicationService {
         this.carts = carts;
     }
 
-    public OrderResult create(UUID requestId, Long cartRevision) {
+    public OrderResult create(UUID requestId, Long cartRevision, ShippingAddress shippingAddress, String note) {
         if (requestId == null) {
             throw new IllegalArgumentException("Request ID is required");
         }
         if (cartRevision == null || cartRevision < 0) {
             throw new IllegalArgumentException("Cart revision is required");
         }
-        var result = store.create(requestId, cartRevision, carts::captureSnapshot);
+        if (shippingAddress == null) {
+            throw new IllegalArgumentException("Shipping address is required");
+        }
+        var result = store.create(requestId, cartRevision, shippingAddress, normalizedNote(note), carts::captureSnapshot);
         if (result.created()) {
             emptyCart();
         }
         return result;
+    }
+
+    /** The optional note, trimmed; blank means none. */
+    static String normalizedNote(String note) {
+        if (note == null || note.isBlank()) {
+            return null;
+        }
+        var trimmed = note.strip();
+        if (trimmed.length() > Order.NOTE_MAX) {
+            throw new IllegalArgumentException("Note is limited to " + Order.NOTE_MAX + " characters");
+        }
+        if (trimmed.chars().anyMatch(c -> Character.isISOControl(c) && c != '\n')) {
+            throw new IllegalArgumentException("Note must not contain control characters");
+        }
+        return trimmed;
+    }
+
+    public Optional<ShippingAddress> lastShippingAddress() {
+        return store.lastShippingAddress();
     }
 
     /** The Order is already stored; a failure here must not undo or hide it. */

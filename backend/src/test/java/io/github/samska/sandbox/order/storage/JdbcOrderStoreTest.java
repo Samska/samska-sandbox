@@ -74,6 +74,33 @@ class JdbcOrderStoreTest extends OrderDatabaseTestSupport {
     }
 
     @Test
+    void storesTheAddressAndNoteWithTheOrderAndRemembersTheLatestAddress() {
+        var address = new io.github.samska.sandbox.order.ShippingAddress(
+                "Test Buyer", "1 Example Street", "Exampleville", "12345", "Testland");
+        var later = new io.github.samska.sandbox.order.ShippingAddress(
+                "Test Buyer", "2 Sample Road", "Exampleville", "54321", "Testland");
+
+        var first = store.create(FIRST, 1, address, "Ring twice.", cart("Canvas Tote", "12.50", 1, "12.50")).order();
+        assertThat(store.findById(first.orderId())).hasValueSatisfying(order -> {
+            assertThat(order.shippingAddress()).isEqualTo(address);
+            assertThat(order.note()).isEqualTo("Ring twice.");
+        });
+        assertThat(store.lastShippingAddress()).contains(address);
+
+        store.create(SECOND, 1, later, null, cart("Canvas Tote", "12.50", 1, "12.50"));
+        assertThat(store.lastShippingAddress()).as("the latest Order wins").contains(later);
+        assertThat(store.findById(first.orderId()).orElseThrow().shippingAddress()).isEqualTo(address);
+    }
+
+    @Test
+    void anOrderWithoutAnAddressIsStillReadable() {
+        var created = store.create(FIRST, 1, cart("Canvas Tote", "12.50", 1, "12.50")).order();
+
+        assertThat(store.findById(created.orderId()).orElseThrow().shippingAddress()).isNull();
+        assertThat(store.lastShippingAddress()).isEmpty();
+    }
+
+    @Test
     void replaysAnExistingRequestWithoutReadingTheCartAgain() {
         var created = store.create(FIRST, 1, cart("Canvas Tote", "12.50", 1, "12.50")).order();
 

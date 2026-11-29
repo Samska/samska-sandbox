@@ -15,6 +15,7 @@ import io.github.samska.sandbox.inventory.application.Inventory;
 import io.github.samska.sandbox.order.Order;
 import io.github.samska.sandbox.order.OrderItem;
 import io.github.samska.sandbox.order.OrderSummary;
+import io.github.samska.sandbox.order.ShippingAddress;
 import io.github.samska.sandbox.order.application.CartSnapshotProvider;
 import io.github.samska.sandbox.order.application.OrderOutOfStockException;
 import io.github.samska.sandbox.order.application.OrderResult;
@@ -22,7 +23,9 @@ import io.github.samska.sandbox.order.application.OrderStore;
 
 public class JdbcOrderStore implements OrderStore {
 
-    private static final String ORDER_COLUMNS = "order_id, order_number, request_id, cart_revision, total";
+    private static final String ORDER_COLUMNS = """
+            order_id, order_number, request_id, cart_revision, total,
+            ship_name, ship_line, ship_city, ship_postal_code, ship_country, note""";
 
     private static final String SUMMARY_SELECT = """
             SELECT o.order_id, o.order_number, o.created_at, o.total,
@@ -41,7 +44,20 @@ public class JdbcOrderStore implements OrderStore {
 
     @Override
     @Transactional
+    public OrderResult create(UUID requestId, long cartRevision, ShippingAddress address, String note,
+            CartSnapshotProvider cartSnapshotProvider) {
+        return place(requestId, cartRevision, address, note, cartSnapshotProvider);
+    }
+
+    // Overridden here, not left as the interface default, so the call goes through the transaction proxy.
+    @Override
+    @Transactional
     public OrderResult create(UUID requestId, long cartRevision, CartSnapshotProvider cartSnapshotProvider) {
+        return place(requestId, cartRevision, null, null, cartSnapshotProvider);
+    }
+
+    private OrderResult place(UUID requestId, long cartRevision, ShippingAddress address, String note,
+            CartSnapshotProvider cartSnapshotProvider) {
         if (requestId == null) {
             throw new IllegalArgumentException("Request ID is required");
         }
@@ -59,8 +75,10 @@ public class JdbcOrderStore implements OrderStore {
 
         var orderId = UUID.randomUUID();
         var inserted = jdbc.sql("""
-                        INSERT INTO orders (order_id, account_id, request_id, cart_revision, total)
-                        VALUES (:orderId, :accountId, :requestId, :cartRevision, :total)
+                        INSERT INTO orders (order_id, account_id, request_id, cart_revision, total,
+                                            ship_name, ship_line, ship_city, ship_postal_code, ship_country, note)
+                        VALUES (:orderId, :accountId, :requestId, :cartRevision, :total,
+                                :shipName, :shipLine, :shipCity, :shipPostalCode, :shipCountry, :note)
                         ON CONFLICT (request_id) DO NOTHING
                         RETURNING order_number
                         """)
@@ -69,6 +87,12 @@ public class JdbcOrderStore implements OrderStore {
                 .param("requestId", requestId)
                 .param("cartRevision", cartRevision)
                 .param("total", snapshot.total())
+                .param("shipName", address == null ? null : address.fullName(), java.sql.Types.VARCHAR)
+                .param("shipLine", address == null ? null : address.line(), java.sql.Types.VARCHAR)
+                .param("shipCity", address == null ? null : address.city(), java.sql.Types.VARCHAR)
+                .param("shipPostalCode", address == null ? null : address.postalCode(), java.sql.Types.VARCHAR)
+                .param("shipCountry", address == null ? null : address.country(), java.sql.Types.VARCHAR)
+                .param("note", note, java.sql.Types.VARCHAR)
                 .query((resultSet, rowNumber) -> resultSet.getLong("order_number"))
                 .optional();
 
@@ -114,7 +138,8 @@ public class JdbcOrderStore implements OrderStore {
         }
 
         return new OrderResult(
-                new Order(orderId, inserted.get(), requestId, cartRevision, items, snapshot.total()), true);
+                new Order(orderId, inserted.get(), requestId, cartRevision, items, snapshot.total(), address, note),
+                true);
     }
 
     @Override
@@ -173,7 +198,11 @@ public class JdbcOrderStore implements OrderStore {
                         resultSet.getLong("order_number"),
                         resultSet.getObject("request_id", UUID.class),
                         resultSet.getLong("cart_revision"),
-                        resultSet.getBigDecimal("total")))
+                        resultSet.getBigDecimal("total"),
+                        addressOf(resultSet.getString("ship_name"), resultSet.getString("ship_line"),
+                                resultSet.getString("ship_city"), resultSet.getString("ship_postal_code"),
+                                resultSet.getString("ship_country")),
+                        resultSet.getString("note")))
                 .optional()
                 .map(this::toOrder);
     }
@@ -198,7 +227,8 @@ public class JdbcOrderStore implements OrderStore {
             throw new IllegalStateException("Order has no items: " + row.orderId());
         }
 
-        return new Order(row.orderId(), row.orderNumber(), row.requestId(), row.cartRevision(), items, row.total());
+        return new Order(row.orderId(), row.orderNumber(), row.requestId(), row.cartRevision(), items, row.total(),
+                row.address(), row.note());
     }
 
     private record OrderRow(
@@ -206,6 +236,29 @@ public class JdbcOrderStore implements OrderStore {
             long orderNumber,
             UUID requestId,
             long cartRevision,
-            BigDecimal total) {
+            BigDecimal total,
+            ShippingAddress address,
+            String note) {
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<ShippingAddress> lastShippingAddress() {
+        return jdbc.sql("""
+                        SELECT ship_name, ship_line, ship_city, ship_postal_code, ship_country
+                        FROM orders
+                        WHERE account_id = :accountId AND ship_name IS NOT NULL
+                        ORDER BY order_number DESC LIMIT 1""")
+                .param("accountId", currentAccount.id())
+                .query((resultSet, rowNumber) -> addressOf(resultSet.getString("ship_name"),
+                        resultSet.getString("ship_line"), resultSet.getString("ship_city"),
+                        resultSet.getString("ship_postal_code"), resultSet.getString("ship_country")))
+                .optional();
+    }
+
+    /** The stored address, or null for an Order placed before addresses were captured. */
+    public static ShippingAddress addressOf(String name, String line, String city, String postalCode,
+            String country) {
+        return name == null ? null : new ShippingAddress(name, line, city, postalCode, country);
     }
 }

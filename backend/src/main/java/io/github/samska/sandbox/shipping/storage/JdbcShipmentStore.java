@@ -13,7 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 import io.github.samska.sandbox.account.CurrentAccount;
 import io.github.samska.sandbox.inventory.StockLine;
 import io.github.samska.sandbox.inventory.application.Inventory;
+import io.github.samska.sandbox.order.ShippingAddress;
 import io.github.samska.sandbox.order.application.OrderNotFoundException;
+import io.github.samska.sandbox.order.storage.JdbcOrderStore;
 import io.github.samska.sandbox.paging.Page;
 import io.github.samska.sandbox.paging.PageRequest;
 import io.github.samska.sandbox.shipping.OrderStatus;
@@ -34,7 +36,8 @@ public class JdbcShipmentStore implements ShipmentStore {
                       ORDER BY e.event_id DESC LIMIT 1), 'PLACED')""";
 
     private static final String ADMIN_FROM = """
-            FROM (SELECT o.order_id, o.order_number, o.created_at, o.total, a.email, %s AS status
+            FROM (SELECT o.order_id, o.order_number, o.created_at, o.total, a.email, %s AS status,
+                         o.ship_name, o.ship_line, o.ship_city, o.ship_postal_code, o.ship_country, o.note
                   FROM orders o JOIN accounts a ON a.account_id = o.account_id) x
             """.formatted(CURRENT_STATUS);
 
@@ -83,12 +86,14 @@ public class JdbcShipmentStore implements ShipmentStore {
             return Optional.empty();
         }
         return jdbc.sql("""
-                        SELECT order_id, order_number, created_at FROM orders
+                        SELECT order_id, order_number, created_at, ship_name, ship_line, ship_city, ship_postal_code,
+                               ship_country, note FROM orders
                         WHERE order_id = :orderId AND account_id = :accountId""")
                 .param("orderId", orderId)
                 .param("accountId", currentAccount.id())
                 .query((rs, row) -> Shipment.of(
-                        orderId, rs.getLong("order_number"), instant(rs, "created_at"), changes(orderId)))
+                        orderId, rs.getLong("order_number"), instant(rs, "created_at"), changes(orderId), address(rs),
+                        rs.getString("note")))
                 .optional();
     }
 
@@ -183,7 +188,13 @@ public class JdbcShipmentStore implements ShipmentStore {
                 .query((items, n) -> new Line(items.getString("name"), items.getInt("quantity")))
                 .list();
         return new AdminOrder(orderId, rs.getLong("order_number"), instant(rs, "created_at"), rs.getString("email"),
-                rs.getBigDecimal("total"), OrderStatus.valueOf(rs.getString("status")), lines);
+                rs.getBigDecimal("total"), OrderStatus.valueOf(rs.getString("status")), lines, address(rs),
+                rs.getString("note"));
+    }
+
+    private static ShippingAddress address(ResultSet rs) throws SQLException {
+        return JdbcOrderStore.addressOf(rs.getString("ship_name"), rs.getString("ship_line"),
+                rs.getString("ship_city"), rs.getString("ship_postal_code"), rs.getString("ship_country"));
     }
 
     private static java.time.Instant instant(ResultSet rs, String column) throws SQLException {
