@@ -1,8 +1,14 @@
 import { apiFetch } from "../http";
+import { t } from "../i18n/i18n";
 import { isPage, listQuery, type Page } from "../paging";
 /** The fixed set of Product categories; a Product has at most one. */
 export const productCategories = ["Bags", "Kitchen", "Home", "Workshop"] as const;
 export type ProductCategory = (typeof productCategories)[number];
+
+/** The words for a category; the stored value stays the English name, only the label is translated. */
+export function productCategoryLabel(category: ProductCategory): string {
+  return t(`catalog.category.${category}`);
+}
 
 export function isProductCategory(value: unknown): value is ProductCategory {
   return productCategories.some((category) => category === value);
@@ -12,11 +18,20 @@ export function isProductCategory(value: unknown): value is ProductCategory {
 export const productSorts = ["name", "price_asc", "price_desc", "newest"] as const;
 export type ProductSort = (typeof productSorts)[number];
 
+/** Getters, so each label follows the current language when it is read. */
 export const productSortLabels: Record<ProductSort, string> = {
-  name: "Name A–Z",
-  price_asc: "Price low to high",
-  price_desc: "Price high to low",
-  newest: "Newest",
+  get name() {
+    return t("catalog.sort.name");
+  },
+  get price_asc() {
+    return t("catalog.sort.priceAsc");
+  },
+  get price_desc() {
+    return t("catalog.sort.priceDesc");
+  },
+  get newest() {
+    return t("catalog.sort.newest");
+  },
 };
 
 export function isProductSort(value: unknown): value is ProductSort {

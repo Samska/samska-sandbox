@@ -1,6 +1,8 @@
 import type { RefObject } from "react";
 import FormField from "../ui/FormField";
 import { productCategories, type ProductCategory } from "../catalog/catalogApi";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 export interface ProductFieldValues {
   name: string;
@@ -24,30 +26,25 @@ export interface ProductFieldError {
   message: string;
 }
 
-const NAME_ERROR = "Enter a Product name.";
-const DESCRIPTION_ERROR = "Enter a Product description.";
-const STOCK_ERROR = "Enter a whole number of units, zero or more.";
-const PRICE_ERROR = "Enter a price that is zero or greater.";
-
 export function validateProductFields(values: ProductFieldValues): ProductFieldError | null {
   if (values.name.trim().length === 0) {
-    return { field: "name", message: NAME_ERROR };
+    return { field: "name", message: t("productFields.enterAProductName") };
   }
 
   if (values.description.trim().length === 0) {
-    return { field: "description", message: DESCRIPTION_ERROR };
+    return { field: "description", message: t("productFields.enterAProductDescription") };
   }
 
   const numericPrice = Number(values.price);
 
   if (values.price.length === 0 || !Number.isFinite(numericPrice) || numericPrice < 0) {
-    return { field: "price", message: PRICE_ERROR };
+    return { field: "price", message: t("productFields.enterAPriceThat") };
   }
 
   const stock = values.stock?.trim() ?? "";
 
   if (stock.length > 0 && !/^\d{1,6}$/.test(stock)) {
-    return { field: "stock", message: STOCK_ERROR };
+    return { field: "stock", message: t("productFields.enterAWholeNumber") };
   }
 
   return null;
@@ -74,11 +71,12 @@ export default function ProductFields({
   disabled: boolean;
   nameInputRef?: RefObject<HTMLInputElement | null>;
 }) {
+  useLanguage();
   return (
     <>
       <FormField
         id={`${idPrefix}-name`}
-        label="Name"
+        label={t("productFields.name")}
         error={error?.field === "name" ? error.message : null}
       >
         {(control) => (
@@ -95,7 +93,7 @@ export default function ProductFields({
       </FormField>
       <FormField
         id={`${idPrefix}-description`}
-        label="Description"
+        label={t("productFields.description")}
         error={error?.field === "description" ? error.message : null}
       >
         {(control) => (
@@ -112,7 +110,7 @@ export default function ProductFields({
       </FormField>
       <FormField
         id={`${idPrefix}-price`}
-        label="Price"
+        label={t("productFields.price")}
         error={error?.field === "price" ? error.message : null}
       >
         {(control) => (
@@ -132,7 +130,7 @@ export default function ProductFields({
       </FormField>
       <FormField
         id={`${idPrefix}-stock`}
-        label="Stock"
+        label={t("productFields.stock")}
         error={error?.field === "stock" ? error.message : null}
       >
         {(control) => (
@@ -149,7 +147,7 @@ export default function ProductFields({
           />
         )}
       </FormField>
-      <FormField id={`${idPrefix}-category`} label="Category" error={null}>
+      <FormField id={`${idPrefix}-category`} label={t("productFields.category")} error={null}>
         {(control) => (
           <select
             {...control}
@@ -160,7 +158,7 @@ export default function ProductFields({
             }
             disabled={disabled}
           >
-            <option value="">No category</option>
+            <option value="">{t("productFields.noCategory")}</option>
             {productCategories.map((category) => (
               <option key={category} value={category}>
                 {category}

@@ -1,4 +1,5 @@
 import type { VariantRequest, VariantResponse } from "../catalog/catalogApi";
+import { t } from "../i18n/i18n";
 
 /** A variant row of the Product form: the text boxes hold strings until the form is saved. */
 export interface VariantRow {
@@ -51,31 +52,31 @@ export function validateRows(rows: VariantRow[], price: number): VariantRowError
     const delta = Number(row.priceDelta);
 
     if (size.length === 0) {
-      return { key: row.key, field: "size", message: "Each variant needs a size." };
+      return { key: row.key, field: "size", message: t("variantRows.eachVariantNeedsA") };
     }
 
     if (colour.length === 0) {
-      return { key: row.key, field: "colour", message: "Each variant needs a colour." };
+      return { key: row.key, field: "colour", message: t("variantRows.eachVariantNeedsA2") };
     }
 
     if (size.length > 40 || colour.length > 40) {
       return {
         key: row.key,
         field: size.length > 40 ? "size" : "colour",
-        message: "Use at most 40 characters.",
+        message: t("variantRows.useAtMost40"),
       };
     }
 
     const identity = `${size.toLowerCase()}/${colour.toLowerCase()}`;
 
     if (seen.has(identity)) {
-      return { key: row.key, field: "colour", message: "That size and colour is already listed." };
+      return { key: row.key, field: "colour", message: t("variantRows.thatSizeAndColour") };
     }
 
     seen.add(identity);
 
     if (row.stock.trim() === "" || !Number.isInteger(stock) || stock < 0 || stock > 100000) {
-      return { key: row.key, field: "stock", message: "Enter a stock from 0 to 100000." };
+      return { key: row.key, field: "stock", message: t("variantRows.enterAStockFrom") };
     }
 
     if (
@@ -88,8 +89,7 @@ export function validateRows(rows: VariantRow[], price: number): VariantRowError
       return {
         key: row.key,
         field: "priceDelta",
-        message:
-          "Enter a price difference with at most two decimals that keeps the price above zero.",
+        message: t("variantRows.enterAPriceDifference"),
       };
     }
   }

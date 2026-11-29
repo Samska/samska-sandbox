@@ -1,4 +1,4 @@
-import { locale, t } from "../i18n/i18n";
+import { t, locale } from "../i18n/i18n";
 import type { ShipmentStatus } from "./ordersApi";
 
 export const statusLabel: Record<ShipmentStatus, string> = {

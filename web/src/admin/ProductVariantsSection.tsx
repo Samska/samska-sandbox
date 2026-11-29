@@ -1,6 +1,8 @@
 import FormField from "../ui/FormField";
 import Button from "../ui/Button";
 import { maxVariants, newRow, type VariantRow, type VariantRowError } from "./variantRows";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 /**
  * The Product's variants (SS-135): rows of size, colour, stock and price difference. A Product without
@@ -17,6 +19,7 @@ export default function ProductVariantsSection({
   error: VariantRowError | null;
   disabled: boolean;
 }) {
+  useLanguage();
   function update(key: string, change: Partial<VariantRow>) {
     onChange(rows.map((row) => (row.key === key ? { ...row, ...change } : row)));
   }
@@ -32,23 +35,20 @@ export default function ProductVariantsSection({
     >
       <div className="grid gap-1">
         <h2 id="admin-variants-heading" className="text-lg leading-[1.15] text-ink">
-          Variants
+          {t("productVariantsSection.variants")}
         </h2>
-        <p className="m-0 text-sm text-muted">
-          Leave empty for a Product without options. Each variant has its own stock; the price
-          difference is added to the Product price.
-        </p>
+        <p className="m-0 text-sm text-muted">{t("productVariantsSection.leaveEmptyForA")}</p>
       </div>
       {rows.map((row, index) => (
         <div
           key={row.key}
           role="group"
-          aria-label={`Variant ${index + 1}`}
+          aria-label={t("productVariantsSection.variantN", { n: index + 1 })}
           className="grid items-start gap-3 min-[40rem]:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
         >
           <FormField
             id={`admin-variant-${row.key}-size`}
-            label="Size"
+            label={t("productVariantsSection.size")}
             error={fieldError(row, "size")}
           >
             {(control) => (
@@ -62,7 +62,7 @@ export default function ProductVariantsSection({
           </FormField>
           <FormField
             id={`admin-variant-${row.key}-colour`}
-            label="Colour"
+            label={t("productVariantsSection.colour")}
             error={fieldError(row, "colour")}
           >
             {(control) => (
@@ -76,7 +76,7 @@ export default function ProductVariantsSection({
           </FormField>
           <FormField
             id={`admin-variant-${row.key}-stock`}
-            label="Stock"
+            label={t("productVariantsSection.stock")}
             error={fieldError(row, "stock")}
           >
             {(control) => (
@@ -94,7 +94,7 @@ export default function ProductVariantsSection({
           </FormField>
           <FormField
             id={`admin-variant-${row.key}-delta`}
-            label="Price ±"
+            label={t("productVariantsSection.price")}
             error={fieldError(row, "priceDelta")}
           >
             {(control) => (
@@ -115,9 +115,11 @@ export default function ProductVariantsSection({
             className="self-end"
             disabled={disabled}
             onClick={() => onChange(rows.filter((other) => other.key !== row.key))}
-            aria-label={`Remove variant ${row.size.trim() || index + 1}${row.colour.trim() ? ` ${row.colour.trim()}` : ""}`}
+            aria-label={t("productVariantsSection.removeVariant", {
+              name: `${row.size.trim() || index + 1}${row.colour.trim() ? ` ${row.colour.trim()}` : ""}`,
+            })}
           >
-            Remove
+            {t("productVariantsSection.remove")}
           </Button>
         </div>
       ))}
@@ -128,7 +130,7 @@ export default function ProductVariantsSection({
           disabled={disabled || rows.length >= maxVariants}
           onClick={() => onChange([...rows, newRow()])}
         >
-          Add variant
+          {t("productVariantsSection.addVariant")}
         </Button>
       </div>
     </section>

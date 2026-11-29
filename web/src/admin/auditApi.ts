@@ -1,15 +1,26 @@
 import { apiFetch } from "../http";
 import { isPage, listQuery, type Page } from "../paging";
+import { t } from "../i18n/i18n";
 
 export const auditKinds = ["ORDER", "PRODUCT", "STOCK", "CODE", "CATALOG"] as const;
 export type AuditKind = (typeof auditKinds)[number];
 
 export const auditKindLabel: Record<AuditKind, string> = {
-  ORDER: "Orders",
-  PRODUCT: "Products",
-  STOCK: "Stock",
-  CODE: "Codes",
-  CATALOG: "Catalog",
+  get ORDER() {
+    return t("auditApi.orders");
+  },
+  get PRODUCT() {
+    return t("auditApi.products");
+  },
+  get STOCK() {
+    return t("auditApi.stock");
+  },
+  get CODE() {
+    return t("auditApi.codes");
+  },
+  get CATALOG() {
+    return t("auditApi.catalog");
+  },
 };
 
 /** One record of the administrator audit log (SS-146). The log is read-only. */

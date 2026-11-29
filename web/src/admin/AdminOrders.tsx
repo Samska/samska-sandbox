@@ -14,6 +14,8 @@ import FormField from "../ui/FormField";
 import Pager from "../ui/Pager";
 import StatusMessage from "../ui/StatusMessage";
 import useDebounced from "../useDebounced";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 type Load =
   | { state: "loading" }
@@ -23,6 +25,7 @@ type Filter = ShipmentStatus | "ALL";
 type Notice = { tone: "success" | "error"; text: string } | null;
 
 export default function AdminOrders() {
+  useLanguage();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [filter, setFilter] = useState<Filter>("ALL");
   const [page, setPage] = useState(1);
@@ -96,34 +99,39 @@ export default function AdminOrders() {
     <section className="grid gap-5">
       <div>
         <p className="font-mono text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-muted">
-          Admin
+          {t("adminOrders.admin")}
         </p>
         <h1
           ref={headingRef}
           tabIndex={-1}
           className="text-[clamp(2rem,5vw,3.25rem)] font-black uppercase leading-none"
         >
-          Orders
+          {t("adminOrders.orders")}
         </h1>
-        <p className="mt-2 max-w-xl text-sm text-muted">
-          Every order in the store. Change the status when you pack, ship or deliver; the customer
-          sees it on their tracking page.
-        </p>
+        <p className="mt-2 max-w-xl text-sm text-muted">{t("adminOrders.everyOrderInThe")}</p>
       </div>
       <div className="max-w-sm">
-        <FormField id="admin-order-search" label="Search by order number" error={null}>
+        <FormField
+          id="admin-order-search"
+          label={t("adminOrders.searchByOrderNumber")}
+          error={null}
+        >
           {(control) => (
             <input
               {...control}
               type="search"
-              placeholder="SK-000128"
+              placeholder={t("adminOrders.sk000128")}
               value={searchTerm}
               onChange={(event) => changeSearch(event.target.value)}
             />
           )}
         </FormField>
       </div>
-      <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
+      <div
+        role="group"
+        aria-label={t("adminOrders.filterByStatus")}
+        className="flex flex-wrap gap-2"
+      >
         {(["ALL", ...shipmentStatuses] as Filter[]).map((value) => (
           <button
             key={value}
@@ -132,20 +140,20 @@ export default function AdminOrders() {
             onClick={() => changeFilter(value)}
             className="min-h-10 rounded-full border-[1.5px] border-ink px-3 font-mono text-[0.72rem] uppercase tracking-[0.06em] aria-pressed:bg-ink aria-pressed:text-canvas"
           >
-            {value === "ALL" ? "All" : statusLabel[value]}
+            {value === "ALL" ? t("adminOrders.all") : statusLabel[value]}
           </button>
         ))}
       </div>
       {load.state === "loading" ? (
-        <StatusMessage tone="pending">Loading orders...</StatusMessage>
+        <StatusMessage tone="pending">{t("adminOrders.loadingOrders")}</StatusMessage>
       ) : null}
       {load.state === "error" ? (
         <StatusMessage tone="error">
           {load.kind === "forbidden"
-            ? "Your account cannot manage orders."
+            ? t("adminOrders.forbidden")
             : load.kind === "bad-request"
-              ? "Enter an order number such as SK-000128."
-              : "Orders could not be loaded. Reload the page to try again."}
+              ? t("adminOrders.badQuery")
+              : t("adminOrders.loadFailed")}
         </StatusMessage>
       ) : null}
       {notice !== null ? <StatusMessage tone={notice.tone}>{notice.text}</StatusMessage> : null}
@@ -154,7 +162,7 @@ export default function AdminOrders() {
           {load.orders.length === 0 ? (
             <div className="grid justify-items-start gap-3 rounded-sm border-[1.5px] border-dashed border-ink px-5 py-8">
               <h2 className="text-2xl font-black uppercase">
-                {filtering ? "No orders match" : "No orders yet"}
+                {filtering ? t("adminOrders.noMatch") : t("adminOrders.noneYet")}
               </h2>
               {filtering ? (
                 <Button
@@ -164,12 +172,15 @@ export default function AdminOrders() {
                     setPage(1);
                   }}
                 >
-                  Clear filters
+                  {t("adminOrders.clearFilters")}
                 </Button>
               ) : null}
             </div>
           ) : (
-            <ul aria-label="Orders, newest first" className="m-0 grid list-none gap-2.5 p-0">
+            <ul
+              aria-label={t("adminOrders.ordersNewestFirst")}
+              className="m-0 grid list-none gap-2.5 p-0"
+            >
               {load.orders.map((order) => (
                 <OrderRow
                   key={order.orderId}
@@ -185,7 +196,7 @@ export default function AdminOrders() {
             size={load.size}
             total={load.total}
             onPageChange={setPage}
-            label="Orders pagination"
+            label={t("adminOrders.ordersPagination")}
           />
         </>
       ) : null}
@@ -202,6 +213,7 @@ function OrderRow({
   onChanged: (order: AdminOrder) => void;
   onNotice: (notice: Notice) => void;
 }) {
+  useLanguage();
   const [selected, setSelected] = useState<ShipmentStatus>(order.status);
   const [working, setWorking] = useState(false);
   const final = order.status === "CANCELLED";
@@ -224,7 +236,10 @@ function OrderRow({
       onChanged(updated);
       onNotice({
         tone: "success",
-        text: `Order ${order.orderNumber} is now ${statusLabel[updated.status]}.`,
+        text: t("adminOrders.nowStatus", {
+          number: order.orderNumber,
+          status: statusLabel[updated.status],
+        }),
       });
     } catch (error) {
       setSelected(order.status);
@@ -232,8 +247,8 @@ function OrderRow({
         tone: "error",
         text:
           error instanceof AdminOrdersError && error.kind === "final"
-            ? `Order ${order.orderNumber} cannot change status any more.`
-            : `Order ${order.orderNumber} could not be updated. Try again.`,
+            ? t("adminOrders.cannotChange", { number: order.orderNumber })
+            : t("adminOrders.updateFailed", { number: order.orderNumber }),
       });
     } finally {
       setWorking(false);
@@ -254,16 +269,22 @@ function OrderRow({
           <>
             <br />
             <span className="text-[0.8rem]">
-              Ship to: {order.shippingAddress.fullName}, {order.shippingAddress.line},{" "}
-              {order.shippingAddress.postalCode} {order.shippingAddress.city},{" "}
-              {order.shippingAddress.country}
+              {t("adminOrders.shipTo", {
+                name: order.shippingAddress.fullName,
+                line: order.shippingAddress.line,
+                postalCode: order.shippingAddress.postalCode,
+                city: order.shippingAddress.city,
+                country: order.shippingAddress.country,
+              })}
             </span>
           </>
         ) : null}
         {order.note !== undefined && order.note !== null && order.note !== "" ? (
           <>
             <br />
-            <span className="whitespace-pre-line text-[0.8rem]">Note: {order.note}</span>
+            <span className="whitespace-pre-line text-[0.8rem]">
+              {t("adminOrders.note", { note: order.note })}
+            </span>
           </>
         ) : null}
       </p>
@@ -278,7 +299,7 @@ function OrderRow({
           htmlFor={selectId}
           className="font-mono text-[0.7rem] uppercase tracking-[0.08em] text-muted"
         >
-          Status
+          {t("adminOrders.status")}
         </label>
         <div className="flex gap-2">
           <select
@@ -297,17 +318,15 @@ function OrderRow({
           <Button
             variant="primary"
             size="sm"
-            aria-label={`Update order ${order.orderNumber}`}
+            aria-label={t("adminOrders.updateOrder", { number: order.orderNumber })}
             disabled={final || working || selected === order.status}
             onClick={() => void update()}
           >
-            {working ? "Saving..." : "Update"}
+            {working ? "Saving..." : t("adminOrders.update")}
           </Button>
         </div>
         {selected === "CANCELLED" && !final ? (
-          <p className="m-0 text-[0.75rem] text-danger">
-            Cancelling is final and returns the stock.
-          </p>
+          <p className="m-0 text-[0.75rem] text-danger">{t("adminOrders.cancellingIsFinalAnd")}</p>
         ) : null}
       </div>
     </li>

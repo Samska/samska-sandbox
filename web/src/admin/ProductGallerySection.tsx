@@ -11,9 +11,8 @@ import { productImageSource } from "../catalog/mediaCatalog";
 import Button from "../ui/Button";
 import FormField from "../ui/FormField";
 import StatusMessage from "../ui/StatusMessage";
-
-const IMAGE_GUIDANCE =
-  "JPEG only, up to 2 MiB, up to 2048 pixels per side. The first image is the one the Market shows.";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 type Notice = { tone: "success" | "error"; text: string } | null;
 
@@ -28,6 +27,7 @@ export default function ProductGallerySection({
   product: ProductResponse;
   onChange: (product: ProductResponse) => void;
 }) {
+  useLanguage();
   const images =
     product.imageIds ?? (product.uploadedMediaId === null ? [] : [product.uploadedMediaId]);
   const [busy, setBusy] = useState(false);
@@ -61,8 +61,8 @@ export default function ProductGallerySection({
     void run(
       () => reorderProductImages(product.id, next),
       to === 0
-        ? `Image ${index + 1} is now the primary image.`
-        : `Image moved to position ${to + 1}.`,
+        ? t("productGallerySection.nowPrimary", { n: index + 1 })
+        : t("productGallerySection.movedTo", { n: to + 1 }),
       moved,
     );
   }
@@ -72,8 +72,8 @@ export default function ProductGallerySection({
     void run(
       () => removeProductImage(product.id, imageId),
       index === 0 && images.length > 1
-        ? "Primary image removed. The next image is now primary."
-        : "Image removed.",
+        ? t("productGallerySection.primaryImageRemovedThe")
+        : t("productGallerySection.imageRemoved"),
       neighbour,
     );
   }
@@ -84,18 +84,20 @@ export default function ProductGallerySection({
       aria-labelledby="admin-gallery-heading"
     >
       <h2 id="admin-gallery-heading" className="text-lg leading-[1.15] text-ink">
-        Gallery
+        {t("productGallerySection.gallery")}
       </h2>
       <p className="text-sm leading-relaxed text-muted">
-        Up to {maxProductImages} images. Changes here are saved at once.
+        {t("productGallerySection.upTo", { max: maxProductImages })}
       </p>
       {notice !== null ? <StatusMessage tone={notice.tone}>{notice.text}</StatusMessage> : null}
       {images.length === 0 ? (
-        <p className="text-sm text-muted">
-          No uploaded images. The Market shows the default picture.
-        </p>
+        <p className="text-sm text-muted">{t("productGallerySection.noUploadedImagesThe")}</p>
       ) : (
-        <ol ref={listRef} className="m-0 grid list-none gap-3 p-0" aria-label="Product images">
+        <ol
+          ref={listRef}
+          className="m-0 grid list-none gap-3 p-0"
+          aria-label={t("productGallerySection.productImages")}
+        >
           {images.map((imageId, index) => (
             <li
               key={imageId}
@@ -109,10 +111,10 @@ export default function ProductGallerySection({
                 className="h-16 w-16 rounded-sm border border-ink object-cover"
               />
               <span className="font-mono text-sm">
-                Image {index + 1} of {images.length}
+                {t("productGallerySection.imageOf", { n: index + 1, total: images.length })}
                 {index === 0 ? (
                   <span className="ml-2 rounded-[3px] border-[1.5px] border-ink bg-pending-surface px-1.5 text-[0.7rem] font-semibold uppercase">
-                    Primary
+                    {t("productGallerySection.primary")}
                   </span>
                 ) : null}
               </span>
@@ -124,9 +126,9 @@ export default function ProductGallerySection({
                   data-action="up"
                   disabled={busy || index === 0}
                   onClick={() => move(index, index - 1)}
-                  aria-label={`Move image ${index + 1} up`}
+                  aria-label={t("productGallerySection.moveUp", { n: index + 1 })}
                 >
-                  Up
+                  {t("productGallerySection.up")}
                 </Button>
                 <Button
                   size="sm"
@@ -135,9 +137,9 @@ export default function ProductGallerySection({
                   data-action="down"
                   disabled={busy || index === images.length - 1}
                   onClick={() => move(index, index + 1)}
-                  aria-label={`Move image ${index + 1} down`}
+                  aria-label={t("productGallerySection.moveDown", { n: index + 1 })}
                 >
-                  Down
+                  {t("productGallerySection.down")}
                 </Button>
                 {index > 0 ? (
                   <Button
@@ -147,9 +149,9 @@ export default function ProductGallerySection({
                     data-action="primary"
                     disabled={busy}
                     onClick={() => move(index, 0)}
-                    aria-label={`Make primary: image ${index + 1}`}
+                    aria-label={t("productGallerySection.makePrimary", { n: index + 1 })}
                   >
-                    Make primary
+                    {t("productGallerySection.makePrimary")}
                   </Button>
                 ) : null}
                 <Button
@@ -159,9 +161,9 @@ export default function ProductGallerySection({
                   data-action="remove"
                   disabled={busy}
                   onClick={() => remove(imageId, index)}
-                  aria-label={`Remove image ${index + 1}`}
+                  aria-label={t("productGallerySection.removeImage", { n: index + 1 })}
                 >
-                  Remove
+                  {t("productGallerySection.remove")}
                 </Button>
               </div>
             </li>
@@ -170,10 +172,10 @@ export default function ProductGallerySection({
       )}
       {full ? (
         <p role="status" className="text-sm font-bold">
-          This Product has {maxProductImages} images, the most allowed. Remove one to add another.
+          {t("productGallerySection.full", { max: maxProductImages })}
         </p>
       ) : null}
-      <FormField id="admin-gallery-file" label="Add an image" error={null}>
+      <FormField id="admin-gallery-file" label={t("productGallerySection.addAnImage")} error={null}>
         {(control) => (
           <input
             {...control}
@@ -184,15 +186,16 @@ export default function ProductGallerySection({
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (file !== undefined) {
-                void run(() => addProductImage(product.id, file), "Image added.").then(() =>
-                  setFileKey((key) => key + 1),
-                );
+                void run(
+                  () => addProductImage(product.id, file),
+                  t("productGallerySection.imageAdded"),
+                ).then(() => setFileKey((key) => key + 1));
               }
             }}
           />
         )}
       </FormField>
-      <p className="text-xs leading-relaxed text-muted">{IMAGE_GUIDANCE}</p>
+      <p className="text-xs leading-relaxed text-muted">{t("productGallerySection.guidance")}</p>
     </section>
   );
 }
@@ -209,23 +212,23 @@ function messageFor(error: unknown): string {
   if (error instanceof CatalogApiError) {
     switch (error.kind) {
       case "conflict":
-        return `This Product already has ${maxProductImages} images. Remove one first.`;
+        return t("productGallerySection.conflict", { max: maxProductImages });
       case "unsupported-media":
-        return "That file is not a valid JPEG image.";
+        return t("productGallerySection.thatFileIsNot");
       case "too-large":
-        return "That image is too large. Use a JPEG up to 2 MiB and 2048 pixels per side.";
+        return t("productGallerySection.thatImageIsToo");
       case "storage-full":
-        return "The store has no room for more images.";
+        return t("productGallerySection.theStoreHasNo");
       case "bad-request":
-        return "That image could not be used. Choose a valid JPEG.";
+        return t("productGallerySection.thatImageCouldNot");
       case "not-found":
-        return "The Product or the image no longer exists. Reload the page.";
+        return t("productGallerySection.theProductOrThe");
       case "network":
-        return "Could not reach the server. Try again.";
+        return t("productGallerySection.couldNotReachThe");
       default:
-        return "The change could not be saved. Try again.";
+        return t("productGallerySection.theChangeCouldNot");
     }
   }
 
-  return "The change could not be saved. Try again.";
+  return t("productGallerySection.theChangeCouldNot");
 }

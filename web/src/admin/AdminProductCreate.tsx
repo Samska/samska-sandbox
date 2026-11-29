@@ -17,6 +17,8 @@ import useFilePreview from "./useFilePreview";
 import Button from "../ui/Button";
 import StatusMessage from "../ui/StatusMessage";
 import { adminMediaErrorMessage, adminSaveErrorMessage, isNetworkError } from "./messages";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 const backLinkClassName =
   "inline-flex min-h-11 items-center justify-center justify-self-start rounded-sm border-[1.5px] border-ink bg-surface px-4 py-2.5 font-mono text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-ink no-underline hover:bg-ink hover:text-canvas";
@@ -29,6 +31,7 @@ type PostCreateImageState =
   | { kind: "unknown" };
 
 export default function AdminProductCreate() {
+  useLanguage();
   const [values, setValues] = useState<ProductFieldValues>({
     name: "",
     description: "",
@@ -147,8 +150,7 @@ export default function AdminProductCreate() {
           } else {
             setImageState({
               kind: "failed",
-              message:
-                "The upload could not be confirmed, and the Product currently has no uploaded image.",
+              message: t("adminProductCreate.theUploadCouldNot"),
             });
           }
         } catch {
@@ -181,8 +183,7 @@ export default function AdminProductCreate() {
       } else {
         setImageState({
           kind: "failed",
-          message:
-            "No uploaded image was found for this Product. Choose an image and retry the upload.",
+          message: t("adminProductCreate.noUploadedImageWas"),
         });
       }
     } catch {
@@ -204,58 +205,60 @@ export default function AdminProductCreate() {
     <section className="mx-auto grid w-full max-w-3xl gap-6" aria-labelledby="admin-create-heading">
       <div className="grid gap-1.5">
         <p className="font-mono text-[0.75rem] font-medium uppercase tracking-[0.14em] text-muted">
-          Admin
+          {t("adminProductCreate.admin")}
         </p>
         <h1
           id="admin-create-heading"
           className="text-[clamp(1.75rem,3.5vw,2.5rem)] leading-[1.1] tracking-[-0.03em] text-ink"
         >
-          Create Product
+          {t("adminProductCreate.createProduct")}
         </h1>
-        <p className="max-w-prose text-muted">
-          Add a Product to the Catalog. An image is optional and can be added now or later.
-        </p>
+        <p className="max-w-prose text-muted">{t("adminProductCreate.addAProductTo")}</p>
       </div>
       <a className={backLinkClassName} href="/admin/products">
-        <span aria-hidden="true">&#8592;</span> Back to Product list
+        <span aria-hidden="true">&#8592;</span> {t("adminProductCreate.backToList")}
       </a>
 
       {createResultUnknown ? (
         <div className="grid gap-4 rounded-sm border border-danger bg-surface p-5">
-          <h2 className="text-lg leading-[1.15] text-ink">Create result unknown</h2>
+          <h2 className="text-lg leading-[1.15] text-ink">
+            {t("adminProductCreate.createResultUnknown")}
+          </h2>
           <StatusMessage tone="error">
-            The Product service could not be reached, so the create result is unknown. Check the
-            Product list before creating again.
+            {t("adminProductCreate.theProductServiceCould")}
           </StatusMessage>
           <a className={backLinkClassName} href="/admin/products">
-            Go to Product list
+            {t("adminProductCreate.goToProductList")}
           </a>
         </div>
       ) : createdProduct !== null ? (
         <div className="grid gap-4 rounded-sm border-[1.5px] border-ink bg-surface p-5">
           <h2 ref={completionHeadingRef} tabIndex={-1} className="text-lg leading-[1.15] text-ink">
-            {hasPendingMedia ? "Product created; image not saved" : "Product created"}
+            {hasPendingMedia
+              ? t("adminProductCreate.productCreatedImageNot")
+              : t("adminProductCreate.productCreated")}
           </h2>
           {imageState.kind === "uploaded" ? (
-            <StatusMessage tone="success">Product created with its uploaded image.</StatusMessage>
+            <StatusMessage tone="success">
+              {t("adminProductCreate.productCreatedWithIts")}
+            </StatusMessage>
           ) : imageState.kind === "none" ? (
             <StatusMessage tone="success">
-              Product created without an image. You can add one later from the Product list.
+              {t("adminProductCreate.productCreatedWithoutAn")}
             </StatusMessage>
           ) : imageState.kind === "failed" ? (
             <StatusMessage tone="error">
-              Product created; image could not be uploaded. {imageState.message}
+              {t("adminProductCreate.imageUploadFailed", { detail: imageState.message })}
             </StatusMessage>
           ) : imageState.kind === "unknown" ? (
             <StatusMessage tone="error">
-              Product created; the image upload could not be confirmed. Check the current image
-              before retrying.
+              {t("adminProductCreate.productCreatedTheImage")}
             </StatusMessage>
           ) : (
             <StatusMessage tone="pending">
               {selectedFile === null
-                ? "Choose an image to upload for this Product."
-                : "The selected image has not been uploaded yet. Retry the upload when ready."}
+                ? t("adminProductCreate.chooseAnImageTo")
+                : t("adminProductCreate.theSelectedImageHas")}
             </StatusMessage>
           )}
           {hasPendingMedia ? (
@@ -280,26 +283,30 @@ export default function AdminProductCreate() {
                   onClick={() => void uploadSelectedImage(createdProduct, selectedFile)}
                   disabled={isBusy || selectedFile === null}
                 >
-                  {isUploading ? "Uploading image..." : "Retry image upload"}
+                  {isUploading
+                    ? t("adminProductCreate.uploadingImage")
+                    : t("adminProductCreate.retryImageUpload")}
                 </Button>
                 <Button
                   variant="secondary"
                   onClick={() => void reconcileCreatedProduct()}
                   disabled={isBusy}
                 >
-                  {isReconciling ? "Reloading..." : "Reload Product"}
+                  {isReconciling ? "Reloading..." : t("adminProductCreate.reloadProduct")}
                 </Button>
               </div>
             </>
           ) : null}
           <a className={backLinkClassName} href="/admin/products">
-            Go to Product list
+            {t("adminProductCreate.goToProductList")}
           </a>
         </div>
       ) : (
         <form className="grid gap-6" onSubmit={handleSubmit} aria-busy={isBusy} noValidate>
           <div className="grid gap-4 rounded-sm border-[1.5px] border-ink bg-surface p-5">
-            <h2 className="text-lg leading-[1.15] text-ink">Product details</h2>
+            <h2 className="text-lg leading-[1.15] text-ink">
+              {t("adminProductCreate.productDetails")}
+            </h2>
             <ProductFields
               idPrefix="admin-create"
               values={values}
@@ -326,13 +333,15 @@ export default function AdminProductCreate() {
           {createError !== null ? <StatusMessage tone="error">{createError}</StatusMessage> : null}
           <div className="flex flex-wrap items-center gap-3">
             <Button ref={submitButtonRef} type="submit" disabled={isBusy}>
-              {isCreating ? "Creating Product..." : "Create Product"}
+              {isCreating
+                ? t("adminProductCreate.creatingProduct")
+                : t("adminProductCreate.createProduct")}
             </Button>
             <a
               className="text-sm font-bold text-brand-dark underline decoration-brand decoration-2 underline-offset-4"
               href="/admin/products"
             >
-              Cancel
+              {t("adminProductCreate.cancel")}
             </a>
           </div>
         </form>

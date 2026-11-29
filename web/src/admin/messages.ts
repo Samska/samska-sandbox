@@ -1,4 +1,5 @@
 import { CatalogApiError } from "../catalog/catalogApi";
+import { t } from "../i18n/i18n";
 
 export function isNetworkError(error: unknown): boolean {
   return error instanceof CatalogApiError && error.kind === "network";
@@ -6,94 +7,94 @@ export function isNetworkError(error: unknown): boolean {
 
 export function adminLoadErrorMessage(error: unknown): string {
   if (error instanceof CatalogApiError && error.kind === "network") {
-    return "The Product service could not be reached. Try again.";
+    return t("messages.theProductServiceCould");
   }
 
   if (error instanceof CatalogApiError && error.kind === "invalid-response") {
-    return "The Product service returned an unexpected response. Try again.";
+    return t("messages.theProductServiceReturned");
   }
 
-  return "The Product service failed. Try again.";
+  return t("messages.theProductServiceFailed");
 }
 
 export function adminRefreshErrorMessage(): string {
-  return "The change was saved, but the Product list could not be refreshed. Retry Products to load the current list.";
+  return t("messages.theChangeWasSaved");
 }
 
 export function adminSaveErrorMessage(error: unknown): string {
   if (error instanceof CatalogApiError) {
     if (error.kind === "bad-request") {
-      return "Check the Product name, description, price, and media, then try again.";
+      return t("messages.checkTheProductName");
     }
 
     if (error.kind === "not-found") {
-      return "This Product no longer exists. Reload the Product list.";
+      return t("messages.thisProductNoLonger");
     }
 
     if (error.kind === "network") {
-      return "The Product service could not be reached. Try again.";
+      return t("messages.theProductServiceCould");
     }
 
     if (error.kind === "invalid-response") {
-      return "The Product service returned an unexpected response. Try again.";
+      return t("messages.theProductServiceReturned");
     }
   }
 
-  return "The Product service failed. Try again.";
+  return t("messages.theProductServiceFailed");
 }
 
 export function adminMediaErrorMessage(error: unknown): string {
   if (error instanceof CatalogApiError) {
     if (error.kind === "storage-full") {
-      return "Product image storage is full. Remove an uploaded image from another Product, then try again.";
+      return t("messages.productImageStorageIs");
     }
 
     if (error.kind === "too-large") {
-      return "The image was rejected because it is too large for the allowed limits. Try a smaller image.";
+      return t("messages.theImageWasRejected");
     }
 
     if (error.kind === "unsupported-media") {
-      return "Only JPEG images are accepted.";
+      return t("messages.onlyJPEGImagesAre");
     }
 
     if (error.kind === "bad-request") {
-      return "The image could not be read. Choose a valid JPEG file.";
+      return t("messages.theImageCouldNot");
     }
 
     if (error.kind === "not-found") {
-      return "This Product no longer exists. Reload the Product list.";
+      return t("messages.thisProductNoLonger");
     }
 
     if (error.kind === "network") {
-      return "The Product service could not be reached. The image change could not be confirmed; check the current image before trying again.";
+      return t("messages.theProductServiceCould2");
     }
 
     if (error.kind === "invalid-response") {
-      return "The Product service returned an unexpected response. Try again.";
+      return t("messages.theProductServiceReturned");
     }
   }
 
-  return "The Product service failed. Try again.";
+  return t("messages.theProductServiceFailed");
 }
 
 export function adminDeleteErrorMessage(error: unknown): string {
   if (error instanceof CatalogApiError) {
     if (error.kind === "conflict") {
-      return "This Product is in your Cart. Remove it from the Cart in the Market, then try again.";
+      return t("messages.thisProductIsIn");
     }
 
     if (error.kind === "not-found") {
-      return "This Product no longer exists. Reload the Product list.";
+      return t("messages.thisProductNoLonger");
     }
 
     if (error.kind === "network") {
-      return "The Product service could not be reached. Try again.";
+      return t("messages.theProductServiceCould");
     }
 
     if (error.kind === "invalid-response") {
-      return "The Product service returned an unexpected response. Try again.";
+      return t("messages.theProductServiceReturned");
     }
   }
 
-  return "The Product service failed. Try again.";
+  return t("messages.theProductServiceFailed");
 }

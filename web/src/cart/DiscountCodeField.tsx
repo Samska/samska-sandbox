@@ -35,7 +35,7 @@ export default function DiscountCodeField({
     event.preventDefault();
 
     if (code.trim() === "") {
-      setError("Enter a code.");
+      setError(t("discountCodeField.enterCode"));
       return;
     }
 
@@ -62,7 +62,7 @@ export default function DiscountCodeField({
           <StatusMessage tone="success">{t("discountCodeField.codeApplied")}</StatusMessage>
         ) : (
           <StatusMessage tone="error">
-            {discountProblemMessage(problem) ?? "This code cannot be used."}
+            {discountProblemMessage(problem) ?? t("discountCodeField.cannotUse")}
           </StatusMessage>
         )}
       </div>

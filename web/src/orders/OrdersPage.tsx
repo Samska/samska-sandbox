@@ -116,7 +116,7 @@ export default function OrdersPage() {
             }}
             className="min-h-10 rounded-full border-[1.5px] border-ink px-3 font-mono text-[0.72rem] uppercase tracking-[0.06em] aria-pressed:bg-ink aria-pressed:text-canvas"
           >
-            {value === "ALL" ? "All" : statusLabel[value]}
+            {value === "ALL" ? t("ordersPage.all") : statusLabel[value]}
           </button>
         ))}
       </div>

@@ -10,6 +10,8 @@ import {
   type AuditEntry,
   type AuditKind,
 } from "./auditApi";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 type Load =
   | { state: "loading" }
@@ -18,6 +20,7 @@ type Load =
 type Filter = AuditKind | "ALL";
 
 export default function AdminAuditLog() {
+  useLanguage();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [filter, setFilter] = useState<Filter>("ALL");
   const [page, setPage] = useState(1);
@@ -71,12 +74,14 @@ export default function AdminAuditLog() {
         tabIndex={-1}
         className="text-[clamp(1.5rem,3vw,2.125rem)] tracking-[-0.025em] text-ink"
       >
-        Audit log
+        {t("adminAuditLog.auditLog")}
       </h1>
-      <p className="max-w-prose text-muted">
-        What changed, when and by whom. The log is read-only: entries cannot be edited or deleted.
-      </p>
-      <div role="group" aria-label="Filter by action type" className="flex flex-wrap gap-2">
+      <p className="max-w-prose text-muted">{t("adminAuditLog.whatChangedWhenAnd")}</p>
+      <div
+        role="group"
+        aria-label={t("adminAuditLog.filterByActionType")}
+        className="flex flex-wrap gap-2"
+      >
         {(["ALL", ...auditKinds] as Filter[]).map((value) => (
           <button
             key={value}
@@ -85,26 +90,27 @@ export default function AdminAuditLog() {
             onClick={() => changeFilter(value)}
             className="min-h-10 rounded-full border-[1.5px] border-ink px-3 font-mono text-[0.72rem] uppercase tracking-[0.06em] aria-pressed:bg-ink aria-pressed:text-canvas"
           >
-            {value === "ALL" ? "All" : auditKindLabel[value]}
+            {value === "ALL" ? t("adminAuditLog.all") : auditKindLabel[value]}
           </button>
         ))}
       </div>
       {load.state === "loading" ? (
-        <StatusMessage tone="pending">Loading the audit log...</StatusMessage>
+        <StatusMessage tone="pending">{t("adminAuditLog.loadingTheAuditLog")}</StatusMessage>
       ) : null}
       {load.state === "error" ? (
         <StatusMessage tone="error">
-          {load.forbidden
-            ? "Your account cannot read the audit log."
-            : "The audit log could not be loaded. Reload the page to try again."}
+          {load.forbidden ? t("adminAuditLog.forbidden") : t("adminAuditLog.loadFailed")}
         </StatusMessage>
       ) : null}
       {load.state === "ready" ? (
         <>
           {load.entries.length === 0 ? (
-            <p className="text-muted">No entries yet.</p>
+            <p className="text-muted">{t("adminAuditLog.noEntriesYet")}</p>
           ) : (
-            <ul className="m-0 grid list-none gap-3 p-0" aria-label="Audit entries">
+            <ul
+              className="m-0 grid list-none gap-3 p-0"
+              aria-label={t("adminAuditLog.auditEntries")}
+            >
               {load.entries.map((entry) => (
                 <li
                   key={entry.id}
@@ -126,7 +132,7 @@ export default function AdminAuditLog() {
             size={load.size}
             total={load.total}
             onPageChange={setPage}
-            label="Audit log pagination"
+            label={t("adminAuditLog.auditLogPagination")}
           />
         </>
       ) : null}

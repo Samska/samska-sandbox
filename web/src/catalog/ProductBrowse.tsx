@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from "react";
 import StockBadge, { isSoldOut } from "./StockBadge";
 import {
   productCategories,
+  productCategoryLabel,
   productSortLabels,
   productSorts,
   type ProductCategory,
@@ -153,7 +154,7 @@ export default function ProductBrowse({
                 onClick={() => onCategoryChange(value)}
                 className="min-h-11 rounded-full border-[1.5px] border-ink px-4 font-mono text-[0.72rem] uppercase tracking-[0.06em] aria-pressed:bg-ink aria-pressed:text-canvas"
               >
-                {value === "" ? "All" : value}
+                {value === "" ? t("catalog.category.all") : productCategoryLabel(value)}
               </button>
             ))}
           </div>

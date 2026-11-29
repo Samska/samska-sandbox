@@ -18,6 +18,8 @@ import {
   adminRefreshErrorMessage,
 } from "./messages";
 import EmptyState, { EmptyNote, EmptyTitle, emptyActionClassName } from "../ui/EmptyState";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 type FocusTarget =
   | { kind: "delete-button"; productId: string }
@@ -27,6 +29,7 @@ type FocusTarget =
 const PRODUCTS_HEADING_ID = "admin-products-heading";
 
 export default function AdminProducts() {
+  useLanguage();
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -95,7 +98,8 @@ export default function AdminProducts() {
 
   async function confirmDeletion(productId: string) {
     const displayOrder = visibleProducts.map((product) => product.id);
-    const removedName = products.find((product) => product.id === productId)?.name ?? "Product";
+    const removedName =
+      products.find((product) => product.id === productId)?.name ?? t("adminProducts.product");
 
     setIsDeleting(true);
     setDeleteError(null);
@@ -104,7 +108,7 @@ export default function AdminProducts() {
 
     try {
       await deleteProduct(productId);
-      setNotice(`${removedName} was deleted.`);
+      setNotice(t("adminProducts.deleted", { name: removedName }));
       setConfirmingDeleteId(null);
       pendingFocusRef.current = adjacentDeleteTarget(displayOrder, productId);
       await refreshProductsAfterMutation();
@@ -130,45 +134,46 @@ export default function AdminProducts() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="grid gap-1.5">
           <p className="font-mono text-[0.75rem] font-medium uppercase tracking-[0.14em] text-muted">
-            Admin
+            {t("adminProducts.admin")}
           </p>
           <h1
             id="admin-heading"
             className="text-[clamp(1.75rem,3.5vw,2.5rem)] leading-[1.1] tracking-[-0.03em] text-ink"
           >
-            Product management
+            {t("adminProducts.productManagement")}
           </h1>
-          <p className="max-w-prose text-muted">
-            Find, edit, and delete Products. The Market and Admin share the same Catalog.
-          </p>
+          <p className="max-w-prose text-muted">{t("adminProducts.findEditAndDelete")}</p>
         </div>
         <a
           className="inline-flex min-h-11 items-center justify-center rounded-sm border-[1.5px] border-ink bg-brand px-4 py-2.5 font-mono text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-on-brand no-underline shadow-[0_3px_0_var(--color-ink)] hover:bg-ink hover:text-canvas"
           href="/admin/products/new"
         >
-          Create Product
+          {t("adminProducts.createProduct")}
         </a>
       </div>
       <section className="grid gap-4" aria-labelledby={PRODUCTS_HEADING_ID} aria-busy={isBusy}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id={PRODUCTS_HEADING_ID} tabIndex={-1} className="text-lg leading-[1.15] text-ink">
-            Products
+            {t("adminProducts.products")}
           </h2>
           {!isLoading && loadError === null && products.length > 0 ? (
             <p className="rounded-full border-[1.5px] border-ink bg-surface px-3.5 py-1.5 text-sm font-bold text-muted">
               {normalizedSearch.length === 0
                 ? `${products.length} ${products.length === 1 ? "product" : "products"}`
-                : `${visibleProducts.length} of ${products.length} products match`}
+                : t("adminProducts.match", {
+                    shown: visibleProducts.length,
+                    total: products.length,
+                  })}
             </p>
           ) : null}
         </div>
         <div className="grid gap-3 min-[36rem]:grid-cols-[minmax(0,24rem)_auto] min-[36rem]:items-end">
-          <FormField id="admin-search" label="Search Products by name" error={null}>
+          <FormField id="admin-search" label={t("adminProducts.searchProductsByName")} error={null}>
             {(control) => (
               <input
                 {...control}
                 type="search"
-                placeholder="Search by name"
+                placeholder={t("adminProducts.searchByName")}
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
                 disabled={isBusy}
@@ -182,33 +187,35 @@ export default function AdminProducts() {
               onClick={() => setSearchTerm("")}
               disabled={isBusy}
             >
-              Clear search
+              {t("adminProducts.clearSearch")}
             </Button>
           ) : null}
         </div>
         {notice !== null ? <StatusMessage tone="success">{notice}</StatusMessage> : null}
-        {isLoading ? <StatusMessage tone="neutral">Loading Products...</StatusMessage> : null}
+        {isLoading ? (
+          <StatusMessage tone="neutral">{t("adminProducts.loadingProducts")}</StatusMessage>
+        ) : null}
         {loadError !== null ? (
           <div className="grid gap-3">
             <StatusMessage tone="error">{loadError}</StatusMessage>
             <Button onClick={() => void refreshProducts()} disabled={isLoading}>
-              Retry Products
+              {t("adminProducts.retryProducts")}
             </Button>
           </div>
         ) : null}
         {!isLoading && loadError === null && products.length === 0 ? (
           <EmptyState>
-            <EmptyTitle>No Products exist yet.</EmptyTitle>
-            <EmptyNote>Use Create Product to add the first Product to the Catalog.</EmptyNote>
+            <EmptyTitle>{t("adminProducts.noProductsExistYet")}</EmptyTitle>
+            <EmptyNote>{t("adminProducts.useCreateProductTo")}</EmptyNote>
             <a className={emptyActionClassName} href="/admin/products/new">
-              Create the first Product
+              {t("adminProducts.createTheFirstProduct")}
             </a>
           </EmptyState>
         ) : null}
         {!isLoading && loadError === null && products.length > 0 && visibleProducts.length === 0 ? (
           <EmptyState>
-            <EmptyTitle>No Products match &ldquo;{searchTerm.trim()}&rdquo;.</EmptyTitle>
-            <EmptyNote>Clear the search to see the full Product list.</EmptyNote>
+            <EmptyTitle>{t("adminProducts.noMatch", { term: searchTerm.trim() })}</EmptyTitle>
+            <EmptyNote>{t("adminProducts.clearTheSearchTo")}</EmptyNote>
           </EmptyState>
         ) : null}
         {!isLoading && loadError === null && visibleProducts.length > 0 ? (
@@ -236,9 +243,9 @@ export default function AdminProducts() {
                       id={`admin-edit-${product.id}`}
                       className="inline-flex min-h-10 items-center justify-center rounded-sm border-[1.5px] border-ink bg-surface px-3 font-mono text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink no-underline hover:bg-ink hover:text-canvas"
                       href={`/admin/products/${encodeURIComponent(product.id)}/edit`}
-                      aria-label={`Edit ${product.name}`}
+                      aria-label={t("adminProducts.edit", { name: product.name })}
                     >
-                      Edit
+                      {t("adminProducts.edit")}
                     </a>
                     <Button
                       id={`admin-delete-${product.id}`}
@@ -246,9 +253,9 @@ export default function AdminProducts() {
                       size="sm"
                       onClick={() => requestDeletion(product.id)}
                       disabled={isBusy}
-                      aria-label={`Delete ${product.name}`}
+                      aria-label={t("adminProducts.delete", { name: product.name })}
                     >
-                      Delete
+                      {t("adminProducts.delete")}
                     </Button>
                   </div>
                 </div>
@@ -275,14 +282,16 @@ export default function AdminProducts() {
 
 function imageStateLabel(product: ProductResponse): string {
   if (product.uploadedMediaId !== null) {
-    return "Uploaded image";
+    return t("adminProducts.uploadedImage");
   }
 
   if (product.mediaKey === null) {
-    return "No image";
+    return t("adminProducts.noImage");
   }
 
-  return hasCuratedMedia(product.mediaKey) ? "Catalog image" : "Placeholder (image file not found)";
+  return hasCuratedMedia(product.mediaKey)
+    ? t("adminProducts.catalogImage")
+    : t("adminProducts.placeholderImageFileNot");
 }
 
 function DeleteConfirmation({
@@ -300,6 +309,7 @@ function DeleteConfirmation({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  useLanguage();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const headingId = `admin-confirm-heading-${product.id}`;
 
@@ -314,11 +324,10 @@ function DeleteConfirmation({
       aria-labelledby={headingId}
     >
       <h4 id={headingId} ref={headingRef} tabIndex={-1} className="font-bold text-ink">
-        Delete this Product?
+        {t("adminProducts.deleteThisProduct")}
       </h4>
       <p className="text-sm text-muted">
-        {product.name} will be removed from the Catalog and later Market browsing. This cannot be
-        undone.
+        {t("adminProducts.deleteWarning", { name: product.name })}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -328,7 +337,7 @@ function DeleteConfirmation({
           onClick={onCancel}
           disabled={isPending}
         >
-          Cancel
+          {t("adminProducts.cancel")}
         </Button>
         <Button
           id={`admin-confirm-delete-${product.id}`}
@@ -337,7 +346,7 @@ function DeleteConfirmation({
           onClick={onConfirm}
           disabled={isPending}
         >
-          {isPending ? "Deleting Product..." : "Delete Product"}
+          {isPending ? t("adminProducts.deletingProduct") : t("adminProducts.deleteProduct")}
         </Button>
       </div>
       {error !== null ? (
@@ -350,7 +359,7 @@ function DeleteConfirmation({
                 className="text-brand-dark underline decoration-brand decoration-2 underline-offset-4"
                 href="/"
               >
-                Go to Market
+                {t("adminProducts.goToMarket")}
               </a>
             </>
           ) : null}

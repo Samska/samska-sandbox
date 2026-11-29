@@ -30,6 +30,8 @@ import StatusMessage from "../ui/StatusMessage";
 import Button from "../ui/Button";
 import { catalogBrowseErrorMessage, cartErrorMessage, discountErrorMessage } from "./messages";
 import { checkoutPath, marketPath, navigateTo, usePath } from "../journey/routes";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 // Checkout and the order receipt are only needed after the visitor leaves the Market.
 const CheckoutReview = lazy(() => import("../checkout/CheckoutReview"));
@@ -64,6 +66,7 @@ function viewFromLocation(): ProductView {
 }
 
 export default function Catalog() {
+  useLanguage();
   const auth = useAuth();
   const anonymous = auth.state.status === "anonymous";
   const path = usePath();
@@ -319,7 +322,7 @@ export default function Catalog() {
 
     try {
       setCart(await addCartItem(product.id, 1, variantId));
-      setCartNotice(`${product.name} added to your Cart.`);
+      setCartNotice(t("catalog.addedToCart", { name: product.name }));
     } catch (caughtError) {
       setCartError(cartErrorMessage(caughtError));
     } finally {
@@ -336,7 +339,7 @@ export default function Catalog() {
 
     try {
       setCart(await updateCartItem(productId, quantity, variantId));
-      setCartNotice("Cart updated.");
+      setCartNotice(t("catalog.cartUpdated"));
     } catch (caughtError) {
       setCartError(cartErrorMessage(caughtError));
     } finally {
@@ -353,7 +356,7 @@ export default function Catalog() {
 
     try {
       setCart(await removeCartItem(productId, variantId));
-      setCartNotice("Item removed from your Cart.");
+      setCartNotice(t("catalog.itemRemoved"));
     } catch (caughtError) {
       setCartError(cartErrorMessage(caughtError));
     } finally {
@@ -388,7 +391,7 @@ export default function Catalog() {
 
     try {
       setCart(await removeDiscountCode());
-      setCartNotice("Discount code removed.");
+      setCartNotice(t("catalog.discountRemoved"));
     } catch (caughtError) {
       setCartError(cartErrorMessage(caughtError));
     } finally {
@@ -455,7 +458,9 @@ export default function Catalog() {
   if (isCheckoutPath) {
     return (
       <div className="grid gap-6">
-        <Suspense fallback={<StatusMessage tone="pending">Loading checkout...</StatusMessage>}>
+        <Suspense
+          fallback={<StatusMessage tone="pending">{t("catalog.loadingCheckout")}</StatusMessage>}
+        >
           {placedOrder !== null ? (
             <OrderResult
               order={placedOrder}
@@ -569,6 +574,7 @@ function CheckoutLoadingCard({
   onRetry: () => void;
   onBackToMarket: () => void;
 }) {
+  useLanguage();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -587,20 +593,20 @@ function CheckoutLoadingCard({
         tabIndex={-1}
         className="text-[clamp(1.5rem,3vw,2.125rem)] leading-[1.15] tracking-[-0.025em] text-ink"
       >
-        Checkout
+        {t("catalog.checkout")}
       </h1>
       {error !== null ? (
         <div className="grid gap-3">
           <StatusMessage tone="error">{error}</StatusMessage>
           <Button onClick={onRetry} disabled={isPending}>
-            Reload Cart
+            {t("catalog.reloadCart")}
           </Button>
         </div>
       ) : (
-        <StatusMessage tone="pending">Loading your Cart...</StatusMessage>
+        <StatusMessage tone="pending">{t("catalog.loadingYourCart")}</StatusMessage>
       )}
       <Button variant="quiet" onClick={onBackToMarket}>
-        Back to Market
+        {t("catalog.backToMarket")}
       </Button>
     </section>
   );

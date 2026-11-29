@@ -27,7 +27,7 @@ export default function Pager({
   size,
   total,
   onPageChange,
-  label = "Pagination",
+  label = t("pager.pagination"),
 }: {
   page: number;
   size: number;

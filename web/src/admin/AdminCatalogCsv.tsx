@@ -10,6 +10,8 @@ import {
   type ImportApplied,
   type ImportPreview,
 } from "./catalogCsvApi";
+import { t, tCount } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 type Step =
   | { name: "start" }
@@ -17,14 +19,15 @@ type Step =
   | { name: "preview"; fileName: string; csv: string; preview: ImportPreview }
   | { name: "done"; applied: ImportApplied };
 
-const resultLabel = {
-  NEW: "New",
-  UPDATE: "Update",
-  UNCHANGED: "No change",
-  ERROR: "Error",
+const resultLabelKeys = {
+  NEW: "adminCatalogCsv.result.NEW",
+  UPDATE: "adminCatalogCsv.result.UPDATE",
+  UNCHANGED: "adminCatalogCsv.result.UNCHANGED",
+  ERROR: "adminCatalogCsv.result.ERROR",
 } as const;
 
 export default function AdminCatalogCsv() {
+  useLanguage();
   const [step, setStep] = useState<Step>({ name: "start" });
   const [failure, setFailure] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -66,11 +69,11 @@ export default function AdminCatalogCsv() {
     setFailure(null);
 
     if (file.size > maxCsvBytes) {
-      setFailure("The file is larger than 1 MB.");
+      setFailure(t("adminCatalogCsv.tooLarge"));
       return;
     }
 
-    setStep({ name: "working", text: "Reading the file..." });
+    setStep({ name: "working", text: t("adminCatalogCsv.reading") });
 
     try {
       const csv = await readText(file);
@@ -102,33 +105,27 @@ export default function AdminCatalogCsv() {
         tabIndex={-1}
         className="text-[clamp(1.5rem,3vw,2.125rem)] tracking-[-0.025em] text-ink"
       >
-        Catalog CSV
+        {t("adminCatalogCsv.catalogCSV")}
       </h1>
       {failure !== null ? <StatusMessage tone="error">{failure}</StatusMessage> : null}
       {step.name === "working" ? <StatusMessage tone="pending">{step.text}</StatusMessage> : null}
       {step.name === "start" ? (
         <div className="grid gap-5 md:grid-cols-2">
           <div className="grid content-start gap-3 rounded-sm border-[1.5px] border-ink bg-surface p-5">
-            <h2 className="text-lg text-ink">Export</h2>
-            <p className="text-muted">
-              All products as CSV: number, name, category, price, stock and description. Cells that
-              start with = + - or @ are prefixed so spreadsheets do not run them.
-            </p>
+            <h2 className="text-lg text-ink">{t("adminCatalogCsv.export")}</h2>
+            <p className="text-muted">{t("adminCatalogCsv.allProductsAsCSV")}</p>
             <div>
               <Button onClick={() => void handleExport()} disabled={exporting}>
-                Export CSV
+                {t("adminCatalogCsv.exportCSV")}
               </Button>
             </div>
           </div>
           <div className="grid content-start gap-3 rounded-sm border-[1.5px] border-ink bg-surface p-5">
-            <h2 className="text-lg text-ink">Import</h2>
-            <p className="text-muted">
-              UTF-8, up to 500 rows and 1 MB. A row with a number updates that product; a row
-              without one creates a product. You review the result before anything changes.
-            </p>
+            <h2 className="text-lg text-ink">{t("adminCatalogCsv.import")}</h2>
+            <p className="text-muted">{t("adminCatalogCsv.utf8UpTo")}</p>
             <label className="grid gap-1.5">
               <span className="font-mono text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-muted">
-                Choose a CSV file
+                {t("adminCatalogCsv.chooseACSVFile")}
               </span>
               <input
                 type="file"
@@ -150,19 +147,22 @@ export default function AdminCatalogCsv() {
       {step.name === "done" ? (
         <div className="grid gap-3">
           <StatusMessage tone="success">
-            Import applied: {step.applied.updated} updated, {step.applied.created} created,{" "}
-            {step.applied.unchanged} unchanged.
+            {t("adminCatalogCsv.applied", {
+              updated: step.applied.updated,
+              created: step.applied.created,
+              unchanged: step.applied.unchanged,
+            })}
           </StatusMessage>
           <p className="flex gap-4">
             <a className="font-bold underline" href="/admin/audit-log">
-              View audit log
+              {t("adminCatalogCsv.viewAuditLog")}
             </a>
             <button
               type="button"
               className="font-bold underline"
               onClick={() => setStep({ name: "start" })}
             >
-              Import another file
+              {t("adminCatalogCsv.importAnotherFile")}
             </button>
           </p>
         </div>
@@ -180,6 +180,7 @@ function Review({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  useLanguage();
   const { preview } = step;
   const blocked = preview.errors > 0;
 
@@ -187,42 +188,43 @@ function Review({
     <div className="grid gap-4">
       {blocked ? (
         <StatusMessage tone="error">
-          {preview.errors} {preview.errors === 1 ? "row has" : "rows have"} errors. Nothing was
-          imported. Fix the file and choose it again.
+          {tCount("adminCatalogCsv.errors", preview.errors)}
         </StatusMessage>
       ) : (
         <StatusMessage tone="success">
-          Preview: {preview.updated} {preview.updated === 1 ? "update" : "updates"},{" "}
-          {preview.created} new, {preview.unchanged} unchanged. Review the rows, then confirm.
+          {tCount("adminCatalogCsv.preview", preview.updated, {
+            created: preview.created,
+            unchanged: preview.unchanged,
+          })}
         </StatusMessage>
       )}
       <div className="overflow-x-auto rounded-sm border-[1.5px] border-ink bg-surface">
         <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
           <caption className="p-3 text-left font-mono text-xs text-muted">
-            {step.fileName} · {preview.rows.length} {preview.rows.length === 1 ? "row" : "rows"}
+            {tCount("adminCatalogCsv.rowCount", preview.rows.length, { file: step.fileName })}
           </caption>
           <thead>
             <tr className="border-b border-border font-mono text-xs uppercase tracking-[0.06em] text-muted">
               <th scope="col" className="p-2">
-                Line
+                {t("adminCatalogCsv.line")}
               </th>
               <th scope="col" className="p-2">
-                No.
+                {t("adminCatalogCsv.no")}
               </th>
               <th scope="col" className="p-2">
-                Name
+                {t("adminCatalogCsv.name")}
               </th>
               <th scope="col" className="p-2">
-                Category
+                {t("adminCatalogCsv.category")}
               </th>
               <th scope="col" className="p-2">
-                Price
+                {t("adminCatalogCsv.price")}
               </th>
               <th scope="col" className="p-2">
-                Stock
+                {t("adminCatalogCsv.stock")}
               </th>
               <th scope="col" className="p-2">
-                Result
+                {t("adminCatalogCsv.result")}
               </th>
             </tr>
           </thead>
@@ -237,7 +239,7 @@ function Review({
                 <td className="p-2 font-mono">{row.stock}</td>
                 <td className="p-2">
                   <span className="rounded-[3px] border-[1.5px] border-ink px-1.5 font-mono text-xs font-semibold uppercase">
-                    {resultLabel[row.result]}
+                    {t(resultLabelKeys[row.result])}
                   </span>
                   {row.message === "" ? null : (
                     <span className="ml-2 font-bold">{row.message}</span>
@@ -250,10 +252,10 @@ function Review({
       </div>
       <div className="flex gap-3">
         <Button onClick={onConfirm} disabled={blocked}>
-          Confirm import
+          {t("adminCatalogCsv.confirmImport")}
         </Button>
         <Button variant="quiet" onClick={onCancel}>
-          Cancel
+          {t("adminCatalogCsv.cancel")}
         </Button>
       </div>
     </div>
@@ -264,7 +266,7 @@ function readText(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new CsvError("invalid-file", "The file could not be read."));
+    reader.onerror = () => reject(new CsvError("invalid-file", t("adminCatalogCsv.cannotRead")));
     reader.readAsText(file, "utf-8");
   });
 }
@@ -273,15 +275,15 @@ function message(error: unknown): string {
   if (error instanceof CsvError) {
     switch (error.kind) {
       case "invalid-file":
-        return error.detail ?? "The file cannot be read as a catalog.";
+        return error.detail ?? t("adminCatalogCsv.notCatalog");
       case "has-errors":
-        return "The file has rows with errors. Nothing was imported.";
+        return t("adminCatalogCsv.hasErrors");
       case "forbidden":
-        return "Your account cannot manage the catalog.";
+        return t("adminCatalogCsv.forbidden");
       case "network":
-        return "The store could not be reached. Try again.";
+        return t("adminCatalogCsv.network");
     }
   }
 
-  return "The request failed. Try again.";
+  return t("adminCatalogCsv.requestFailed");
 }
