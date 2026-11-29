@@ -1,6 +1,12 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { xsrfHeaders } from "./session";
 
+/** Narrows the Market to one Product by name, so the test does not depend on which page it falls on. */
+export async function searchMarket(page: Page, name: string): Promise<void> {
+  await page.getByRole("searchbox", { name: "Search Products by name" }).fill(name);
+  await expect(page.getByRole("heading", { name, level: 3 })).toBeVisible();
+}
+
 export interface ProductFixture {
   id: string;
   name: string;
@@ -9,6 +15,7 @@ export interface ProductFixture {
 
 export interface CartItemDto {
   productId: string;
+  variantId?: string | null;
   name: string;
   quantity: number;
   unitPrice: number;
@@ -64,9 +71,13 @@ export async function clearCart(request: APIRequestContext): Promise<CartDto> {
   const initial = await getCart(request);
 
   for (const item of initial.items) {
-    const response = await request.delete(`/api/cart/items/${encodeURIComponent(item.productId)}`, {
-      headers: await xsrfHeaders(request),
-    });
+    const query = item.variantId ? `?variantId=${encodeURIComponent(item.variantId)}` : "";
+    const response = await request.delete(
+      `/api/cart/items/${encodeURIComponent(item.productId)}${query}`,
+      {
+        headers: await xsrfHeaders(request),
+      },
+    );
     expect(response.status(), `remove ${item.productId} from cart`).toBe(200);
   }
 
@@ -101,6 +112,24 @@ export function trackTransactionalRequests(page: Page): TransactionalRequestCoun
   };
 }
 
+/** A made-up address for tests; it is not a real person or place. */
+export const e2eAddress = {
+  fullName: "Test Buyer",
+  line: "1 Example Street",
+  city: "Exampleville",
+  postalCode: "12345",
+  country: "Testland",
+};
+
+/** Types the test address into the checkout form. */
+export async function fillCheckoutAddress(page: Page): Promise<void> {
+  await page.getByLabel("Full name").fill(e2eAddress.fullName);
+  await page.getByLabel("Address", { exact: true }).fill(e2eAddress.line);
+  await page.getByLabel("City").fill(e2eAddress.city);
+  await page.getByLabel("Postal code").fill(e2eAddress.postalCode);
+  await page.getByLabel("Country").fill(e2eAddress.country);
+}
+
 // Places an Order for the signed-in account through the existing APIs, so tests about Order history do not repeat the whole browser journey.
 export async function createOrderViaApi(
   request: APIRequestContext,
@@ -113,7 +142,11 @@ export async function createOrderViaApi(
   const cart = (await added.json()) as CartDto;
 
   const order = await request.post("/api/orders", {
-    data: { requestId: crypto.randomUUID(), cartRevision: cart.revision },
+    data: {
+      requestId: crypto.randomUUID(),
+      cartRevision: cart.revision,
+      address: e2eAddress,
+    },
     headers,
   });
   expect(order.status(), "place order").toBe(201);

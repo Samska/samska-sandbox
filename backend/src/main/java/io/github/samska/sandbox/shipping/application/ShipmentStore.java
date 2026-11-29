@@ -6,20 +6,26 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import io.github.samska.sandbox.order.ShippingAddress;
+import io.github.samska.sandbox.paging.Page;
+import io.github.samska.sandbox.paging.PageRequest;
 import io.github.samska.sandbox.shipping.OrderStatus;
 import io.github.samska.sandbox.shipping.Shipment;
 
 /** Stored Order statuses. The customer methods see only the signed-in account's Orders. */
 public interface ShipmentStore {
 
-    /** The signed-in account's Orders, newest first. */
-    List<HistoryEntry> history();
+    /**
+     * One page of the signed-in account's Orders, newest first, optionally only those in {@code status} and
+     * whose number matches {@code orderNumber} (null matches all).
+     */
+    Page<HistoryEntry> history(OrderStatus status, Long orderNumber, PageRequest request);
 
     /** The signed-in account's Order tracking; empty for an unknown or foreign Order. */
     Optional<Shipment> track(UUID orderId);
 
-    /** Every Order, newest first, optionally only those in one status. */
-    List<AdminOrder> listAll(OrderStatus status);
+    /** One page of every Order, newest first, with the same optional status and order number filters. */
+    Page<AdminOrder> listAll(OrderStatus status, Long orderNumber, PageRequest request);
 
     /**
      * Records the new status. Cancelling returns the Order's units to stock in the same transaction.
@@ -34,7 +40,7 @@ public interface ShipmentStore {
     }
 
     record AdminOrder(UUID orderId, long orderNumber, Instant createdAt, String customerEmail, BigDecimal total,
-            OrderStatus status, List<Line> lines) {
+            OrderStatus status, List<Line> lines, ShippingAddress shippingAddress, String note) {
     }
 
     record Line(String name, int quantity) {

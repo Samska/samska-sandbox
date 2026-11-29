@@ -127,7 +127,8 @@ class OrderPersistenceRestartTest {
     }
 
     private static String orderBody(UUID requestId, long cartRevision) {
-        return "{\"requestId\":\"" + requestId + "\",\"cartRevision\":" + cartRevision + "}";
+        return "{\"requestId\":\"" + requestId + "\",\"cartRevision\":" + cartRevision + ","
+                + io.github.samska.sandbox.support.TestAddresses.ADDRESS_MEMBER + "}";
     }
 
     private static String post(URI base, String path, String body, int expectedStatus) throws Exception {

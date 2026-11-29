@@ -106,6 +106,22 @@
   color-scheme: light;
 }
 
+/* A printed page is always ink on white, whatever theme the screen uses (SS-131). The tripled :root
+   outranks both dark rules above. */
+@media print {
+  :root:root:root {
+    color-scheme: light;
+    --color-canvas: #ffffff;
+    --color-surface: #ffffff;
+    --color-surface-muted: #ffffff;
+    --color-ink: #000000;
+    --color-muted: #333333;
+    --color-success: #000000;
+    --color-border: #000000;
+    --color-brand-text: #000000;
+  }
+}
+
 @layer base {
   * {
     box-sizing: border-box;
@@ -113,6 +129,21 @@
 
   html {
     scroll-behavior: smooth;
+  }
+
+  /* Honour the system setting: no smooth scrolling, transitions or animation (WCAG 2.3.3). */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 
   h1,

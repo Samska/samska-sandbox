@@ -182,6 +182,81 @@ class InMemoryProductStoreTest {
         assertThat(store.trackedMediaBytes()).isEqualTo(snapshot.media().byteLength());
     }
 
+    @Test
+    void keepsSeveralImagesInOrderWithTheFirstAsPrimaryAndEnforcesTheLimit() {
+        store.save(product(PRODUCT_ID, "Gallery"));
+        var images = new java.util.ArrayList<UploadedMedia>();
+        for (int index = 0; index < MediaLimits.MAX_IMAGES_PER_PRODUCT; index++) {
+            var image = media(10 + index);
+            images.add(image);
+            assertThat(store.addImage(PRODUCT_ID, image).result()).isEqualTo(MediaChangeResult.UPDATED);
+        }
+
+        var snapshot = store.findById(PRODUCT_ID).orElseThrow();
+        assertThat(snapshot.imageIds()).containsExactlyElementsOf(images.stream().map(UploadedMedia::id).toList());
+        assertThat(snapshot.uploadedMediaId()).isEqualTo(images.get(0).id());
+        assertThat(store.addImage(PRODUCT_ID, media(99)).result()).isEqualTo(MediaChangeResult.IMAGE_LIMIT_REACHED);
+        assertThat(store.findImage(PRODUCT_ID, images.get(3).id())).contains(images.get(3));
+        assertThat(store.findImage(PRODUCT_ID, UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void reordersImagesAndRefusesAnOrderThatIsNotAPermutation() {
+        store.save(product(PRODUCT_ID, "Gallery"));
+        var first = media(10);
+        var second = media(11);
+        var third = media(12);
+        store.addImage(PRODUCT_ID, first);
+        store.addImage(PRODUCT_ID, second);
+        store.addImage(PRODUCT_ID, third);
+
+        var change = store.reorderImages(PRODUCT_ID, java.util.List.of(third.id(), first.id(), second.id()));
+
+        assertThat(change.result()).isEqualTo(MediaChangeResult.UPDATED);
+        assertThat(change.snapshot().uploadedMediaId()).isEqualTo(third.id());
+        assertThat(change.snapshot().imageIds()).containsExactly(third.id(), first.id(), second.id());
+        assertThat(store.reorderImages(PRODUCT_ID, java.util.List.of(first.id(), second.id())).result())
+                .isEqualTo(MediaChangeResult.INVALID_ORDER);
+        assertThat(store.reorderImages(PRODUCT_ID, java.util.List.of(first.id(), first.id(), second.id())).result())
+                .isEqualTo(MediaChangeResult.INVALID_ORDER);
+        assertThat(store.findById(PRODUCT_ID).orElseThrow().imageIds()).containsExactly(third.id(), first.id(), second.id());
+    }
+
+    @Test
+    void removingThePrimaryPromotesTheNextImageAndFreesItsBytes() {
+        store.save(product(PRODUCT_ID, "Gallery"));
+        var first = media(10);
+        var second = media(20);
+        store.addImage(PRODUCT_ID, first);
+        store.addImage(PRODUCT_ID, second);
+
+        assertThat(store.removeImage(PRODUCT_ID, first.id())).isEqualTo(MediaChangeResult.REMOVED);
+
+        var snapshot = store.findById(PRODUCT_ID).orElseThrow();
+        assertThat(snapshot.uploadedMediaId()).isEqualTo(second.id());
+        assertThat(snapshot.imageIds()).containsExactly(second.id());
+        assertThat(store.trackedMediaBytes()).isEqualTo(second.byteLength());
+        assertThat(store.removeImage(PRODUCT_ID, first.id())).isEqualTo(MediaChangeResult.IMAGE_NOT_FOUND);
+        assertThat(store.removeImage(SECOND_PRODUCT_ID, second.id())).isEqualTo(MediaChangeResult.PRODUCT_NOT_FOUND);
+        assertThat(store.removeImage(PRODUCT_ID, second.id())).isEqualTo(MediaChangeResult.REMOVED);
+        assertThat(store.findById(PRODUCT_ID).orElseThrow().uploadedMediaId()).isNull();
+    }
+
+    @Test
+    void replacingMediaChangesOnlyThePrimaryImage() {
+        store.save(product(PRODUCT_ID, "Gallery"));
+        var first = media(10);
+        var second = media(20);
+        var replacement = media(30);
+        store.addImage(PRODUCT_ID, first);
+        store.addImage(PRODUCT_ID, second);
+
+        store.replaceMedia(PRODUCT_ID, replacement);
+
+        assertThat(store.findById(PRODUCT_ID).orElseThrow().imageIds()).containsExactly(replacement.id(), second.id());
+        assertThat(store.trackedMediaBytes()).isEqualTo(replacement.byteLength() + second.byteLength());
+    }
+
     private static Product product(ProductId id, String name) {
         return new Product(id, name, "A sample product", new BigDecimal("12.50"));
     }

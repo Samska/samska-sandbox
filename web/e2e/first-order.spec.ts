@@ -4,9 +4,11 @@ import {
   clearCart,
   createProduct,
   fetchOrderById,
+  fillCheckoutAddress,
   getCart,
   trackTransactionalRequests,
   type OrderDto,
+  searchMarket,
 } from "./fixtures";
 
 test.describe("First Order journey in a real browser", () => {
@@ -18,6 +20,7 @@ test.describe("First Order journey in a real browser", () => {
     // Market: add the synthetic Product to the Cart through the UI.
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Products", level: 1 })).toBeVisible();
+    await searchMarket(page, product.name);
     await page.getByRole("button", { name: `Add to Cart: ${product.name}` }).click();
     await expect(page.getByText(`${product.name} added to your Cart.`)).toBeVisible();
 
@@ -76,7 +79,8 @@ test.describe("First Order journey in a real browser", () => {
     await expect(page.getByText("Cart updated.")).toBeVisible();
     await expect(page.locator("#checkout dd")).toHaveText("$50.00");
 
-    // Placing the Order through keyboard activation approves it directly.
+    // Placing the Order needs a delivery address; keyboard activation approves it directly.
+    await fillCheckoutAddress(page);
     const placeOrder = page.getByRole("button", { name: "Place order" });
     await expect(placeOrder).toBeEnabled();
     await placeOrder.press("Enter");
@@ -91,6 +95,19 @@ test.describe("First Order journey in a real browser", () => {
     expect(orderId).toMatch(/^[0-9a-f-]{36}$/i);
     await expect(page.getByText("Order total: $50.00")).toBeVisible();
     await expect(page.getByText("× 4 · $12.50 each")).toBeVisible();
+
+    // The printed receipt keeps the Order and drops the app chrome (SS-131).
+    await page.emulateMedia({ media: "print", colorScheme: "dark" });
+    await expect(page.getByRole("banner")).toBeHidden();
+    await expect(page.getByRole("contentinfo")).toBeHidden();
+    await expect(page.getByRole("button", { name: "Print receipt" })).toBeHidden();
+    await expect(page.getByLabel(/^Order number /)).toBeVisible();
+    await expect(page.getByRole("region", { name: "Ship to" })).toBeVisible();
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
+      "rgb(255, 255, 255)",
+    );
+    await page.emulateMedia({ media: "screen", colorScheme: "light" });
+    await expect(page.getByRole("button", { name: "Print receipt" })).toBeVisible();
 
     const orderById = await fetchOrderById(request, orderId);
     expect(orderById.status()).toBe(200);

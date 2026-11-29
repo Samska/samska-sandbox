@@ -22,8 +22,12 @@ Update rule: this snapshot must be updated in the same change when project state
 ## Pending
 
 - Owner actions: run `scripts/setup-database-backup.ps1` once (secret and variable for the daily backup, SS-121) and practise a restore; Railway alerts and the two-step key variable in production and staging.
-- Owner decisions: keep or retire the VPS and Caddy path; the P2 items left from v1.1 (CodeQL results review, `security.txt` and audit log, coverage, Firefox and WebKit E2E, faster CI, release workflow, ADR index review).
+- SS-141 (in review) retires the VPS and Caddy path, which the Issue recommended; the owner confirms or reverses it in the pull request. The other P2 items left from v1.1 are v1.2 Issues.
+
+## v1.2 "A Better Store"
+
+The owner chose the full scope on 2026-11-28: all v1.2 candidate items plus the P2 items left from v1.1 (Issues SS-126 to SS-147, listed with the build order in the [roadmap](docs/ROADMAP.md)). Work lands on `staging`.
 
 ## Next step
 
-The owner finishes the pending actions, then chooses the scope of v1.2 from the [roadmap](docs/ROADMAP.md).
+Prototypes (SS-127) are merged. Pagination (SS-129) and the Market filters (SS-128) are merged into `staging`; the shipping address (SS-130) and the printable receipt (SS-131) are merged; the stock history and adjustments (SS-132) are merged; the Product gallery (SS-133) is merged; the Product variants (SS-135) are merged; the discount codes (SS-134) are merged; the audit log (SS-146), the catalog CSV (SS-136) and the web performance work (SS-140) are merged; the installable PWA (SS-139) is merged; the accessibility pass (SS-137) is merged; the Portuguese interface (SS-138, ADR 0028) is merged; the release workflow (SS-142), coverage reports (SS-143), the Firefox and WebKit journey (SS-144), the sharded CI (SS-145), the VPS retirement with `security.txt` and CSP reports (SS-141, pending owner confirmation) and the CodeQL notes (SS-147, alert count to confirm) are merged. Next: the `staging` to `main` promotion pull request for v1.2.0.

@@ -1,10 +1,13 @@
 import type { Ref } from "react";
-import type { CartResponse } from "./cartApi";
+import { lineKey, type CartResponse } from "./cartApi";
 import CartItemRow from "./CartItemRow";
-import { formatAmount } from "../formatAmount";
+import DiscountCodeField from "./DiscountCodeField";
+import CartTotals from "./CartTotals";
 import Button from "../ui/Button";
 import StatusMessage from "../ui/StatusMessage";
 import EmptyState, { EmptyNote, EmptyTitle } from "../ui/EmptyState";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 export default function CartPanel({
   cart,
@@ -13,6 +16,8 @@ export default function CartPanel({
   onRetry,
   onUpdateQuantity,
   onRemoveItem,
+  onApplyDiscount,
+  onRemoveDiscount,
   headingRef,
   onClose,
   onCheckout,
@@ -21,12 +26,15 @@ export default function CartPanel({
   isPending: boolean;
   error: string | null;
   onRetry: () => void;
-  onUpdateQuantity: (productId: string, quantity: number) => Promise<void>;
-  onRemoveItem: (productId: string) => Promise<void>;
+  onUpdateQuantity: (productId: string, quantity: number, variantId?: string) => Promise<void>;
+  onRemoveItem: (productId: string, variantId?: string) => Promise<void>;
+  onApplyDiscount?: (code: string) => Promise<string | null>;
+  onRemoveDiscount?: () => Promise<void>;
   headingRef?: Ref<HTMLHeadingElement>;
   onClose?: () => void;
   onCheckout?: () => void;
 }) {
+  useLanguage();
   const itemCount = cart?.items.reduce((total, item) => total + item.quantity, 0) ?? 0;
 
   return (
@@ -38,7 +46,7 @@ export default function CartPanel({
           tabIndex={-1}
           className="text-xl font-extrabold tracking-[-0.02em] text-ink"
         >
-          Your Cart
+          {t("cart.yourCart")}
         </h2>
         <div className="flex items-center gap-2">
           {cart !== null ? (
@@ -51,7 +59,7 @@ export default function CartPanel({
               type="button"
               className="grid h-9 w-9 place-items-center rounded-full border-[1.5px] border-ink bg-surface text-lg font-extrabold text-ink hover:bg-surface-muted"
               onClick={onClose}
-              aria-label="Close Cart"
+              aria-label={t("cart.closeCart")}
             >
               &times;
             </button>
@@ -59,31 +67,31 @@ export default function CartPanel({
         </div>
       </div>
       {isPending && cart === null ? (
-        <StatusMessage tone="neutral">Loading Cart...</StatusMessage>
+        <StatusMessage tone="neutral">{t("cart.loadingCart")}</StatusMessage>
       ) : null}
       {isPending && cart !== null ? (
-        <StatusMessage tone="pending">Updating Cart...</StatusMessage>
+        <StatusMessage tone="pending">{t("cart.updatingCart")}</StatusMessage>
       ) : null}
       {error !== null ? (
         <div className="grid gap-3">
           <StatusMessage tone="error">{error}</StatusMessage>
           <Button onClick={onRetry} disabled={isPending}>
-            Reload Cart
+            {t("cart.reloadCart")}
           </Button>
         </div>
       ) : null}
       {cart !== null && cart.items.length === 0 ? (
         <EmptyState>
-          <EmptyTitle>Your Cart is empty.</EmptyTitle>
-          <EmptyNote>Products you add from the storefront appear here.</EmptyNote>
+          <EmptyTitle>{t("cart.yourCartIsEmpty")}</EmptyTitle>
+          <EmptyNote>{t("cart.productsYouAddFrom")}</EmptyNote>
         </EmptyState>
       ) : null}
       {cart !== null && cart.items.length > 0 ? (
         <>
-          <ul className="grid list-none gap-3 p-0 m-0" aria-label="Cart items">
+          <ul className="grid list-none gap-3 p-0 m-0" aria-label={t("cart.cartItems")}>
             {cart.items.map((item) => (
               <CartItemRow
-                key={item.productId}
+                key={lineKey(item)}
                 item={item}
                 isPending={isPending}
                 onUpdateQuantity={onUpdateQuantity}
@@ -91,15 +99,19 @@ export default function CartPanel({
               />
             ))}
           </ul>
-          <dl className="flex items-baseline justify-between gap-4 rounded-sm bg-surface-muted px-4 py-3.5">
-            <dt className="text-sm font-bold uppercase tracking-[0.12em] text-muted">Total</dt>
-            <dd className="m-0 text-2xl font-extrabold tracking-[-0.02em] text-ink">
-              {formatAmount(cart.total)}
-            </dd>
-          </dl>
+          {onApplyDiscount === undefined || onRemoveDiscount === undefined ? null : (
+            <DiscountCodeField
+              idPrefix="cart"
+              cart={cart}
+              disabled={isPending}
+              onApply={onApplyDiscount}
+              onRemove={onRemoveDiscount}
+            />
+          )}
+          <CartTotals cart={cart} />
           {onCheckout === undefined ? null : (
             <Button className="w-full" onClick={onCheckout} disabled={isPending}>
-              Checkout
+              {t("cart.checkout")}
             </Button>
           )}
         </>

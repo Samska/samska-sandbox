@@ -13,6 +13,8 @@ import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import io.github.samska.sandbox.catalog.InvalidProductException;
+import io.github.samska.sandbox.catalog.application.ImageLimitReachedException;
+import io.github.samska.sandbox.catalog.application.InvalidImageOrderException;
 import io.github.samska.sandbox.catalog.application.InvalidMediaException;
 import io.github.samska.sandbox.catalog.application.MediaCapacityExceededException;
 import io.github.samska.sandbox.catalog.application.MediaNotFoundException;
@@ -20,6 +22,7 @@ import io.github.samska.sandbox.catalog.application.MediaTooLargeException;
 import io.github.samska.sandbox.catalog.application.ProductNotFoundException;
 import io.github.samska.sandbox.catalog.application.UnsupportedMediaTypeException;
 import io.github.samska.sandbox.coordination.ProductInCurrentCartException;
+import io.github.samska.sandbox.paging.InvalidPageRequestException;
 
 @RestControllerAdvice(assignableTypes = ProductController.class)
 public class ProductApiExceptionHandler {
@@ -27,6 +30,8 @@ public class ProductApiExceptionHandler {
     @ExceptionHandler({
             InvalidProductException.class,
             InvalidMediaException.class,
+            InvalidImageOrderException.class,
+            InvalidPageRequestException.class,
             HttpMessageNotReadableException.class,
             MethodArgumentTypeMismatchException.class,
             MissingServletRequestPartException.class,
@@ -55,6 +60,11 @@ public class ProductApiExceptionHandler {
     @ExceptionHandler(MediaCapacityExceededException.class)
     public ResponseEntity<MediaErrorResponse> handleMediaCapacityExceeded() {
         return ResponseEntity.status(413).body(MediaErrorResponse.storageCapacityExceeded());
+    }
+
+    @ExceptionHandler(ImageLimitReachedException.class)
+    public ResponseEntity<MediaErrorResponse> handleImageLimitReached() {
+        return ResponseEntity.status(409).body(MediaErrorResponse.imageLimitReached());
     }
 
     @ExceptionHandler(UnsupportedMediaTypeException.class)

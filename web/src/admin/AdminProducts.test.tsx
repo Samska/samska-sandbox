@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import AdminProducts from "./AdminProducts";
 import type { ProductResponse } from "../catalog/catalogApi";
+import { pageOf } from "../test/pages";
 
 const tote: ProductResponse = {
   id: "11111111-1111-1111-1111-111111111111",
@@ -35,8 +36,8 @@ function stubFetch(handlers: Handlers = {}) {
     const path = String(input);
     const method = options?.method ?? "GET";
 
-    if (path === "/api/products" && method === "GET") {
-      return Promise.resolve(handlers.list ? handlers.list() : response(200, [tote]));
+    if ((path === "/api/products" || path.startsWith("/api/products?")) && method === "GET") {
+      return Promise.resolve(handlers.list ? handlers.list() : response(200, pageOf([tote])));
     }
 
     if (path.startsWith("/api/products/") && method === "DELETE") {
@@ -58,7 +59,7 @@ function response(status: number, body?: unknown): Response {
 
 describe("AdminProducts", () => {
   it("lists Products as a compact management list with clear actions", async () => {
-    stubFetch({ list: () => Promise.resolve(response(200, [tote, pourOver])) });
+    stubFetch({ list: () => Promise.resolve(response(200, pageOf([tote, pourOver]))) });
     render(<AdminProducts />);
 
     expect(await screen.findByText(tote.name)).toBeInTheDocument();
@@ -89,7 +90,7 @@ describe("AdminProducts", () => {
   });
 
   it("shows a search hint and keeps price, stock and actions in one compact row", async () => {
-    stubFetch({ list: () => Promise.resolve(response(200, [{ ...tote, stock: 3 }])) });
+    stubFetch({ list: () => Promise.resolve(response(200, pageOf([{ ...tote, stock: 3 }]))) });
     render(<AdminProducts />);
 
     await screen.findByText(tote.name);
@@ -105,7 +106,7 @@ describe("AdminProducts", () => {
   });
 
   it("filters Products by name case-insensitively and clears the search", async () => {
-    stubFetch({ list: () => Promise.resolve(response(200, [tote, pourOver])) });
+    stubFetch({ list: () => Promise.resolve(response(200, pageOf([tote, pourOver]))) });
     render(<AdminProducts />);
 
     await screen.findByText(tote.name);
@@ -125,7 +126,7 @@ describe("AdminProducts", () => {
   });
 
   it("distinguishes an empty Catalog from no search matches", async () => {
-    stubFetch({ list: () => Promise.resolve(response(200, [])) });
+    stubFetch({ list: () => Promise.resolve(response(200, pageOf([]))) });
     render(<AdminProducts />);
 
     expect(await screen.findByText("No Products exist yet.")).toBeInTheDocument();
@@ -138,7 +139,7 @@ describe("AdminProducts", () => {
   });
 
   it("shows a no-match state without presenting an empty Catalog", async () => {
-    stubFetch({ list: () => Promise.resolve(response(200, [tote])) });
+    stubFetch({ list: () => Promise.resolve(response(200, pageOf([tote]))) });
     render(<AdminProducts />);
 
     await screen.findByText(tote.name);
@@ -160,7 +161,7 @@ describe("AdminProducts", () => {
           return Promise.resolve(response(500));
         }
 
-        return Promise.resolve(response(200, [tote]));
+        return Promise.resolve(response(200, pageOf([tote])));
       },
     });
     render(<AdminProducts />);
@@ -172,7 +173,7 @@ describe("AdminProducts", () => {
   });
 
   it("requires explicit confirmation and leaves the Product intact when cancelled", async () => {
-    const fetchMock = stubFetch({ list: () => Promise.resolve(response(200, [tote])) });
+    const fetchMock = stubFetch({ list: () => Promise.resolve(response(200, pageOf([tote]))) });
     render(<AdminProducts />);
 
     fireEvent.click(await screen.findByRole("button", { name: `Delete ${tote.name}` }));
@@ -195,8 +196,8 @@ describe("AdminProducts", () => {
       const path = String(input);
       const method = options?.method ?? "GET";
 
-      if (path === "/api/products" && method === "GET") {
-        return Promise.resolve(response(200, listed));
+      if ((path === "/api/products" || path.startsWith("/api/products?")) && method === "GET") {
+        return Promise.resolve(response(200, pageOf(listed)));
       }
 
       if (path === `/api/products/${tote.id}` && method === "DELETE") {
@@ -221,7 +222,7 @@ describe("AdminProducts", () => {
 
   it("explains a Cart conflict and keeps the Product in place", async () => {
     stubFetch({
-      list: () => Promise.resolve(response(200, [tote])),
+      list: () => Promise.resolve(response(200, pageOf([tote]))),
       remove: () => Promise.resolve(response(409)),
     });
     render(<AdminProducts />);
@@ -238,7 +239,7 @@ describe("AdminProducts", () => {
 
   it("reports a missing Product on delete", async () => {
     stubFetch({
-      list: () => Promise.resolve(response(200, [tote])),
+      list: () => Promise.resolve(response(200, pageOf([tote]))),
       remove: () => Promise.resolve(response(404)),
     });
     render(<AdminProducts />);
@@ -258,14 +259,14 @@ describe("AdminProducts", () => {
       const path = String(input);
       const method = options?.method ?? "GET";
 
-      if (path === "/api/products" && method === "GET") {
+      if ((path === "/api/products" || path.startsWith("/api/products?")) && method === "GET") {
         listCalls += 1;
 
         if (listCalls === 2) {
           return Promise.resolve(response(500));
         }
 
-        return Promise.resolve(response(200, listed));
+        return Promise.resolve(response(200, pageOf(listed)));
       }
 
       if (path === `/api/products/${tote.id}` && method === "DELETE") {

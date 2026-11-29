@@ -1,50 +1,68 @@
+import { t } from "../i18n/i18n";
 import { CatalogApiError } from "./catalogApi";
 import { CartApiError } from "../cart/cartApi";
+import { discountProblemMessage } from "../cart/discountMessages";
 
 export function catalogBrowseErrorMessage(error: unknown): string {
   if (error instanceof CatalogApiError && error.kind === "network") {
-    return "The Product service could not be reached. Try again.";
+    return t("catalogMessages.productUnreachable");
   }
 
   return generalErrorMessage(error);
 }
 
+export function discountErrorMessage(error: unknown): string {
+  if (error instanceof CartApiError) {
+    if (error.kind === "bad-request") {
+      return t("catalogMessages.addItemFirst");
+    }
+
+    const problem = discountProblemMessage(error.kind);
+
+    if (problem !== null) {
+      return problem;
+    }
+  }
+
+  return cartErrorMessage(error);
+}
+
 export function cartErrorMessage(error: unknown): string {
   if (error instanceof CartApiError) {
     if (error.kind === "bad-request") {
-      return "The Cart request was invalid. Check the quantity and try again.";
+      return t("catalogMessages.cartBadRequest");
     }
 
     if (error.kind === "not-found") {
-      return "The Product or Cart item was not found.";
+      return t("catalogMessages.notFound");
     }
 
     if (error.kind === "out-of-stock") {
       return error.available === 0 || error.available === null
-        ? "That Product is sold out."
-        : `Only ${error.available} left in stock. Lower the quantity.`;
+        ? t("catalogMessages.soldOut")
+        : t("catalogMessages.onlyLeft", { available: error.available });
     }
 
     if (error.kind === "network") {
-      return "The Cart service could not be reached. Try again.";
+      return t("catalogMessages.cartUnreachable");
     }
 
     if (error.kind === "invalid-response") {
-      return "The Cart service returned an unexpected response. Try again.";
+      return t("catalogMessages.cartUnexpected");
     }
   }
 
-  return "The Cart service failed. Try again.";
+  return t("catalogMessages.cartFailed");
 }
 
 function generalErrorMessage(error: unknown): string {
   if (error instanceof CatalogApiError && error.kind === "network") {
-    return "The Product service could not be reached. Try again.";
+    return t("catalogMessages.productUnreachable");
   }
 
   if (error instanceof CatalogApiError && error.kind === "invalid-response") {
-    return "The Product service returned an unexpected response. Try again.";
+    return t("catalogMessages.productUnexpected");
   }
 
-  return "The Product service failed. Try again.";
+  return t("catalogMessages.productFailed");
 }

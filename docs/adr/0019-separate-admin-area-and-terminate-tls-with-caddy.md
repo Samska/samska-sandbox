@@ -1,6 +1,6 @@
 # ADR 0019: Separate The Admin Area And Terminate TLS With Caddy
 
-- Status: Accepted
+- Status: Accepted for the separate Admin area and the role-based sign-in destination; the Caddy TLS termination and the VPS stack are superseded by [ADR 0020](0020-run-on-railway-with-environment-driven-web-image.md) and were retired in SS-141
 - Date: 2026-11-27
 - Decision makers: Samska (human owner) with AI implementation support
 - Related: [SS-075 (#146)](https://github.com/Samska/samska-sandbox/issues/146), [ADR 0013](0013-adopt-account-sessions-and-ownership.md), [ADR 0018](0018-add-demo-mode-and-containers.md)

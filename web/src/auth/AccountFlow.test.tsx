@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
 import { AuthProvider } from "./AuthContext";
+import { pageOf } from "../test/pages";
 
 const customer = { id: "1", email: "ana@example.test", displayName: "Ana", role: "CUSTOMER" };
 const admin = { id: "2", email: "admin@example.test", displayName: "Administrator", role: "ADMIN" };
@@ -32,7 +33,7 @@ function stubApi(session: unknown | null, extra: Handler = () => undefined) {
         );
       }
       if (path === "/api/products") {
-        return Promise.resolve(json(200, []));
+        return Promise.resolve(json(200, pageOf([])));
       }
       return Promise.resolve(json(200, { items: [], total: 0, revision: 0 }));
     }),

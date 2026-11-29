@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import io.github.samska.sandbox.support.EnforcedApplication;
 import io.github.samska.sandbox.support.EnforcedApplication.Client;
 
+import static io.github.samska.sandbox.support.TestAddresses.ADDRESS_MEMBER;
 import static io.github.samska.sandbox.support.EnforcedApplication.ADMIN_EMAIL;
 import static io.github.samska.sandbox.support.EnforcedApplication.ADMIN_PASSWORD;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -63,7 +64,7 @@ class InventoryApiTest {
 
     private static EnforcedApplication.Reply placeAtRevision(Client client, UUID requestId, int revision)
             throws Exception {
-        return client.post("/api/orders", "{\"requestId\":\"" + requestId + "\",\"cartRevision\":" + revision + "}");
+        return client.post("/api/orders", "{\"requestId\":\"" + requestId + "\",\"cartRevision\":" + revision + "," + ADDRESS_MEMBER + "}");
     }
 
     @Test
@@ -100,9 +101,9 @@ class InventoryApiTest {
         var admin = admin();
         var id = product(admin, ",\"stock\":6");
 
-        var list = admin.get("/api/products");
+        var list = admin.get("/api/products?size=50");
 
-        assertThat((java.util.List<Integer>) JsonPath.read(list.body(), "$[?(@.id=='" + id + "')].stock"))
+        assertThat((java.util.List<Integer>) JsonPath.read(list.body(), "$.items[?(@.id=='" + id + "')].stock"))
                 .containsExactly(6);
     }
 
@@ -159,7 +160,7 @@ class InventoryApiTest {
 
         assertThat(refused.status()).isEqualTo(409);
         assertThat((String) JsonPath.read(refused.body(), "$.code")).isEqualTo("out-of-stock");
-        assertThat((Object) JsonPath.read(second.get("/api/orders").body(), "$")).asList().isEmpty();
+        assertThat((Object) JsonPath.read(second.get("/api/orders").body(), "$.items")).asList().isEmpty();
         // The refused Cart is untouched, so the customer can adjust it.
         assertThat((Object) JsonPath.read(second.get("/api/cart").body(), "$.items")).asList().hasSize(1);
         assertThat(stockOf(second, id)).isZero();
@@ -186,5 +187,124 @@ class InventoryApiTest {
 
         var recreated = admin.get("/api/products/" + id);
         assertThat(recreated.status()).isEqualTo(404);
+    }
+
+    private static EnforcedApplication.Reply adjust(Client client, String id, String action, int quantity,
+            String reason) throws Exception {
+        return client.post("/api/admin/stock/" + id + "/adjustments",
+                "{\"action\":\"" + action + "\",\"quantity\":" + quantity + ",\"reason\":\"" + reason + "\"}");
+    }
+
+    @Test
+    void theAdministratorAdjustsStockWithAReasonAndSeesItInTheHistory() throws Exception {
+        var admin = admin();
+        var id = product(admin, ",\"stock\":3");
+
+        var added = adjust(admin, id, "ADD", 10, "Restock from workshop");
+        assertThat(added.status()).as(added.body()).isEqualTo(200);
+        assertThat((Integer) JsonPath.read(added.body(), "$.delta")).isEqualTo(10);
+        assertThat((Integer) JsonPath.read(added.body(), "$.stockAfter")).isEqualTo(13);
+        assertThat((String) JsonPath.read(added.body(), "$.actor")).isNotBlank().isNotEqualTo("System");
+        assertThat(stockOf(admin, id)).isEqualTo(13);
+
+        assertThat(adjust(admin, id, "REMOVE", 4, "Count correction").status()).isEqualTo(200);
+        assertThat(adjust(admin, id, "SET", 2, "Recount").status()).isEqualTo(200);
+        assertThat(stockOf(admin, id)).isEqualTo(2);
+
+        var history = admin.get("/api/admin/stock/" + id + "/history");
+        assertThat(history.status()).isEqualTo(200);
+        // Newest first; the first row is the stock the Product was created with.
+        assertThat((java.util.List<Integer>) JsonPath.read(history.body(), "$.items[*].delta"))
+                .containsExactly(-7, -4, 10, 3);
+        assertThat((java.util.List<Integer>) JsonPath.read(history.body(), "$.items[*].stockAfter"))
+                .containsExactly(2, 9, 13, 3);
+        assertThat((java.util.List<String>) JsonPath.read(history.body(), "$.items[*].reason"))
+                .containsExactly("Recount", "Count correction", "Restock from workshop", "Product created");
+        assertThat((Integer) JsonPath.read(history.body(), "$.total")).isEqualTo(4);
+    }
+
+    @Test
+    void anAdjustmentNeverLeavesAnInvalidStockOrAMissingReason() throws Exception {
+        var admin = admin();
+        var id = product(admin, ",\"stock\":3");
+
+        assertThat(adjust(admin, id, "REMOVE", 4, "Too many").status()).isEqualTo(400);
+        assertThat(adjust(admin, id, "ADD", 1, "   ").status()).isEqualTo(400);
+        assertThat(adjust(admin, id, "ADD", 0, "Nothing").status()).isEqualTo(400);
+        assertThat(adjust(admin, id, "SET", 3, "Same").status()).isEqualTo(400);
+        assertThat(adjust(admin, id, "ADD", 100001, "Too big").status()).isEqualTo(400);
+        assertThat(admin.post("/api/admin/stock/" + id + "/adjustments",
+                "{\"action\":\"BURN\",\"quantity\":1,\"reason\":\"x\"}").status()).isEqualTo(400);
+        assertThat(adjust(admin, UUID.randomUUID().toString(), "ADD", 1, "Unknown").status()).isEqualTo(404);
+
+        assertThat(stockOf(admin, id)).isEqualTo(3);
+        var history = admin.get("/api/admin/stock/" + id + "/history");
+        assertThat((Integer) JsonPath.read(history.body(), "$.total")).isEqualTo(1);
+    }
+
+    @Test
+    void ordersAndCancellationsAreWrittenToTheHistory() throws Exception {
+        var admin = admin();
+        var id = product(admin, ",\"stock\":5");
+        var shopper = customer("history-buyer@example.test");
+
+        assertThat(place(shopper, id, 2)).isEqualTo(201);
+        var orders = admin.get("/api/admin/orders");
+        java.util.List<String> mine = JsonPath.read(orders.body(),
+                "$.items[?(@.customerEmail=='history-buyer@example.test')].orderId");
+        String orderId = mine.get(0);
+        assertThat(admin.put("/api/admin/orders/" + orderId + "/status", "{\"status\":\"CANCELLED\"}").status())
+                .isEqualTo(200);
+
+        var history = admin.get("/api/admin/stock/" + id + "/history");
+        assertThat((java.util.List<Integer>) JsonPath.read(history.body(), "$.items[*].delta"))
+                .containsExactly(2, -2, 5);
+        assertThat((String) JsonPath.read(history.body(), "$.items[0].reason"))
+                .startsWith("Order SK-").endsWith(" cancelled");
+        assertThat((String) JsonPath.read(history.body(), "$.items[1].reason")).startsWith("Order SK-");
+    }
+
+    @Test
+    void theHistoryIsPagedAndOnlyTheAdministratorCanReachStockAdministration() throws Exception {
+        var admin = admin();
+        var id = product(admin, ",\"stock\":1");
+        for (int index = 0; index < 3; index++) {
+            assertThat(adjust(admin, id, "ADD", 1, "Step " + index).status()).isEqualTo(200);
+        }
+
+        var page = admin.get("/api/admin/stock/" + id + "/history?size=2&page=2");
+        assertThat((Integer) JsonPath.read(page.body(), "$.total")).isEqualTo(4);
+        assertThat((java.util.List<Integer>) JsonPath.read(page.body(), "$.items[*].stockAfter"))
+                .containsExactly(2, 1);
+        assertThat(admin.get("/api/admin/stock/" + id + "/history?size=51").status()).isEqualTo(400);
+
+        var shopper = customer("not-admin-stock@example.test");
+        assertThat(adjust(shopper, id, "ADD", 1, "Nope").status()).isEqualTo(403);
+        assertThat(shopper.get("/api/admin/stock/" + id + "/history").status()).isEqualTo(403);
+        assertThat(shopper.get("/api/admin/stock/settings").status()).isEqualTo(403);
+        assertThat(stockOf(admin, id)).isEqualTo(4);
+    }
+
+    @Test
+    void theLowStockThresholdIsASettingAndMarksProductsAsRunningLow() throws Exception {
+        var admin = admin();
+        var id = product(admin, ",\"stock\":8");
+        try {
+            assertThat((Integer) JsonPath.read(admin.get("/api/admin/stock/settings").body(), "$.lowStockThreshold"))
+                    .isEqualTo(5);
+            assertThat((Boolean) JsonPath.read(admin.get("/api/products/" + id).body(), "$.lowStock")).isFalse();
+
+            assertThat(admin.put("/api/admin/stock/settings", "{\"lowStockThreshold\":10}").status()).isEqualTo(200);
+            assertThat((Boolean) JsonPath.read(admin.get("/api/products/" + id).body(), "$.lowStock")).isTrue();
+
+            assertThat(admin.put("/api/admin/stock/settings", "{\"lowStockThreshold\":-1}").status()).isEqualTo(400);
+            assertThat(admin.put("/api/admin/stock/settings", "{}").status()).isEqualTo(400);
+
+            // Sold out is its own state, not "running low".
+            assertThat(adjust(admin, id, "SET", 0, "Sold").status()).isEqualTo(200);
+            assertThat((Boolean) JsonPath.read(admin.get("/api/products/" + id).body(), "$.lowStock")).isFalse();
+        } finally {
+            admin.put("/api/admin/stock/settings", "{\"lowStockThreshold\":5}");
+        }
     }
 }

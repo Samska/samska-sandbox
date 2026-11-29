@@ -57,9 +57,9 @@ The first accepted decision is [ADR 0001: Adopt a Modular Monolith for v0.1](000
 
 [ADR 0017: Harden The Public Demo In The Application And The Production Profile](0017-harden-the-public-demo.md) records the rate limiter, API headers, the `prod` profile and the startup guard.
 
-[ADR 0018: Add Demo Mode And A Containerized Runtime](0018-add-demo-mode-and-containers.md) records demo mode, the administrator reset, the nginx web image and the hosted-demo Compose stack.
+[ADR 0018: Add Demo Mode And A Containerized Runtime](0018-add-demo-mode-and-containers.md) records demo mode, the administrator reset, the nginx web image and the hosted-demo Compose stack (the stack was retired in SS-141).
 
-[ADR 0019: Separate The Admin Area And Terminate TLS With Caddy](0019-separate-admin-area-and-terminate-tls-with-caddy.md) records the Admin shell, role-based sign-in destination, and the Caddy-fronted VPS stack.
+[ADR 0019: Separate The Admin Area And Terminate TLS With Caddy](0019-separate-admin-area-and-terminate-tls-with-caddy.md) (partly superseded by ADR 0020; the Caddy stack was retired in SS-141) records the Admin shell, role-based sign-in destination, and the Caddy-fronted VPS stack.
 
 [ADR 0020: Run On Railway With An Environment-Driven Web Image](0020-run-on-railway-with-environment-driven-web-image.md) records the Railway service layout, the start-up rendered nginx configuration and the private mode moved into the web image.
 
@@ -68,3 +68,15 @@ The first accepted decision is [ADR 0001: Adopt a Modular Monolith for v0.1](000
 [ADR 0022: The Administrator Sets Order Status And It Is Stored As Events](0022-administrator-sets-order-status.md) records the stored status events, the administrator endpoints, corrections allowed and cancelling as final with stock returned, and the removal of the simulated courier.
 
 [ADR 0023: Adopt Optional TOTP Two-Step Sign-In For The Administrator](0023-adopt-optional-totp-for-the-administrator.md) records the JDK-only TOTP, the encrypted secret with a deployment key, the stateless setup token, replay protection, the wrong-code wait and the recovery codes.
+
+[ADR 0024: Product Variants Keep Their Stock Under The Variant ID](0024-product-variants-keep-stock-under-the-variant-id.md) records the variant table, stock kept by the Inventory under the variant's ID, the Cart and Order line identity, and how the form updates the list.
+
+[ADR 0025: Discount Codes Are Priced And Redeemed On The Server](0025-discount-codes-are-priced-and-redeemed-on-the-server.md) records server-computed totals, rounding, the atomic redemption update, and why a cancelled Order does not return a use.
+
+[ADR 0026: The Audit Log Is Written By The Stores, In The Change's Transaction](0026-audit-log-is-written-by-the-stores-in-the-change-transaction.md) records the append-only audit table, atomic writes with each change, and what is kept out of entries.
+
+[ADR 0027: The Catalog CSV Is Checked As A Whole And Applied In One Transaction](0027-catalog-csv-is-checked-whole-and-applied-in-one-transaction.md) records the CSV format and limits, catalog numbers, preview and confirm without server state, and the reversible escape against CSV injection.
+
+[ADR 0028: The Interface Language Is A Small In-House Message Catalog](0028-interface-language-is-a-small-in-house-catalog.md) records the choice of a hand-made `t()` catalog over a library, the saved-language rules, the dollar sign in both languages and the accent-insensitive search.
+
+[ADR 0029: The Store Has One User And No Sign-Up](0029-the-store-has-one-user-and-no-sign-up.md) records that SS-095 removed self sign-up, the administrator is the only account, and ownership stays per account.

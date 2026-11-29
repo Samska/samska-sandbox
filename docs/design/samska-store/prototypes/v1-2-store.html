@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Samska Bench — v1.2 storefront prototype</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* SS-127 — Prototype for v1.2 "A Better Store": storefront screens. Same Bench tokens as bench.html. Design only: it changes no application code. */
+:root{--ground:#e4e7e4;--paper:#f7f8f5;--paper2:#dde1de;--ink:#111518;--muted:#4f5a55;--hair:#b8beb9;--signal:#ff4a1c;--signalink:#111518;--focus:#0a58ff;--ok:#0b6b37;--okbg:#dcefe3;--warn:#7a4a00;--warnbg:#f8e8bd;--info:#1a3f8f;--infobg:#dfe8fb;--bad:#a3141f;--badbg:#f9dcdc;--s0:#c3d6c9;--s1:#f0d9a0;--s2:#bcd0e4;--s3:#d9c6e4;--display:"Archivo","Arial Narrow",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--r:6px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ground:#0e1114;--paper:#171b1f;--paper2:#1f252a;--ink:#eef0ec;--muted:#a3ada8;--hair:#343c43;--signal:#ff5a2e;--focus:#7aa6ff;--ok:#6fd49b;--okbg:#12301f;--warn:#f0c46a;--warnbg:#3a2d0c;--info:#9db9ff;--infobg:#17274a;--bad:#ff9a9a;--badbg:#3d1519;--s0:#3a4d41;--s1:#5a4c26;--s2:#34475a;--s3:#4a3d57;color-scheme:dark}}
+:root[data-theme="dark"]{--ground:#0e1114;--paper:#171b1f;--paper2:#1f252a;--ink:#eef0ec;--muted:#a3ada8;--hair:#343c43;--signal:#ff5a2e;--focus:#7aa6ff;--ok:#6fd49b;--okbg:#12301f;--warn:#f0c46a;--warnbg:#3a2d0c;--info:#9db9ff;--infobg:#17274a;--bad:#ff9a9a;--badbg:#3d1519;--s0:#3a4d41;--s1:#5a4c26;--s2:#34475a;--s3:#4a3d57;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--display);line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.proto{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;background:var(--paper);border-bottom:1.5px dashed var(--ink);font-family:var(--mono);font-size:.68rem;position:sticky;top:0;z-index:30;align-items:center}
+.proto button{border:1.5px solid var(--ink);background:transparent;border-radius:var(--r);padding:5px 8px;min-height:32px;font-family:var(--mono);font-size:.68rem}
+.proto button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+.proto i{font-style:normal;opacity:.55}
+header.shell{border-bottom:1.5px solid var(--ink);background:var(--ground)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px;padding:6px 16px;max-width:76rem;margin:0 auto;flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none}.brand svg{width:30px;height:30px}
+.brand b{font-weight:900;font-stretch:125%;font-size:1.25rem;letter-spacing:.02em;text-transform:uppercase}
+.bar nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.nl{min-height:40px;display:inline-flex;align-items:center;padding:0 10px;border:1.5px solid transparent;border-radius:var(--r);font-family:var(--mono);font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;text-decoration:none;background:transparent}
+.nl[aria-current="page"]{background:var(--ink);color:var(--ground)}
+.lang{display:inline-flex;border:1.5px solid var(--ink);border-radius:var(--r);overflow:hidden}
+.lang button{border:0;background:transparent;min-height:38px;padding:0 10px;font-family:var(--mono);font-size:.72rem}
+.lang button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+main{max-width:76rem;margin:0 auto;padding:20px 16px 56px;display:grid;gap:18px}
+h1{margin:0;font-weight:900;font-stretch:75%;text-transform:uppercase;font-size:clamp(2.1rem,6vw,3.4rem);line-height:.95}
+h2{margin:0;font-weight:900;font-stretch:90%;text-transform:uppercase;font-size:1.25rem}
+h3{margin:0;font-weight:800;font-stretch:90%;text-transform:uppercase;font-size:1.02rem;line-height:1.2}
+p{margin:0}
+.eyebrow,.lbl{font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}.mono{font-family:var(--mono)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);font-family:var(--mono);font-size:.76rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;text-decoration:none;color:var(--ink)}
+.btn.primary{background:var(--signal);color:var(--signalink);box-shadow:0 3px 0 var(--ink)}
+.btn.quiet{border-color:transparent;background:transparent;text-decoration:underline}
+.btn.danger{color:var(--bad)}
+.btn.sm{min-height:40px;padding:0 11px;font-size:.7rem}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed;box-shadow:none}
+.btn.loading::before{content:"";width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.field{display:grid;gap:4px}.field>label,.field>.lbl{font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+input[type=text],input[type=search],input[type=number],input[type=email],select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+.field.err input,.field.err select,.field.err textarea{border-color:var(--bad);border-width:2px}
+.field .hint{font-size:.8rem;color:var(--muted)}.field .error{font-size:.82rem;color:var(--bad);font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.grid2{display:grid;gap:12px}@media(min-width:40rem){.grid2{grid-template-columns:1fr 1fr}}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:0 8px;border:1.5px solid currentColor;border-radius:999px;font-family:var(--mono);font-size:.66rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;line-height:1.55;white-space:nowrap}
+.tag.ok{color:var(--ok);background:var(--okbg)}.tag.warn{color:var(--warn);background:var(--warnbg)}.tag.info{color:var(--info);background:var(--infobg)}.tag.bad{color:var(--bad);background:var(--badbg)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:40px;padding:0 12px;border:1.5px solid var(--ink);border-radius:999px;background:var(--paper);font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+.toolbar{display:grid;gap:12px}
+@media(min-width:48rem){.toolbar{grid-template-columns:minmax(0,1fr) auto;align-items:end}}
+.count{font-family:var(--mono);font-size:.74rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.stage{position:relative;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden;aspect-ratio:1/1;background:var(--s0)}
+.stage svg{display:block;width:100%;height:100%}
+.stage .no{position:absolute;left:6px;bottom:6px;font-family:var(--mono);font-size:.62rem;letter-spacing:.06em;background:var(--paper);border:1px solid var(--ink);padding:0 4px;border-radius:2px;color:var(--ink)}
+.stage .tagpos{position:absolute;right:6px;top:6px}
+.cards{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:48rem){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:68rem){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{display:grid;gap:8px;padding:10px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper)}
+.card .meta{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.price{font-family:var(--mono);font-weight:600}
+.skel{background:linear-gradient(90deg,var(--paper2),var(--hair),var(--paper2));background-size:200% 100%;animation:sh 1.4s linear infinite;border-radius:4px}
+@keyframes sh{to{background-position:-200% 0}}
+.pager{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1.5px dashed var(--ink);padding-top:12px}
+.pager .pages{display:flex;gap:6px;flex-wrap:wrap}
+.pager .pg{min-width:44px;min-height:44px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);font-family:var(--mono);font-size:.78rem}
+.pager .pg[aria-current="page"]{background:var(--ink);color:var(--ground)}
+.pager .pg:disabled{opacity:.45;cursor:not-allowed}
+.panel{border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);padding:14px;display:grid;gap:12px}
+.panel.shadow{box-shadow:0 4px 0 var(--ink)}
+.notice{display:grid;gap:6px;padding:12px 14px;border:1.5px solid var(--ink);border-left-width:6px;border-radius:var(--r);background:var(--paper)}
+.notice.ok{border-left-color:var(--ok)}.notice.bad{border-left-color:var(--bad)}.notice.warn{border-left-color:var(--warn)}.notice.info{border-left-color:var(--info)}
+.empty{display:grid;justify-items:start;gap:10px;padding:26px 18px;border:1.5px dashed var(--ink);border-radius:var(--r)}
+.slips{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.slip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 14px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);align-items:center}
+.slip .no{font-family:var(--mono);font-weight:600}
+.slip .sub{font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.slip .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1.5px dashed var(--hair);padding-top:10px}
+.lines{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lines li{display:flex;justify-content:space-between;gap:12px}
+.total{display:flex;justify-content:space-between;border-top:1.5px solid var(--ink);padding-top:10px;font-weight:800;font-size:1.1rem}
+.total span:last-child,.lines strong{font-family:var(--mono)}
+.sumrow{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.85rem}
+.sumrow.disc{color:var(--ok)}
+.spec{margin-top:6px;padding:12px 14px;border:1.5px dashed var(--ink);border-radius:var(--r);font-size:.84rem;color:var(--muted)}
+.spec b{color:var(--ink)}.spec ul{margin:6px 0 0;padding-left:18px}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:40}
+.dlg>.panel{width:min(30rem,100%);box-shadow:0 6px 0 var(--ink)}
+.two{display:grid;gap:18px}@media(min-width:56rem){.two{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}}
+.perf{border-top:2px dashed var(--ink);position:relative;margin:0}
+.perf:before,.perf:after{content:"";position:absolute;top:-9px;width:16px;height:16px;border-radius:50%;background:var(--ground);border:1.5px solid var(--ink)}
+.perf:before{left:-9px}.perf:after{right:-9px}
+.stamp{justify-self:start;transform:rotate(-2deg);border:2.5px solid var(--ok);color:var(--ok);border-radius:4px;padding:2px 10px;font-weight:900;font-stretch:90%;text-transform:uppercase;letter-spacing:.08em}
+.ver{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:36px;height:36px;border:1.5px solid var(--ink);border-radius:50%}
+.swatch[aria-pressed="true"]{outline:3px solid var(--focus);outline-offset:2px}
+.sizebtn{min-width:48px}
+.sizebtn[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+.sizebtn:disabled{text-decoration:line-through}
+.bar-stock{height:10px;border:1.5px solid var(--ink);border-radius:999px;background:var(--paper2);overflow:hidden}.bar-stock i{display:block;height:100%;background:var(--ok)}
+.bar-stock.low i{background:var(--warn)}.bar-stock.out i{background:var(--bad)}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.hist li{display:grid;grid-template-columns:5.5rem 4rem 1fr auto;gap:8px;padding:8px 0;border-bottom:1.5px dashed var(--hair);font-size:.85rem;align-items:center}
+.hist .d{font-family:var(--mono)}.hist .pos{color:var(--ok)}.hist .neg{color:var(--bad)}
+@media(max-width:40rem){.hist li{grid-template-columns:4rem 3.5rem 1fr}.hist li>:last-child{grid-column:1/-1}}
+table.dt{width:100%;border-collapse:collapse;font-size:.85rem}
+table.dt th,table.dt td{padding:7px 8px;border-bottom:1.5px dashed var(--hair);text-align:left;vertical-align:top}
+table.dt th{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.scroll{overflow-x:auto}
+@media print{.proto,header.shell,.noprint,.spec,.install,.toolbar{display:none!important}body{background:#fff;color:#000}.panel,.receipt{box-shadow:none!important;border-color:#000!important}:root{--ground:#fff;--paper:#fff;--ink:#000;--muted:#333;--ok:#000}}
+
+.gal{display:grid;gap:8px}.thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs button{width:64px;height:64px;padding:0;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden;background:none}.thumbs button[aria-current="true"]{outline:3px solid var(--focus);outline-offset:2px}
+.install{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 16px;background:var(--ink);color:var(--ground);font-family:var(--mono);font-size:.78rem}
+.install .btn{background:var(--signal);color:var(--signalink);border-color:var(--ground)}
+.phone{max-width:22rem;margin:0 auto;border:2px solid var(--ink);border-radius:28px;padding:14px;background:var(--paper);display:grid;gap:10px}
+.disc-row{display:flex;gap:8px;align-items:flex-end}.disc-row .field{flex:1}
+</style>
+</head>
+<body>
+<div class="proto" role="group" aria-label="Prototype controls" id="proto"></div>
+<div class="proto" role="group" aria-label="Prototype state" id="states" style="top:46px"></div>
+<div id="install" class="install" hidden></div>
+<header class="shell"><div class="bar">
+  <a class="brand" href="#market"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="16" r="6.5" fill="#ff4a1c" stroke="currentColor" stroke-width="2.5"/><path d="M16 0v7M16 25v7M0 16h7M25 16h7" stroke="currentColor" stroke-width="2.5"/></svg><b>Samska</b></a>
+  <nav id="nav" aria-label="Main"></nav>
+</div></header>
+<main id="main"></main>
+<script>
+const PRODUCTS=[
+["0101","Canvas Market Tote","29.90","Bags",3,12],["0102","Stoneware Pour-Over Set","64.00","Kitchen",0,3],["0103","Workshop Workbench","489.00","Workshop",1,2],["0104","Linen Apron","34.50","Kitchen",2,25],
+["0105","Enamel Camp Mug","12.00","Kitchen",1,40],["0106","Walnut Serving Board","58.00","Kitchen",2,0],["0107","Arc Table Lamp","129.00","Home",2,6],["0108","Terra Vessel","68.00","Home",1,9],
+["0109","Linen Throw","54.50","Home",0,14],["0110","Desk Clock","46.00","Home",2,4],["0111","Beech Hand Plane","84.00","Workshop",1,7],["0112","Steel Tape Measure","18.00","Workshop",3,33],
+["0113","Bound Journal","22.00","Workshop",0,50],["0114","Canvas Rucksack","96.00","Bags",3,8],["0115","Clay Planter","26.00","Home",2,18],["0116","Oak Wall Shelf","72.00","Home",1,5],
+["0117","Enamel Kettle","48.00","Kitchen",0,11],["0118","Round Stool","88.00","Home",2,2]
+].map(a=>({no:a[0],name:a[1],price:+a[2],cat:a[3],stage:a[4],stock:a[5]}));
+const CATS=["Bags","Kitchen","Home","Workshop"];
+const fmt=n=>n.toFixed(2);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const stk=p=>p.stock===0?["bad","Sold out"]:p.stock<=5?["warn","Few left · "+p.stock]:["ok","In stock"];
+function art(p,i){i=i||0;const k=(+p.no+i)%4;const shapes=[`<circle cx="50" cy="48" r="22" fill="var(--signal)" stroke="var(--ink)" stroke-width="2.5"/>`,`<rect x="26" y="28" width="48" height="44" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><path d="M26 44h48" stroke="var(--ink)" stroke-width="2.5"/>`,`<path d="M50 20 78 72H22Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><circle cx="50" cy="56" r="7" fill="var(--signal)" stroke="var(--ink)" stroke-width="2"/>`,`<rect x="24" y="36" width="52" height="30" rx="14" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><circle cx="62" cy="51" r="8" fill="var(--signal)" stroke="var(--ink)" stroke-width="2"/>`];
+return `<svg viewBox="0 0 100 100" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><rect width="100" height="100" fill="var(--s${p.stage})"/><path d="M0 25h100M0 50h100M0 75h100M25 0v100M50 0v100M75 0v100" stroke="var(--ink)" opacity=".12"/>${shapes[k]}<path d="M6 6h8M6 6v8M94 6h-8M94 6v8M6 94h8M6 94v-8M94 94h-8M94 94v-8" stroke="var(--ink)" stroke-width="1.5" fill="none"/></svg>`}
+const LOGO=`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="16" r="6.5" fill="#ff4a1c" stroke="currentColor" stroke-width="2.5"/><path d="M16 0v7M16 25v7M0 16h7M25 16h7" stroke="currentColor" stroke-width="2.5"/></svg>`;
+function theme(t){document.querySelectorAll("[data-th]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.th===t));t==="system"?document.documentElement.removeAttribute("data-theme"):document.documentElement.dataset.theme=t}
+function pager(page,pages,total,size,label){const b=[];for(let i=1;i<=pages;i++)b.push(`<button class="pg" data-pg="${i}" ${i===page?'aria-current="page"':""} aria-label="${label||"Page"} ${i}">${i}</button>`);
+return `<nav class="pager" aria-label="Pagination"><span class="count">${(page-1)*size+1}–${Math.min(page*size,total)} / ${total}</span><div class="pages"><button class="pg" data-pg="${page-1}" ${page===1?"disabled":""} aria-label="Previous page">‹</button>${b.join("")}<button class="pg" data-pg="${page+1}" ${page===pages?"disabled":""} aria-label="Next page">›</button></div></nav>`}
+
+const D={
+ en:{market:"Market",orders:"Orders",cart:"Cart",products:"Products",search:"Search products by name",allcats:"All",sort:"Sort by",s_name:"Name A–Z",s_price_a:"Price low to high",s_price_d:"Price high to low",s_new:"Newest",clear:"Clear filters",count:"products",details:"Details",add:"Add to cart",soldout:"Sold out",none:"No products match",nonehint:"Try another search or clear the filters.",err:"Could not load products",retry:"Try again",back:"Back to market",size:"Size",colour:"Colour",pick:"Choose a size and a colour first.",gallery:"Product images",img:"Image",checkout:"Checkout",addr:"Shipping address",name:"Full name",line:"Address",city:"City",zip:"Postal code",country:"Country",note:"Order note (optional)",notehint:"Up to 200 characters.",remember:"Remembered from your last order. Change it any time.",req:"This field is required.",ziperr:"Enter a valid postal code.",summary:"Summary",subtotal:"Subtotal",discount:"Discount",total:"Total",code:"Discount code",apply:"Apply",remove:"Remove",place:"Place order",codeok:"Code applied",codebad:"This code does not exist.",codeexp:"This code has expired.",orderplaced:"Order placed",ordernum:"Order number",print:"Print receipt",track:"Track this order",placed:"Placed",status:"Status",all:"All",pending:"Pending",packed:"Packed",transit:"In transit",delivered:"Delivered",ordersearch:"Search by order number",page:"Page",install:"Install Samska Store on your home screen.",installbtn:"Install",later:"Not now",offline:"You are offline",offlinehint:"Browsing needs a connection. Your cart and orders are not stored on this device.",fewleft:"Few left",in:"In stock",lang:"Language",nosim:"No real payment was made.",shipto:"Ship to",noteh:"Note"},
+ pt:{market:"Loja",orders:"Pedidos",cart:"Carrinho",products:"Produtos",search:"Buscar produtos pelo nome",allcats:"Todos",sort:"Ordenar por",s_name:"Nome A–Z",s_price_a:"Menor preço",s_price_d:"Maior preço",s_new:"Mais novos",clear:"Limpar filtros",count:"produtos",details:"Detalhes",add:"Adicionar ao carrinho",soldout:"Esgotado",none:"Nenhum produto encontrado",nonehint:"Tente outra busca ou limpe os filtros.",err:"Não foi possível carregar os produtos",retry:"Tentar de novo",back:"Voltar à loja",size:"Tamanho",colour:"Cor",pick:"Escolha um tamanho e uma cor primeiro.",gallery:"Imagens do produto",img:"Imagem",checkout:"Finalizar pedido",addr:"Endereço de entrega",name:"Nome completo",line:"Endereço",city:"Cidade",zip:"CEP",country:"País",note:"Observação do pedido (opcional)",notehint:"Até 200 caracteres.",remember:"Lembrado do seu último pedido. Você pode mudar quando quiser.",req:"Este campo é obrigatório.",ziperr:"Informe um CEP válido.",summary:"Resumo",subtotal:"Subtotal",discount:"Desconto",total:"Total",code:"Código de desconto",apply:"Aplicar",remove:"Remover",place:"Fazer pedido",codeok:"Código aplicado",codebad:"Este código não existe.",codeexp:"Este código expirou.",orderplaced:"Pedido feito",ordernum:"Número do pedido",print:"Imprimir recibo",track:"Acompanhar este pedido",placed:"Feito em",status:"Status",all:"Todos",pending:"Pendente",packed:"Separado",transit:"A caminho",delivered:"Entregue",ordersearch:"Buscar pelo número do pedido",page:"Página",install:"Instale a Samska Store na tela inicial.",installbtn:"Instalar",later:"Agora não",offline:"Você está sem conexão",offlinehint:"Navegar precisa de conexão. Seu carrinho e seus pedidos não ficam guardados neste aparelho.",fewleft:"Poucas unidades",in:"Em estoque",lang:"Idioma",nosim:"Nenhum pagamento real foi feito.",shipto:"Entregar em",noteh:"Observação"}};
+const SCREENS={market:["default","filtered","empty","loading","error"],detail:["default","few-left","sold-out","needs-variant"],cart:["no-code","applied","unknown-code","expired-code","empty"],checkout:["remembered","errors"],order:["created"],orders:["default","filtered","empty"],pwa:["install","offline"]};
+const S={lang:"en",page:1,cat:"All",sort:"name",q:"",img:0,size:"M",col:0,ocat:"all",oq:"",opage:1,installed:false};
+const t=k=>D[S.lang][k];
+const $=id=>document.getElementById(id);
+let route=(location.hash.slice(1)||"market/default").split("/");
+function go(s,st){route=[s,st||SCREENS[s][0]];history.replaceState(null,"","#"+route.join("/"));render()}
+function header(){ $("nav").innerHTML=`<a class="nl" href="#market" data-go="market" ${route[0]==="market"||route[0]==="detail"?'aria-current="page"':""}>${t("market")}</a><a class="nl" href="#orders" data-go="orders" ${route[0]==="orders"?'aria-current="page"':""}>${t("orders")}</a><a class="nl" href="#cart" data-go="cart" ${route[0]==="cart"?'aria-current="page"':""}>${t("cart")} · 2</a><span class="lang" role="group" aria-label="${t("lang")}"><button data-lang="en" aria-pressed="${S.lang==="en"}" lang="en">EN</button><button data-lang="pt" aria-pressed="${S.lang==="pt"}" lang="pt-BR">PT-BR</button></span>`;
+ document.documentElement.lang=S.lang==="pt"?"pt-BR":"en";
+ $("nav").querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;render()});
+ $("nav").querySelectorAll("[data-go]").forEach(a=>a.onclick=e=>{e.preventDefault();go(a.dataset.go)})}
+const SIZE=8;
+function listProducts(){let l=PRODUCTS.filter(p=>(S.cat==="All"||p.cat===S.cat)&&p.name.toLowerCase().includes(S.q.toLowerCase()));
+ const so={name:(a,b)=>a.name.localeCompare(b.name),price_a:(a,b)=>a.price-b.price,price_d:(a,b)=>b.price-a.price,new:(a,b)=>b.no-a.no};return l.sort(so[S.sort])}
+function cardsHtml(l,loading){ if(loading)return `<ul class="cards" aria-busy="true" aria-label="Loading">${Array.from({length:8},()=>`<li class="card"><div class="stage skel"></div><div class="skel" style="height:18px"></div><div class="skel" style="height:14px;width:50%"></div></li>`).join("")}</ul>`;
+ return `<ul class="cards">${l.map(p=>{const [c,txt]=stk(p);const tx=p.stock===0?t("soldout"):p.stock<=5?t("fewleft")+" · "+p.stock:t("in");return `<li class="card"><div class="stage">${art(p)}<span class="no">No. ${p.no}</span><span class="tagpos tag ${c}">${tx}</span></div><h3>${p.name}</h3><div class="meta"><span class="price">${fmt(p.price)}</span><span class="lbl">${p.cat}</span></div><div class="row"><a class="btn sm" href="#detail" data-go="detail" aria-label="${t("details")}: ${p.name}">${t("details")}</a><button class="btn sm primary" ${p.stock===0?"disabled":""}>${p.stock===0?t("soldout"):t("add")}</button></div></li>`}).join("")}</ul>`}
+function market(st){ if(st==="filtered"){S.cat="Kitchen";S.q="";S.sort="price_a";S.page=1}
+ if(st==="empty"){S.cat="All";S.q="zzz";S.page=1}
+ if(st==="default"&&route.fresh){S.cat="All";S.q="";S.sort="name"}
+ const l=listProducts(),pages=Math.max(1,Math.ceil(l.length/SIZE)),pg=Math.min(S.page,pages),slice=l.slice((pg-1)*SIZE,pg*SIZE);
+ let body; if(st==="loading")body=cardsHtml([],true);
+ else if(st==="error")body=`<div class="notice bad" role="alert"><h3>${t("err")}</h3><p class="muted">503 · request id 7f3a-91c2</p><div><button class="btn sm">${t("retry")}</button></div></div>`;
+ else if(!l.length)body=`<div class="empty"><h2>${t("none")}</h2><p class="muted">${t("nonehint")}</p><button class="btn primary" id="clr">${t("clear")}</button></div>`;
+ else body=cardsHtml(slice)+(pages>1?pager(pg,pages,l.length,SIZE,t("page")):"");
+ return `<div><p class="eyebrow">Catalog</p><h1>${t("products")}</h1></div>
+ <div class="toolbar"><div class="field"><label for="q">${t("search")}</label><input id="q" type="search" value="${esc(S.q)}"></div>
+ <div class="field"><label for="so">${t("sort")}</label><select id="so"><option value="name">${t("s_name")}</option><option value="price_a">${t("s_price_a")}</option><option value="price_d">${t("s_price_d")}</option><option value="new">${t("s_new")}</option></select></div></div>
+ <div class="chips" role="group" aria-label="Category"><button class="chip" data-cat="All" aria-pressed="${S.cat==="All"}">${t("allcats")}</button>${CATS.map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${S.cat===c}">${c}</button>`).join("")}</div>
+ <p class="count" role="status">${st==="loading"?"…":l.length+" "+t("count")}</p>${body}
+ <div class="spec"><b>SS-128 · SS-129 Market.</b> Search, category chips and sort sit above the list and live in the URL (<span class="mono">?category=Kitchen&amp;sort=price_a&amp;page=2</span>), so a view can be reloaded or shared. Eight products per page from the server; the pager shows the range and total and keeps 44 px targets. Try the chips, search and pager here; the state bar shows the empty, loading and error states. Proposed categories for the 18 seeded products: Bags (2), Kitchen (5), Home (7), Workshop (4); one category per product.</div>`}
+function detail(st){const p=PRODUCTS[0],few=st==="few-left",out=st==="sold-out";const stock=out?["bad",t("soldout")]:few?["warn",t("fewleft")+" · 3"]:["ok",t("in")];
+ const cols=["#ff4a1c","#1a3f8f","#0b6b37"],sizes=["S","M","L","XL"];
+ return `<a class="btn quiet" href="#market" data-go="market">‹ ${t("back")}</a><div class="two">
+ <div class="gal" role="group" aria-label="${t("gallery")}"><div class="stage" style="aspect-ratio:1/1">${art(p,S.img)}<span class="no">No. ${p.no} · ${S.img+1}/4</span></div>
+ <div class="thumbs">${[0,1,2,3].map(i=>`<button data-img="${i}" aria-label="${t("img")} ${i+1}" ${i===S.img?'aria-current="true"':""}><div class="stage" style="border:0;border-radius:0">${art(p,i)}</div></button>`).join("")}</div></div>
+ <div class="panel shadow"><p class="eyebrow">No. ${p.no} · ${p.cat}</p><h1 style="font-size:2rem">${p.name}</h1><div class="row" style="align-items:center"><span class="price" style="font-size:1.4rem">${fmt(p.price)}</span><span class="tag ${stock[0]}">${stock[1]}</span></div>
+ <p class="muted">Heavy cotton canvas, navy stripes, reinforced handles.</p>
+ <div class="field"><span class="lbl" id="szl">${t("size")}</span><div class="ver" role="group" aria-labelledby="szl">${sizes.map(s=>`<button class="btn sm sizebtn" data-size="${s}" aria-pressed="${st!=="needs-variant"&&S.size===s}" ${s==="XL"?'disabled aria-label="XL – '+t("soldout")+'"':""}>${s}</button>`).join("")}</div></div>
+ <div class="field"><span class="lbl" id="cl">${t("colour")}</span><div class="ver" role="group" aria-labelledby="cl">${cols.map((c,i)=>`<button class="swatch" data-col="${i}" style="background:${c}" aria-label="${["Signal","Navy","Green"][i]}" aria-pressed="${st!=="needs-variant"&&S.col===i}"></button>`).join("")}</div></div>
+ ${st==="needs-variant"?`<p class="notice bad" role="alert">${t("pick")}</p>`:""}
+ <button class="btn primary" ${out?"disabled":""}>${out?t("soldout"):t("add")}</button></div></div>
+ <div class="spec"><b>SS-133 gallery · SS-135 variants.</b> Gallery: one large image, up to six thumbnails (64 px, keyboard operable, current one outlined). The Market keeps the primary image. Variants: size as toggle buttons, colour as swatches with text names for screen readers; an unavailable option is struck through and disabled; adding without choosing shows the error. Stock tag follows the chosen variant.</div>`}
+function cart(st){const empty=st==="empty";const disc=st==="applied"?4.99:0;const sub=59.80;
+ if(empty)return `<h1>${t("cart")}</h1><div class="empty"><h2>${S.lang==="pt"?"Carrinho vazio":"Your cart is empty"}</h2><a class="btn primary" href="#market" data-go="market">${t("back")}</a></div>`;
+ const err=st==="unknown-code"?t("codebad"):st==="expired-code"?t("codeexp"):"";
+ return `<h1>${t("cart")}</h1><div class="panel shadow" style="max-width:34rem"><ul class="lines"><li><span>Canvas Market Tote <span class="muted mono">× 2 · M · Signal</span></span><strong>59.80</strong></li></ul>
+ <div class="field ${err?"err":""}"><label for="dc">${t("code")}</label><div class="disc-row"><div class="field"><input id="dc" type="text" value="${st==="applied"?"WELCOME10":st==="unknown-code"?"NOPE":st==="expired-code"?"OLD2025":""}" aria-describedby="dch" ${err?'aria-invalid="true"':""}></div><button class="btn sm">${st==="applied"?t("remove"):t("apply")}</button></div>${err?`<span class="error" id="dch" role="alert">${err}</span>`:st==="applied"?`<span class="hint" id="dch" role="status">${t("codeok")}: 10%</span>`:`<span class="hint" id="dch">Optional.</span>`}</div>
+ <div class="sumrow"><span>${t("subtotal")}</span><span>${fmt(sub)}</span></div>${disc?`<div class="sumrow disc"><span>${t("discount")} · WELCOME10</span><span>−${fmt(disc)}</span></div>`:""}
+ <div class="total"><span>${t("total")}</span><span>${fmt(sub-disc)}</span></div><a class="btn primary" href="#checkout" data-go="checkout">${t("checkout")}</a></div>
+ <div class="spec"><b>SS-134 discount code.</b> One optional code field in the Cart (and repeated in the Checkout summary). The server recomputes the total; the screen only displays it. Errors are announced and tied to the field; the applied code can be removed. The code and the discount amount are stored on the Order.</div>`}
+function checkout(st){const e=st==="errors";const f=(id,l,v,er,ac)=>`<div class="field ${er?"err":""}"><label for="${id}">${l}</label><input id="${id}" type="text" autocomplete="${ac}" value="${esc(v)}" ${er?`aria-invalid="true" aria-describedby="${id}e"`:""}>${er?`<span class="error" id="${id}e">${er}</span>`:""}</div>`;
+ return `<h1>${t("checkout")}</h1><div class="two"><form class="panel" onsubmit="return false"><h2>${t("addr")}</h2>${e?`<div class="notice bad" role="alert"><b>2</b> ${S.lang==="pt"?"campos precisam de atenção":"fields need attention"}</div>`:`<p class="muted">${t("remember")}</p>`}
+ ${f("an",t("name"),e?"":"Samuel Example",e?t("req"):"","name")}${f("al",t("line"),"Rua Exemplo 100, apto 12","","address-line1")}<div class="grid2">${f("ac",t("city"),"São Paulo","","address-level2")}${f("az",t("zip"),e?"0100":"01000-000",e?t("ziperr"):"","postal-code")}</div>${f("aco",t("country"),"Brazil","","country-name")}
+ <div class="field"><label for="on">${t("note")}</label><textarea id="on" maxlength="200">Leave with the doorman, please.</textarea><span class="hint">${t("notehint")}</span></div></form>
+ <div class="panel shadow"><h2>${t("summary")}</h2><ul class="lines"><li><span>Canvas Market Tote <span class="muted mono">× 2</span></span><strong>59.80</strong></li></ul><div class="sumrow"><span>${t("subtotal")}</span><span>59.80</span></div><div class="sumrow disc"><span>${t("discount")} · WELCOME10</span><span>−4.99</span></div><div class="total"><span>${t("total")}</span><span>54.81</span></div><button class="btn primary">${t("place")}</button><p class="muted" style="font-size:.82rem">${t("nosim")}</p></div></div>
+ <div class="spec"><b>SS-130 address and note.</b> Synthetic address fields with autocomplete hints; the last address is pre-filled (single buyer) and stays editable. Errors sit under each field, the first invalid field takes focus, and a summary notice announces the count. The note is optional, 200 characters. The address is stored as a snapshot on the Order.</div>`}
+function order(){return `<div class="noprint"><a class="btn quiet" href="#orders" data-go="orders">‹ ${t("orders")}</a></div>
+ <section class="panel shadow receipt" style="max-width:40rem;width:100%;margin:0 auto;padding:0;gap:0;overflow:hidden"><div style="padding:18px;display:grid;gap:8px"><span class="stamp">${t("orderplaced")}</span><p class="lbl">${t("ordernum")}</p><b class="mono" style="font-size:2rem">SK-000129</b><p class="mono muted" style="font-size:.78rem">28 Nov 2026 · 21:40</p></div><hr class="perf">
+ <div style="padding:16px 18px;display:grid;gap:12px"><ul class="lines"><li><span>Canvas Market Tote <span class="muted mono">× 2 · M · Signal</span></span><strong>59.80</strong></li></ul>
+ <div class="sumrow"><span>${t("subtotal")}</span><span>59.80</span></div><div class="sumrow disc"><span>${t("discount")} · WELCOME10</span><span>−4.99</span></div><div class="total"><span>${t("total")}</span><span>54.81</span></div>
+ <div class="grid2"><div><p class="lbl">${t("shipto")}</p><p>Samuel Example<br>Rua Exemplo 100, apto 12<br>01000-000 São Paulo, Brazil</p></div><div><p class="lbl">${t("noteh")}</p><p>Leave with the doorman, please.</p></div></div>
+ <p class="muted" style="font-size:.82rem">${t("nosim")}</p>
+ <div class="row noprint"><button class="btn primary" onclick="window.print()">${t("print")}</button><a class="btn" href="#orders" data-go="orders">${t("track")}</a></div></div></section>
+ <div class="spec"><b>SS-131 receipt.</b> "Print receipt" opens the browser print dialog; the print stylesheet hides the header and buttons, forces a light, ink-on-white page and keeps the perforation, number, lines, discount, address and note on one page. Use your browser's print preview on this screen to see it.</div>`}
+const ORD=[["SK-000129","28 Nov","pending","warn","54.81"],["SK-000128","27 Nov","packed","warn","59.80"],["SK-000127","26 Nov","transit","info","128.00"],["SK-000121","20 Nov","delivered","ok","540.00"],["SK-000118","18 Nov","delivered","ok","12.00"],["SK-000112","09 Nov","delivered","ok","96.00"]];
+function orders(st){let l=ORD;if(st==="filtered")l=ORD.filter(o=>o[2]==="delivered");if(st==="empty")l=[];
+ const chip=(k,lab)=>`<button class="chip" aria-pressed="${(st==="filtered"?"delivered":"all")===k}">${lab}</button>`;
+ return `<div><p class="eyebrow">Account</p><h1>${t("orders")}</h1></div><div class="toolbar"><div class="field"><label for="oq">${t("ordersearch")}</label><input id="oq" type="search" value="${st==="empty"?"SK-999":""}"></div></div>
+ <div class="chips" role="group" aria-label="${t("status")}">${chip("all",t("all"))}${chip("pending",t("pending"))}${chip("packed",t("packed"))}${chip("transit",t("transit"))}${chip("delivered",t("delivered"))}</div>
+ ${l.length?`<ul class="slips">${l.map(o=>`<li class="slip"><div><div class="no">${o[0]}</div><div class="sub">${o[1]} 2026</div></div><div class="price">${o[4]}</div><div class="acts"><span class="tag ${o[3]}">${t(o[2])}</span><a class="btn sm" href="#order" data-go="order">${t("track")}</a></div></li>`).join("")}</ul>${pager(1,st==="filtered"?1:3,st==="filtered"?l.length:23,10,t("page"))}`:`<div class="empty"><h2>${t("none")}</h2><p class="muted">${t("nonehint")}</p><button class="btn primary">${t("clear")}</button></div>`}
+ <div class="spec"><b>SS-129 Orders.</b> Orders are paged (10 per page, newest first) with a status filter and a search by order number. Same pager and chip components as the Market. At 1280 px the slip becomes one aligned row as in catalog-orders.html.</div>`}
+function pwa(st){ if(st==="offline")return `<div class="phone"><div class="notice warn" role="alert"><h3>${t("offline")}</h3><p class="muted">${t("offlinehint")}</p></div><button class="btn primary">${t("retry")}</button></div><div class="spec"><b>SS-139 offline.</b> The service worker only serves this notice when navigation fails. It never stores products, carts, orders or any signed-in page.</div>`;
+ return `<div class="phone"><div style="display:flex;gap:10px;align-items:center"><div style="width:56px;height:56px;border:2px solid var(--ink);border-radius:12px;display:grid;place-items:center;background:var(--ground)">${LOGO.replace("<svg","<svg width='36' height='36'")}</div><div><b>Samska Store</b><p class="muted mono" style="font-size:.72rem">store.samska.dev</p></div></div><p class="muted">Standalone window, Bench icon, ground-colour splash.</p></div>
+ <div class="spec"><b>SS-139 install.</b> The banner at the top of the page is the install affordance (shown only when the browser says the app is installable). "Install" triggers the browser prompt; "Not now" hides it for 30 days. Icon: the Bench mark on the ground colour, 192 and 512 px, with a maskable variant. Use the button below to see the banner.</div><div><button class="btn" id="showinst">${t("installbtn")} banner</button></div>`}
+const VIEWS={market,detail,cart,checkout,order,orders,pwa};
+function render(){ if(!Object.hasOwn(SCREENS,route[0]))route=["market","default"]; if(!SCREENS[route[0]].includes(route[1]))route[1]=SCREENS[route[0]][0];
+ header();
+ $("proto").innerHTML=Object.keys(SCREENS).map(s=>`<button data-s="${s}" aria-pressed="${route[0]===s}">${s}</button>`).join("")+`<i>|</i><button data-th="system">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button>`;
+ $("states").innerHTML=`<span class="lbl" style="font-size:.64rem">state</span>`+SCREENS[route[0]].map(s=>`<button data-st="${s}" aria-pressed="${route[1]===s}">${s}</button>`).join("");
+ $("main").innerHTML=VIEWS[Object.keys(VIEWS).find(k=>k===route[0])](route[1]);
+ $("proto").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{route.fresh=true;go(b.dataset.s)});
+ $("proto").querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>theme(b.dataset.th));
+ $("states").querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>go(route[0],b.dataset.st));
+ const m=$("main");
+ m.querySelectorAll("[data-go]").forEach(a=>a.onclick=e=>{e.preventDefault();go(a.dataset.go)});
+ m.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{S.cat=b.dataset.cat;S.page=1;route[1]="default";route.fresh=false;render()});
+ const q=$("q");if(q)q.oninput=()=>{S.q=q.value;S.page=1;route[1]="default";route.fresh=false;const pos=q.selectionStart;render();const n=$("q");n.focus();n.setSelectionRange(pos,pos)};
+ const so=$("so");if(so){so.value=S.sort;so.onchange=()=>{S.sort=so.value;route[1]="default";route.fresh=false;render()}}
+ const clr=$("clr");if(clr)clr.onclick=()=>{S.cat="All";S.q="";route[1]="default";route.fresh=false;render()};
+ m.querySelectorAll("[data-pg]").forEach(b=>b.onclick=()=>{S.page=+b.dataset.pg;route.fresh=false;render()});
+ m.querySelectorAll("[data-img]").forEach(b=>b.onclick=()=>{S.img=+b.dataset.img;render()});
+ m.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{S.size=b.dataset.size;render()});
+ m.querySelectorAll("[data-col]").forEach(b=>b.onclick=()=>{S.col=+b.dataset.col;render()});
+ const si=$("showinst");if(si)si.onclick=()=>showInstall();
+ theme(document.documentElement.dataset.theme||"system");
+ if(route[0]==="pwa"&&route[1]==="install"&&!S.installed){S.installed=true;showInstall()}
+ route.fresh=false;history.replaceState(null,"","#"+route.join("/"))}
+function showInstall(){const i=$("install");i.hidden=false;i.innerHTML=`<span>${t("install")}</span><span class="row" style="gap:8px"><button class="btn sm" id="ib">${t("installbtn")}</button><button class="btn sm quiet" style="color:var(--ground)" id="ibl">${t("later")}</button></span>`;$("ibl").onclick=()=>{i.hidden=true}}
+route.fresh=true;render();
+</script>
+</body>
+</html>

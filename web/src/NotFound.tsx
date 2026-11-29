@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
+import { t } from "./i18n/i18n";
+import { useLanguage } from "./i18n/useLanguage";
 
 export default function NotFound() {
+  useLanguage();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -13,7 +16,7 @@ export default function NotFound() {
       aria-labelledby="not-found-heading"
     >
       <p className="font-mono text-[0.75rem] font-medium uppercase tracking-[0.14em] text-muted">
-        Page not found
+        {t("notFound.pageNotFound")}
       </p>
       <h1
         id="not-found-heading"
@@ -21,17 +24,14 @@ export default function NotFound() {
         tabIndex={-1}
         className="text-[clamp(1.5rem,3vw,2.125rem)] leading-[1.15] tracking-[-0.025em] text-ink"
       >
-        This page does not exist
+        {t("notFound.thisPageDoesNot")}
       </h1>
-      <p className="text-muted">
-        The address you opened is not part of this application. Check the link or return to the
-        Market to keep browsing Products.
-      </p>
+      <p className="text-muted">{t("notFound.theAddressYouOpened")}</p>
       <a
         className="w-fit font-bold text-brand-dark underline decoration-brand decoration-2 underline-offset-4"
         href="/"
       >
-        Go to Market
+        {t("notFound.goToMarket")}
       </a>
     </section>
   );

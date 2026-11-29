@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { clearCart, createProduct } from "./fixtures";
+import { clearCart, createProduct, searchMarket } from "./fixtures";
 import { adminCredentials } from "./session";
 
 // Accounts (SS-069): these tests start with no session, unlike the rest of the suite.
@@ -22,6 +22,7 @@ test.describe("Accounts in a real browser", () => {
     await expect(navigation.getByRole("link", { name: "Admin" })).toHaveCount(0);
 
     // Adding to the Cart needs an account.
+    await searchMarket(page, product.name);
     await page.getByRole("button", { name: `Add to Cart: ${product.name}` }).click();
     await expect(page).toHaveURL(/\/account$/);
     await expect(page.getByRole("heading", { name: "Sign in", level: 1 })).toBeVisible();
@@ -48,6 +49,7 @@ test.describe("Accounts in a real browser", () => {
     await page.goto("/");
 
     // Shop: the Cart belongs to this account.
+    await searchMarket(page, product.name);
     await page.getByRole("button", { name: `Add to Cart: ${product.name}` }).click();
     await expect(page.getByText(`${product.name} added to your Cart.`)).toBeVisible();
 

@@ -8,8 +8,8 @@ Concise guidance for preparing, approving, and publishing a Samska Sandbox produ
 
 - Samska Sandbox uses Semantic Versioning at the product level. There is one product version; work-item (SS) identifiers and product versions are independent, and an identifier is allocated only when its Issue is created.
 - Releases are milestone-based rather than Issue-based, and Git tags use `vMAJOR.MINOR.PATCH`.
-- Versions below `1.0.0` are evolving, pre-stable product milestones. The first planned release is `v0.1.0 — First Order`.
-- Build metadata is not the product release: the backend version is `0.1.0-SNAPSHOT` and the private frontend package is `0.1.0`. Neither is evidence that a product release exists.
+- Versions below `1.0.0` were evolving, pre-stable product milestones (`v0.1.0 — First Order` was the first). `v1.0.0` is the first stable version, and the current release is `v1.1.0` until `v1.2.0` is published.
+- Build metadata is not the product release: the backend (`backend/pom.xml`) and the private frontend package (`web/package.json`) carry the product version number (`1.2.0` as of the v1.2.0 preparation), updated by hand when a release is prepared. The Git tag and the GitHub Release remain the evidence that a release exists.
 - A release is prepared in a normal short-lived branch and pull request, and published only after separate owner approval. Preparation never creates a tag or a GitHub Release.
 
 ## Release Readiness
@@ -20,6 +20,10 @@ Concise guidance for preparing, approving, and publishing a Samska Sandbox produ
 - Release notes exist at `docs/releases/vX.Y.Z.md` with status "prepared; awaiting publication".
 - Current dependency alerts are reviewed with fresh evidence and recorded: advisory, affected resolved version and path, application-runtime exposure versus developer/CI exposure, exploit conditions, available fix, and release relevance. A source-only release does not remove dependency risk: the tagged source archive contains the committed lockfile, so installing dependencies from it reproduces the same resolved versions until the lockfile is updated. Remediation or acceptance of a material risk is an owner decision, and release preparation does not change dependencies.
 - Deliberate limitations are preserved accurately and never presented as resolved: synthetic data only and no payment, no authentication or authorization, no hosting or persistence, process-local state that is lost on restart, and no automated browser end-to-end suite.
+- Housekeeping is finished before the tag, not after it:
+  - **Issues.** Every Issue delivered in the release is closed with a comment naming its pull request. Pull requests merged into `staging` do not trigger automatic closing, because `staging` is not the default branch, so this is done by hand when the release pull request is prepared.
+  - **Version.** `backend/pom.xml` and `web/package.json` (with the two root entries of `web/package-lock.json`) are set to the release version in the preparation pull request, and the README and `docs/GITHUB.md` release references are updated.
+  - **Dependabot.** Open Dependabot pull requests are triaged: safe updates are merged through `staging` ahead of the release, major or failing ones are closed with a reason or scheduled in their own Issue, and none is left open without a decision.
 
 ## Release Notes And Release Body
 
@@ -44,11 +48,11 @@ Documented for the approved release; publication follows the final candidate gat
 1. The owner authorizes merging the preparation pull request; record the resulting full `main` SHA and complete the final candidate gate.
 2. The owner approves the exact full commit SHA for the tag (the publication authorization).
 3. Create an annotated, immutable tag `vX.Y.Z` targeting that SHA, and push the tag.
-4. Create a GitHub Release for the tag: a normal milestone release (not marked prerelease) with the prepared publication body, source-only with GitHub-generated source archives, and no binary, package, or container assets.
+4. The `Release` workflow (SS-142) creates the GitHub Release for the pushed tag: a normal milestone release (not marked prerelease) whose title is the first line of `docs/releases/vX.Y.Z.md` and whose body is the rest of that file, source-only with GitHub-generated source archives, and no binary, package, or container assets. It fails, publishing nothing, if the notes file is missing or empty, if the release already exists, or if the text mentions an AI tool. Before the tag, the owner can run it from the Actions tab with `workflow_dispatch` (a dry run unless "publish" is ticked) to see the exact body; GitHub only offers that button once the workflow is on `main`, so the first real dry run happens with the v1.2 release.
 5. Verify the tag, the release, and the rendered notes. A published tag is immutable: never move or reuse it. If a release is wrong, document the correction and publish a new version.
 6. Reconcile documentation after publication as described below.
 
-No release workflow, release automation, SBOM, or artifact attestation exists or is planned by this guidance.
+The workflow uses only `GITHUB_TOKEN` with `contents: write`, pins its actions by commit SHA and attaches no artifact. No SBOM or artifact attestation exists or is planned by this guidance.
 
 ## Post-Publication Documentation Reconciliation
 

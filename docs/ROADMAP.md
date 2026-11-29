@@ -53,42 +53,57 @@ Exit criteria: the live store can be restored from a backup, is watched, and eve
 | Infra and ops | P1 | Scheduled PostgreSQL backups stored outside Railway, plus a documented restore drill | The only copy of Orders and accounts is one database; `backup.sh` was never exercised on the hosted setup | Done (SS-121): daily encrypted dump on GitHub Actions with a restore check; the owner runs the one-time setup and a restore drill |
 | Infra and ops | P1 | External uptime and health monitor with a notification for `store.samska.dev` | Today an outage is noticed only by visiting | Done (SS-117): scheduled smoke test from GitHub Actions, active once on `main` |
 | Infra and ops | P1 | Deploy from `main` with a post-deploy smoke test (sign in, list Products, place and cancel an Order) | Deploys currently trust CI only; a smoke test catches configuration mistakes such as the resolver 502 | Done (SS-117): read-only checks; signing in and placing an Order are not part of it |
-| Infra and ops | P2 | Decide whether to keep or retire the VPS/Caddy path | It is documented but unexercised; carrying it has a cost | Planned |
-| Security | P1 | Dependabot for Maven, npm, Docker and Actions; CodeQL; secret scanning; pin Actions by SHA | No automated dependency or code scanning exists | Partly: Dependabot (SS-106) and Actions pinned by SHA; secret scanning by GitGuardian; CodeQL not added |
+| Infra and ops | P2 | Decide whether to keep or retire the VPS/Caddy path | It is documented but unexercised; carrying it has a cost | Moved to v1.2: SS-141 |
+| Security | P1 | Dependabot for Maven, npm, Docker and Actions; CodeQL; secret scanning; pin Actions by SHA | No automated dependency or code scanning exists | Partly: Dependabot (SS-106) and Actions pinned by SHA; secret scanning by GitGuardian; CodeQL not added (moved to v1.2: SS-147) |
 | Security | P1 | Sessions stored in PostgreSQL | Every restart or deploy signs the owner out and drops rate-limit state | Done (SS-111) |
 | Security | P1 | Optional TOTP second factor for the administrator | The owner's account controls Orders and the catalog and has only a password | Done (SS-113 design, SS-115) |
 | Security | P1 | Progressive sign-in lockout per client address | Deferred from the pre-1.0 review; the limiter is per process today | Done (SS-116) |
-| Security | P2 | `security.txt`, CSP violation reporting, Admin audit log of status and catalog changes | Visibility into who changed what | Planned |
+| Security | P2 | `security.txt`, CSP violation reporting, Admin audit log of status and catalog changes | Visibility into who changed what | Moved to v1.2: SS-141 (`security.txt`, CSP reporting) and SS-146 (audit log) |
 | Quality | P1 | Automated accessibility checks (axe) in Playwright for every screen, light and dark | Accessibility is a stated principle and today it is manual | Done (SS-108) |
 | Quality | P1 | ESLint, Prettier and a backend formatter wired into CI | There is no linter or formatter, so style drifts and mistakes reach review | Done (SS-107) |
-| Quality | P2 | Coverage reporting (JaCoCo, Vitest) as information without a threshold | Shows where tests are thin; no threshold until the numbers are understood | Planned |
-| Quality | P2 | E2E on Firefox and WebKit for the main journey | Chromium only today | Planned |
-| CI/CD | P2 | Faster CI: Maven and npm caches, parallel jobs, Testcontainers reuse | Feedback time shapes how often the owner can merge | Planned |
-| CI/CD | P2 | Release workflow that builds notes and a GitHub Release from a tag | Publication is manual under RELEASING.md | Planned |
+| Quality | P2 | Coverage reporting (JaCoCo, Vitest) as information without a threshold | Shows where tests are thin; no threshold until the numbers are understood | Moved to v1.2: SS-143 |
+| Quality | P2 | E2E on Firefox and WebKit for the main journey | Chromium only today | Moved to v1.2: SS-144 |
+| CI/CD | P2 | Faster CI: Maven and npm caches, parallel jobs, Testcontainers reuse | Feedback time shapes how often the owner can merge | Moved to v1.2: SS-145 |
+| CI/CD | P2 | Release workflow that builds notes and a GitHub Release from a tag | Publication is manual under RELEASING.md | Moved to v1.2: SS-142 |
 | Docs | P1 | Cut `docs/ROADMAP.md` and `PROJECT_HANDOFF.md` down to current state; move history to release notes | `ROADMAP.md` carries paragraphs of SS-0xx history that bury the plan | Done (SS-119) |
 | Docs | P1 | Operations runbook: deploy, roll back, rotate secrets, restore, rotate the administrator password | Knowledge now lives in chat and memory | Done (SS-118) |
-| Docs | P2 | ADR index review: mark superseded ADRs and add the missing payment-removal and single-user decisions | Several ADRs describe removed behavior | Planned |
+| Docs | P2 | ADR index review: mark superseded ADRs and add the missing payment-removal and single-user decisions | Several ADRs describe removed behavior | Moved to v1.2: SS-141 |
 | Cleanup | P1 | Remove code left by the single-user decision (customer role paths, reservation leftovers, simulated-courier copy) | Dead paths mislead readers and widen the attack surface | Done (SS-119): checked, no code to remove; the `CUSTOMER` role stays for authorization tests |
 
 ### v1.2 — A Better Store (product and design)
 
 Exit criteria: browsing, buying and administering feel like a complete small store, on phone and desktop.
 
-| Area | Pri | Item | Why |
-| --- | --- | --- | --- |
-| Product | P1 | Categories or tags, sorting and filters on the Market | 18 Products already need more than a name search |
-| Product | P1 | Server-side pagination and search for Products and Orders | Lists return everything; this limits growth and is a learning goal |
-| Product | P2 | Multiple images and a gallery per Product | A single image per Product is thin for a store page |
-| Product | P2 | Shipping address and order notes captured at checkout | An Order with no destination is unrealistic |
-| Product | P2 | Printable order receipt | Gives the owner a tangible output of an Order |
-| Product | P2 | Low-stock indicator and Admin stock adjustments with history | Inventory exists but has no operational view |
-| Product | P3 | Discount codes; product variants (size, colour) | Realistic commerce rules to practice domain modelling |
-| Admin | P2 | Catalog import and export (CSV) | Bulk changes without clicking each Product |
-| Design | P1 | Design system page: tokens, components and states, kept with the prototypes | The owner decided design leads; a single reference stops drift |
-| Design | P2 | Full accessibility pass: keyboard, screen reader, reduced motion, 200 percent zoom | Automated checks do not cover these |
-| Design | P2 | Portuguese (pt-BR) interface alongside English | The owner works in Portuguese; also practices i18n |
-| Design | P3 | Installable PWA | A phone-first owner could pin the store |
-| Frontend | P2 | Route-level code splitting and image optimization (sizes, WebP) | Smaller first load, measured under v1.3 |
+Scope decided on 2026-11-28 by the owner: every candidate item is in, including the P3 items and the items first suggested for deferral (gallery, discount codes, variants, CSV, PWA), plus the P2 items left from v1.1. Because there is a single buyer, the commerce-rule items (discount codes, variants, CSV) are chosen for practice, not for need.
+
+Gate: every item marked "Prototype" waits for owner approval of the v1.2 prototypes (SS-127: `design-system.html`, `v1-2-store.html`, `v1-2-admin.html` under [prototypes](design/samska-store/prototypes/)) before Build. Work lands on `staging`.
+
+| Order | Issue | Item | Prototype | Notes |
+| --- | --- | --- | --- | --- |
+| 0 | SS-126 | Record this scope | No | This change |
+| 1 | SS-127 | Design system page and prototypes for every v1.2 screen | Is the prototype | One round for the owner to approve |
+| 2 | SS-129 | Server-side pagination and search for Products and Orders | Yes | Merged into `staging` (PR #294) |
+| 3 | SS-128 | Market categories, search, sort and filters | Yes | Builds on SS-129; in review |
+| 4 | SS-130 | Shipping address and order notes at checkout | Yes | Address remembered for the single buyer; merged |
+| 5 | SS-131 | Printable order receipt | Yes | Print stylesheet only; merged |
+| 6 | SS-132 | Low-stock indicator and Admin stock adjustments with history | Yes | History reused by variants; merged |
+| 7 | SS-133 | Multiple images and gallery per Product | Yes | merged into `staging` |
+| 8 | SS-135 | Product variants (size, colour) | Yes | in review; ADR 0024 |
+| 9 | SS-134 | Discount codes | Yes | in review; ADR 0025 |
+| 10 | SS-146 | Admin audit log | Yes | merged into `staging`; ADR 0026 |
+| 11 | SS-136 | Catalog import and export (CSV) | Yes | merged into `staging`; ADR 0027 |
+| 12 | SS-140 | Route-level code splitting and image optimization | No | merged into `staging`; first JavaScript 434.40 kB to 294.51 kB |
+| 13 | SS-139 | Installable PWA | Yes | merged into `staging` |
+| 14 | SS-137 | Full accessibility pass | No | merged into staging; checklist in docs/ACCESSIBILITY.md |
+| 15 | SS-138 | Portuguese (pt-BR) interface | Yes (switch) | merged into `staging`; ADR 0028 |
+| Any | SS-141 | Retire the VPS/Caddy path, ADR index review, `security.txt` and CSP reporting | No | merged into `staging` |
+| Any | SS-142 | Release workflow from a tag | No | merged into `staging` |
+| Any | SS-147 | CodeQL results and how to run it | No | merged into `staging`; alert count owner-verified |
+| Any | SS-143 | Coverage reporting, information only | No | merged into staging |
+| Any | SS-144 | E2E main journey on Firefox and WebKit | No | merged into `staging` |
+| Any | SS-145 | Faster CI | No | merged into `staging` |
+
+The design system page (originally a P1 Design item) is delivered inside SS-127 and kept beside the prototypes. The order is a proposal; the owner can reorder it.
 
 ### v1.3 — Performance and Visibility
 

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Samska Bench — Design system</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* SS-127 — Design system page for the Bench identity: tokens, components and states, kept beside the prototypes. Design only: it changes no application code. */
+:root{--ground:#e4e7e4;--paper:#f7f8f5;--paper2:#dde1de;--ink:#111518;--muted:#4f5a55;--hair:#b8beb9;--signal:#ff4a1c;--signalink:#111518;--focus:#0a58ff;--ok:#0b6b37;--okbg:#dcefe3;--warn:#7a4a00;--warnbg:#f8e8bd;--info:#1a3f8f;--infobg:#dfe8fb;--bad:#a3141f;--badbg:#f9dcdc;--s0:#c3d6c9;--s1:#f0d9a0;--s2:#bcd0e4;--s3:#d9c6e4;--display:"Archivo","Arial Narrow",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--r:6px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ground:#0e1114;--paper:#171b1f;--paper2:#1f252a;--ink:#eef0ec;--muted:#a3ada8;--hair:#343c43;--signal:#ff5a2e;--focus:#7aa6ff;--ok:#6fd49b;--okbg:#12301f;--warn:#f0c46a;--warnbg:#3a2d0c;--info:#9db9ff;--infobg:#17274a;--bad:#ff9a9a;--badbg:#3d1519;--s0:#3a4d41;--s1:#5a4c26;--s2:#34475a;--s3:#4a3d57;color-scheme:dark}}
+:root[data-theme="dark"]{--ground:#0e1114;--paper:#171b1f;--paper2:#1f252a;--ink:#eef0ec;--muted:#a3ada8;--hair:#343c43;--signal:#ff5a2e;--focus:#7aa6ff;--ok:#6fd49b;--okbg:#12301f;--warn:#f0c46a;--warnbg:#3a2d0c;--info:#9db9ff;--infobg:#17274a;--bad:#ff9a9a;--badbg:#3d1519;--s0:#3a4d41;--s1:#5a4c26;--s2:#34475a;--s3:#4a3d57;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--display);line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.proto{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;background:var(--paper);border-bottom:1.5px dashed var(--ink);font-family:var(--mono);font-size:.68rem;position:sticky;top:0;z-index:30;align-items:center}
+.proto button{border:1.5px solid var(--ink);background:transparent;border-radius:var(--r);padding:5px 8px;min-height:32px;font-family:var(--mono);font-size:.68rem}
+.proto button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+.proto i{font-style:normal;opacity:.55}
+header.shell{border-bottom:1.5px solid var(--ink);background:var(--ground)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px;padding:6px 16px;max-width:76rem;margin:0 auto;flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none}.brand svg{width:30px;height:30px}
+.brand b{font-weight:900;font-stretch:125%;font-size:1.25rem;letter-spacing:.02em;text-transform:uppercase}
+.bar nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.nl{min-height:40px;display:inline-flex;align-items:center;padding:0 10px;border:1.5px solid transparent;border-radius:var(--r);font-family:var(--mono);font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;text-decoration:none;background:transparent}
+.nl[aria-current="page"]{background:var(--ink);color:var(--ground)}
+.lang{display:inline-flex;border:1.5px solid var(--ink);border-radius:var(--r);overflow:hidden}
+.lang button{border:0;background:transparent;min-height:38px;padding:0 10px;font-family:var(--mono);font-size:.72rem}
+.lang button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+main{max-width:76rem;margin:0 auto;padding:20px 16px 56px;display:grid;gap:18px}
+h1{margin:0;font-weight:900;font-stretch:75%;text-transform:uppercase;font-size:clamp(2.1rem,6vw,3.4rem);line-height:.95}
+h2{margin:0;font-weight:900;font-stretch:90%;text-transform:uppercase;font-size:1.25rem}
+h3{margin:0;font-weight:800;font-stretch:90%;text-transform:uppercase;font-size:1.02rem;line-height:1.2}
+p{margin:0}
+.eyebrow,.lbl{font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}.mono{font-family:var(--mono)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);font-family:var(--mono);font-size:.76rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;text-decoration:none;color:var(--ink)}
+.btn.primary{background:var(--signal);color:var(--signalink);box-shadow:0 3px 0 var(--ink)}
+.btn.quiet{border-color:transparent;background:transparent;text-decoration:underline}
+.btn.danger{color:var(--bad)}
+.btn.sm{min-height:40px;padding:0 11px;font-size:.7rem}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed;box-shadow:none}
+.btn.loading::before{content:"";width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.field{display:grid;gap:4px}.field>label,.field>.lbl{font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+input[type=text],input[type=search],input[type=number],input[type=email],select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+.field.err input,.field.err select,.field.err textarea{border-color:var(--bad);border-width:2px}
+.field .hint{font-size:.8rem;color:var(--muted)}.field .error{font-size:.82rem;color:var(--bad);font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.grid2{display:grid;gap:12px}@media(min-width:40rem){.grid2{grid-template-columns:1fr 1fr}}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:0 8px;border:1.5px solid currentColor;border-radius:999px;font-family:var(--mono);font-size:.66rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;line-height:1.55;white-space:nowrap}
+.tag.ok{color:var(--ok);background:var(--okbg)}.tag.warn{color:var(--warn);background:var(--warnbg)}.tag.info{color:var(--info);background:var(--infobg)}.tag.bad{color:var(--bad);background:var(--badbg)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:40px;padding:0 12px;border:1.5px solid var(--ink);border-radius:999px;background:var(--paper);font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+.toolbar{display:grid;gap:12px}
+@media(min-width:48rem){.toolbar{grid-template-columns:minmax(0,1fr) auto;align-items:end}}
+.count{font-family:var(--mono);font-size:.74rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.stage{position:relative;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden;aspect-ratio:1/1;background:var(--s0)}
+.stage svg{display:block;width:100%;height:100%}
+.stage .no{position:absolute;left:6px;bottom:6px;font-family:var(--mono);font-size:.62rem;letter-spacing:.06em;background:var(--paper);border:1px solid var(--ink);padding:0 4px;border-radius:2px;color:var(--ink)}
+.stage .tagpos{position:absolute;right:6px;top:6px}
+.cards{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:48rem){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:68rem){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{display:grid;gap:8px;padding:10px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper)}
+.card .meta{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.price{font-family:var(--mono);font-weight:600}
+.skel{background:linear-gradient(90deg,var(--paper2),var(--hair),var(--paper2));background-size:200% 100%;animation:sh 1.4s linear infinite;border-radius:4px}
+@keyframes sh{to{background-position:-200% 0}}
+.pager{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1.5px dashed var(--ink);padding-top:12px}
+.pager .pages{display:flex;gap:6px;flex-wrap:wrap}
+.pager .pg{min-width:44px;min-height:44px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);font-family:var(--mono);font-size:.78rem}
+.pager .pg[aria-current="page"]{background:var(--ink);color:var(--ground)}
+.pager .pg:disabled{opacity:.45;cursor:not-allowed}
+.panel{border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);padding:14px;display:grid;gap:12px}
+.panel.shadow{box-shadow:0 4px 0 var(--ink)}
+.notice{display:grid;gap:6px;padding:12px 14px;border:1.5px solid var(--ink);border-left-width:6px;border-radius:var(--r);background:var(--paper)}
+.notice.ok{border-left-color:var(--ok)}.notice.bad{border-left-color:var(--bad)}.notice.warn{border-left-color:var(--warn)}.notice.info{border-left-color:var(--info)}
+.empty{display:grid;justify-items:start;gap:10px;padding:26px 18px;border:1.5px dashed var(--ink);border-radius:var(--r)}
+.slips{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.slip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 14px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);align-items:center}
+.slip .no{font-family:var(--mono);font-weight:600}
+.slip .sub{font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.slip .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1.5px dashed var(--hair);padding-top:10px}
+.lines{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lines li{display:flex;justify-content:space-between;gap:12px}
+.total{display:flex;justify-content:space-between;border-top:1.5px solid var(--ink);padding-top:10px;font-weight:800;font-size:1.1rem}
+.total span:last-child,.lines strong{font-family:var(--mono)}
+.sumrow{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.85rem}
+.sumrow.disc{color:var(--ok)}
+.spec{margin-top:6px;padding:12px 14px;border:1.5px dashed var(--ink);border-radius:var(--r);font-size:.84rem;color:var(--muted)}
+.spec b{color:var(--ink)}.spec ul{margin:6px 0 0;padding-left:18px}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:40}
+.dlg>.panel{width:min(30rem,100%);box-shadow:0 6px 0 var(--ink)}
+.two{display:grid;gap:18px}@media(min-width:56rem){.two{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}}
+.perf{border-top:2px dashed var(--ink);position:relative;margin:0}
+.perf:before,.perf:after{content:"";position:absolute;top:-9px;width:16px;height:16px;border-radius:50%;background:var(--ground);border:1.5px solid var(--ink)}
+.perf:before{left:-9px}.perf:after{right:-9px}
+.stamp{justify-self:start;transform:rotate(-2deg);border:2.5px solid var(--ok);color:var(--ok);border-radius:4px;padding:2px 10px;font-weight:900;font-stretch:90%;text-transform:uppercase;letter-spacing:.08em}
+.ver{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:36px;height:36px;border:1.5px solid var(--ink);border-radius:50%}
+.swatch[aria-pressed="true"]{outline:3px solid var(--focus);outline-offset:2px}
+.sizebtn{min-width:48px}
+.sizebtn[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+.sizebtn:disabled{text-decoration:line-through}
+.bar-stock{height:10px;border:1.5px solid var(--ink);border-radius:999px;background:var(--paper2);overflow:hidden}.bar-stock i{display:block;height:100%;background:var(--ok)}
+.bar-stock.low i{background:var(--warn)}.bar-stock.out i{background:var(--bad)}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.hist li{display:grid;grid-template-columns:5.5rem 4rem 1fr auto;gap:8px;padding:8px 0;border-bottom:1.5px dashed var(--hair);font-size:.85rem;align-items:center}
+.hist .d{font-family:var(--mono)}.hist .pos{color:var(--ok)}.hist .neg{color:var(--bad)}
+@media(max-width:40rem){.hist li{grid-template-columns:4rem 3.5rem 1fr}.hist li>:last-child{grid-column:1/-1}}
+table.dt{width:100%;border-collapse:collapse;font-size:.85rem}
+table.dt th,table.dt td{padding:7px 8px;border-bottom:1.5px dashed var(--hair);text-align:left;vertical-align:top}
+table.dt th{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.scroll{overflow-x:auto}
+@media print{.proto,header.shell,.noprint,.spec,.install,.toolbar{display:none!important}body{background:#fff;color:#000}.panel,.receipt{box-shadow:none!important;border-color:#000!important}:root{--ground:#fff;--paper:#fff;--ink:#000;--muted:#333;--ok:#000}}
+
+.sec{display:grid;gap:14px;padding-top:8px}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr));gap:10px}
+.sw div{border:1.5px solid var(--ink);border-radius:var(--r);overflow:hidden;background:var(--paper);font-family:var(--mono);font-size:.7rem}
+.sw i{display:block;height:44px;border-bottom:1.5px solid var(--ink)}.sw span{display:block;padding:6px 8px}
+.demo{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:14px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper)}
+.demo .cap{flex-basis:100%;margin:0}
+.col{display:grid;gap:12px}
+.toc{display:flex;gap:6px;flex-wrap:wrap}
+.toc a{min-height:36px;display:inline-flex;align-items:center;padding:0 10px;border:1.5px solid var(--ink);border-radius:999px;font-family:var(--mono);font-size:.7rem;text-transform:uppercase;text-decoration:none}
+.fcs{outline:3px solid var(--focus);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="proto" role="group" aria-label="Theme" id="proto"><button data-th="system">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
+<header class="shell"><div class="bar"><a class="brand" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="16" r="6.5" fill="#ff4a1c" stroke="currentColor" stroke-width="2.5"/><path d="M16 0v7M16 25v7M0 16h7M25 16h7" stroke="currentColor" stroke-width="2.5"/></svg><b>Samska</b><span class="tag" style="margin-left:4px">Design system</span></a></div></header>
+<main>
+<div><p class="eyebrow">Bench · v1.2</p><h1>Design system</h1><p class="muted" style="max-width:44rem;margin-top:8px">One reference for the tokens, components and states used by the storefront and Admin. The HTML is the source of truth; <span class="mono">bench.tokens.json</span> holds the same values. A new component appears here before it appears in a screen.</p></div>
+<nav class="toc" aria-label="Sections"><a href="#tokens">Colour</a><a href="#type">Type</a><a href="#shape">Shape</a><a href="#buttons">Buttons</a><a href="#forms">Forms</a><a href="#status">Status</a><a href="#nav">Navigation</a><a href="#lists">Lists</a><a href="#feedback">Feedback</a><a href="#a11y">Accessibility</a><a href="#map">v1.2 map</a></nav>
+
+<section class="sec" id="tokens"><h2>Colour tokens</h2><p class="muted">Switch Auto, Light and Dark above; every swatch follows. The ratio is measured live against the page ground or paper.</p><div class="sw" id="sw"></div>
+<div class="panel scroll"><table class="dt" id="ct"><caption class="lbl" style="text-align:left;margin-bottom:6px">Text pairs, measured in the current theme (AA needs 4.5 for body text, 3 for large text and UI borders)</caption><thead><tr><th>Pair</th><th>Ratio</th><th>AA</th></tr></thead><tbody></tbody></table></div></section>
+
+<section class="sec" id="type"><h2>Type</h2><div class="panel">
+<div><p class="lbl">Display · Archivo, width 75, weight 900</p><h1>Products</h1></div>
+<div><p class="lbl">Heading · Archivo 800, width 90, uppercase</p><h3 style="font-size:1.25rem">Canvas Market Tote</h3></div>
+<div><p class="lbl">Body · Archivo 400</p><p>Heavy cotton canvas, navy stripes, reinforced handles.</p></div>
+<div><p class="lbl">Data · IBM Plex Mono 600</p><p class="mono" style="font-weight:600">SK-000129 · 54.81 · 28 Nov 2026</p></div>
+<div><p class="lbl">Label · IBM Plex Mono, uppercase, 0.08em</p><p class="eyebrow">Search products by name</p></div></div></section>
+
+<section class="sec" id="shape"><h2>Shape and space</h2><div class="demo"><p class="cap muted">Radius 6 px on controls; 1.5 px ink borders; hard offset shadow (0 3 px or 4 px, ink, no blur) only on primary actions and the main panel of a screen; spacing in steps of 4, 8, 12, 14, 18; 44 px minimum touch target (40 px for compact buttons in dense lists).</p>
+<div class="panel shadow" style="width:11rem">Panel with shadow</div><div class="panel" style="width:11rem">Plain panel</div><div class="empty" style="width:11rem">Empty state</div></div></section>
+
+<section class="sec" id="buttons"><h2>Buttons</h2><div class="demo"><p class="cap lbl">States: default · primary · quiet · danger · compact · disabled · loading · focus</p>
+<button class="btn">Default</button><button class="btn primary">Primary</button><button class="btn quiet">Quiet</button><button class="btn danger">Remove</button><button class="btn sm">Compact</button><button class="btn" disabled>Disabled</button><button class="btn primary loading" aria-busy="true">Saving</button><button class="btn fcs">Focus</button>
+<p class="cap muted" style="font-size:.82rem">One primary per screen area. A loading button keeps its width and sets aria-busy. Focus is a 3 px outline in the focus colour, offset 2 px, never removed.</p></div>
+<div class="demo"><p class="cap lbl">Chips (filters) and toggles</p><button class="chip" aria-pressed="true">Selected</button><button class="chip" aria-pressed="false">Unselected</button><button class="btn sm sizebtn" aria-pressed="true">M</button><button class="btn sm sizebtn" disabled>XL</button><button class="swatch" style="background:var(--signal)" aria-label="Signal" aria-pressed="true"></button></div></section>
+
+<section class="sec" id="forms"><h2>Form fields</h2><div class="demo" style="align-items:start"><p class="cap lbl">Default · hint · error · disabled · select · textarea</p>
+<div class="field" style="width:15rem"><label for="f1">Name</label><input id="f1" type="text" value="Canvas Market Tote"></div>
+<div class="field" style="width:15rem"><label for="f2">Code</label><input id="f2" type="text"><span class="hint">Letters and digits.</span></div>
+<div class="field err" style="width:15rem"><label for="f3">Postal code</label><input id="f3" type="text" value="0100" aria-invalid="true" aria-describedby="f3e"><span class="error" id="f3e">Enter a valid postal code.</span></div>
+<div class="field" style="width:15rem"><label for="f4">Disabled</label><input id="f4" type="text" value="Read only" disabled></div>
+<div class="field" style="width:15rem"><label for="f5">Sort by</label><select id="f5"><option>Name A–Z</option></select></div>
+<div class="field" style="width:15rem"><label for="f6">Note</label><textarea id="f6">Leave with the doorman.</textarea></div></div>
+<p class="muted" style="font-size:.84rem">Every field has a visible label; errors are text under the field, never colour alone, linked with aria-describedby, and the first invalid field takes focus on submit.</p></section>
+
+<section class="sec" id="status"><h2>Status tags and notices</h2><div class="demo"><span class="tag ok">In stock</span><span class="tag warn">Few left · 3</span><span class="tag bad">Sold out</span><span class="tag info">In transit</span></div>
+<div class="col"><div class="notice ok" role="status"><b>Saved.</b> Stock +10 · now 13.</div><div class="notice info"><b>Preview.</b> 2 updates, 1 new product.</div><div class="notice warn"><b>Limit reached.</b> 6 images per product.</div><div class="notice bad" role="alert"><b>Could not load products.</b> 503 · request id 7f3a-91c2</div></div></section>
+
+<section class="sec" id="nav"><h2>Navigation and paging</h2><div class="demo"><a class="nl" href="#nav" aria-current="page">Market</a><a class="nl" href="#nav">Orders</a><span class="lang"><button aria-pressed="true">EN</button><button aria-pressed="false">PT-BR</button></span></div>
+<div class="panel"><nav class="pager" aria-label="Pagination" style="border:0;padding:0"><span class="count">1–8 / 18</span><div class="pages"><button class="pg" disabled aria-label="Previous page">‹</button><button class="pg" aria-current="page">1</button><button class="pg">2</button><button class="pg">3</button><button class="pg" aria-label="Next page">›</button></div></nav></div></section>
+
+<section class="sec" id="lists"><h2>Cards, slips, stock and history</h2>
+<ul class="cards" style="grid-template-columns:repeat(auto-fill,minmax(12rem,1fr))"><li class="card"><div class="stage"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="var(--s2)"/><circle cx="50" cy="48" r="22" fill="var(--signal)" stroke="var(--ink)" stroke-width="2.5"/></svg><span class="no">No. 0107</span><span class="tagpos tag ok">In stock</span></div><h3>Arc Table Lamp</h3><div class="meta"><span class="price">129.00</span><span class="lbl">Home</span></div></li>
+<li class="card"><div class="stage skel"></div><div class="skel" style="height:18px"></div><div class="skel" style="height:14px;width:50%"></div><p class="lbl">Loading</p></li></ul>
+<ul class="slips"><li class="slip"><div><div class="no">SK-000129</div><div class="sub">28 Nov 2026</div></div><div class="price">54.81</div><div class="acts"><span class="tag warn">Pending</span><a class="btn sm" href="#lists">Track</a></div></li></ul>
+<div class="panel"><div class="bar-stock low" role="img" aria-label="3 units"><i style="width:15%"></i></div><ul class="hist"><li><span class="d">28 Nov</span><b class="mono neg">−2</b><span>Order SK-000129</span><span class="mono muted">→ 1</span></li><li><span class="d">27 Nov</span><b class="mono pos">+10</b><span>Restock</span><span class="mono muted">→ 3</span></li></ul></div></section>
+
+<section class="sec" id="feedback"><h2>Empty, error and loading</h2><div class="empty"><h2>No products match</h2><p class="muted">Try another search or clear the filters.</p><button class="btn primary">Clear filters</button></div><p class="muted" style="font-size:.84rem">Every list has four states: loading (skeleton, aria-busy), empty (what happened and one action), error (what failed, a request id, retry) and loaded. Skeleton shimmer stops under reduced motion.</p></section>
+
+<section class="sec" id="a11y"><h2>Accessibility rules</h2><div class="panel"><ul style="margin:0;padding-left:18px;display:grid;gap:6px">
+<li>Contrast: text 4.5:1, large text and UI borders 3:1, in both themes (table above).</li>
+<li>Keyboard: every control reachable in reading order; visible 3 px focus; dialogs trap focus, close on Escape and return focus to the opener.</li>
+<li>Touch: 44 px targets (40 px compact in dense lists, at least 8 px apart).</li>
+<li>Motion: no animation under prefers-reduced-motion; nothing flashes.</li>
+<li>Meaning never by colour alone: tags carry text, errors carry text, the selected chip is also filled.</li>
+<li>Layout: no horizontal page scroll from 320 px; usable at 200% zoom; tables scroll inside their panel.</li>
+<li>Language: the lang attribute follows the language switch (en, pt-BR).</li></ul></div></section>
+
+<section class="sec" id="map"><h2>Where each v1.2 item uses these</h2><div class="panel scroll"><table class="dt"><thead><tr><th>Issue</th><th>Item</th><th>Components</th><th>Prototype</th></tr></thead><tbody>
+<tr><td class="mono">SS-128</td><td>Market filters</td><td>Field, chips, select, cards, empty</td><td>v1-2-store · market</td></tr>
+<tr><td class="mono">SS-129</td><td>Pagination, search</td><td>Pager, search field, slips</td><td>store · market, orders; admin · orders</td></tr>
+<tr><td class="mono">SS-130</td><td>Address and note</td><td>Form fields, notice</td><td>store · checkout</td></tr>
+<tr><td class="mono">SS-131</td><td>Receipt</td><td>Panel, perforation, print rules</td><td>store · order</td></tr>
+<tr><td class="mono">SS-132</td><td>Stock</td><td>Stock bar, tags, dialog, history</td><td>admin · stock</td></tr>
+<tr><td class="mono">SS-133 / 135</td><td>Gallery, variants</td><td>Thumbs, toggles, swatches, rows</td><td>store · detail; admin · edit</td></tr>
+<tr><td class="mono">SS-134</td><td>Discount codes</td><td>Field with button, summary rows</td><td>store · cart; admin · codes</td></tr>
+<tr><td class="mono">SS-136</td><td>CSV</td><td>Drop zone, table, notices</td><td>admin · csv</td></tr>
+<tr><td class="mono">SS-138</td><td>pt-BR</td><td>Language switch</td><td>store (header)</td></tr>
+<tr><td class="mono">SS-139</td><td>PWA</td><td>Install banner, offline notice</td><td>store · pwa</td></tr>
+<tr><td class="mono">SS-146</td><td>Audit log</td><td>Chips, slips, pager</td><td>admin · audit</td></tr></tbody></table></div></section>
+</main>
+<script>
+const PRODUCTS=[
+["0101","Canvas Market Tote","29.90","Bags",3,12],["0102","Stoneware Pour-Over Set","64.00","Kitchen",0,3],["0103","Workshop Workbench","489.00","Workshop",1,2],["0104","Linen Apron","34.50","Kitchen",2,25],
+["0105","Enamel Camp Mug","12.00","Kitchen",1,40],["0106","Walnut Serving Board","58.00","Kitchen",2,0],["0107","Arc Table Lamp","129.00","Home",2,6],["0108","Terra Vessel","68.00","Home",1,9],
+["0109","Linen Throw","54.50","Home",0,14],["0110","Desk Clock","46.00","Home",2,4],["0111","Beech Hand Plane","84.00","Workshop",1,7],["0112","Steel Tape Measure","18.00","Workshop",3,33],
+["0113","Bound Journal","22.00","Workshop",0,50],["0114","Canvas Rucksack","96.00","Bags",3,8],["0115","Clay Planter","26.00","Home",2,18],["0116","Oak Wall Shelf","72.00","Home",1,5],
+["0117","Enamel Kettle","48.00","Kitchen",0,11],["0118","Round Stool","88.00","Home",2,2]
+].map(a=>({no:a[0],name:a[1],price:+a[2],cat:a[3],stage:a[4],stock:a[5]}));
+const CATS=["Bags","Kitchen","Home","Workshop"];
+const fmt=n=>n.toFixed(2);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const stk=p=>p.stock===0?["bad","Sold out"]:p.stock<=5?["warn","Few left · "+p.stock]:["ok","In stock"];
+function art(p,i){i=i||0;const k=(+p.no+i)%4;const shapes=[`<circle cx="50" cy="48" r="22" fill="var(--signal)" stroke="var(--ink)" stroke-width="2.5"/>`,`<rect x="26" y="28" width="48" height="44" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><path d="M26 44h48" stroke="var(--ink)" stroke-width="2.5"/>`,`<path d="M50 20 78 72H22Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><circle cx="50" cy="56" r="7" fill="var(--signal)" stroke="var(--ink)" stroke-width="2"/>`,`<rect x="24" y="36" width="52" height="30" rx="14" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><circle cx="62" cy="51" r="8" fill="var(--signal)" stroke="var(--ink)" stroke-width="2"/>`];
+return `<svg viewBox="0 0 100 100" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><rect width="100" height="100" fill="var(--s${p.stage})"/><path d="M0 25h100M0 50h100M0 75h100M25 0v100M50 0v100M75 0v100" stroke="var(--ink)" opacity=".12"/>${shapes[k]}<path d="M6 6h8M6 6v8M94 6h-8M94 6v8M6 94h8M6 94v-8M94 94h-8M94 94v-8" stroke="var(--ink)" stroke-width="1.5" fill="none"/></svg>`}
+const LOGO=`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="16" r="6.5" fill="#ff4a1c" stroke="currentColor" stroke-width="2.5"/><path d="M16 0v7M16 25v7M0 16h7M25 16h7" stroke="currentColor" stroke-width="2.5"/></svg>`;
+function theme(t){document.querySelectorAll("[data-th]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.th===t));t==="system"?document.documentElement.removeAttribute("data-theme"):document.documentElement.dataset.theme=t}
+function pager(page,pages,total,size,label){const b=[];for(let i=1;i<=pages;i++)b.push(`<button class="pg" data-pg="${i}" ${i===page?'aria-current="page"':""} aria-label="${label||"Page"} ${i}">${i}</button>`);
+return `<nav class="pager" aria-label="Pagination"><span class="count">${(page-1)*size+1}–${Math.min(page*size,total)} / ${total}</span><div class="pages"><button class="pg" data-pg="${page-1}" ${page===1?"disabled":""} aria-label="Previous page">‹</button>${b.join("")}<button class="pg" data-pg="${page+1}" ${page===pages?"disabled":""} aria-label="Next page">›</button></div></nav>`}
+
+const TOK=[["ground","--ground"],["paper","--paper"],["paper2","--paper2"],["ink","--ink"],["muted","--muted"],["hair","--hair"],["signal","--signal"],["focus","--focus"],["ok","--ok"],["okbg","--okbg"],["warn","--warn"],["warnbg","--warnbg"],["info","--info"],["infobg","--infobg"],["bad","--bad"],["badbg","--badbg"],["stage 0","--s0"],["stage 1","--s1"],["stage 2","--s2"],["stage 3","--s3"]];
+const cv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function lum(h){const c=h.replace("#","");const v=[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)/255).map(x=>x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4));return .2126*v[0]+.7152*v[1]+.0722*v[2]}
+function ratio(a,b){const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+function paint(){document.getElementById("sw").innerHTML=TOK.map(([n,v])=>`<div><i style="background:var(${v})"></i><span><b>${n}</b><br>${cv(v)}</span></div>`).join("");
+ const P=[["ink on paper","--ink","--paper",4.5],["ink on ground","--ink","--ground",4.5],["muted on paper","--muted","--paper",4.5],["muted on ground","--muted","--ground",4.5],["ok on okbg","--ok","--okbg",4.5],["warn on warnbg","--warn","--warnbg",4.5],["info on infobg","--info","--infobg",4.5],["bad on badbg","--bad","--badbg",4.5],["signal ink on signal","--ink","--signal",4.5],["focus on paper (UI)","--focus","--paper",3],["hair on paper (UI)","--hair","--paper",1.5]];
+ document.querySelector("#ct tbody").innerHTML=P.map(([n,f,b,m])=>{let fg=cv(f);const bg=cv(b);if(n.startsWith("signal ink"))fg=cv("--signalink")||cv("--ink");const r=ratio(fg,bg);return `<tr><td>${n}</td><td class="mono">${r.toFixed(2)}:1</td><td>${m===1.5?"decorative":r>=m?'<span class="tag ok">Pass</span>':'<span class="tag bad">Fail</span>'}</td></tr>`}).join("")}
+document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{theme(b.dataset.th);setTimeout(paint,30)});
+theme("system");paint();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>setTimeout(paint,30));
+</script>
+</body>
+</html>

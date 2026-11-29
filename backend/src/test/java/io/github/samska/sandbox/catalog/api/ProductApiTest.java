@@ -59,7 +59,7 @@ class ProductApiTest {
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.*", hasSize(7)))
+                .andExpect(jsonPath("$.*", hasSize(11)))
                 .andExpect(jsonPath("$.id").isString())
                 .andExpect(jsonPath("$.name").value("Canvas Tote"))
                 .andExpect(jsonPath("$.description").value("A sturdy everyday tote."))
@@ -76,7 +76,7 @@ class ProductApiTest {
         mockMvc.perform(get("/api/products/{id}", id))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.*", hasSize(7)))
+                .andExpect(jsonPath("$.*", hasSize(11)))
                 .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.name").value("Canvas Tote"))
                 .andExpect(jsonPath("$.description").value("A sturdy everyday tote."))
@@ -84,11 +84,11 @@ class ProductApiTest {
                 .andExpect(jsonPath("$.mediaKey").isEmpty())
                 .andExpect(jsonPath("$.uploadedMediaId").isEmpty());
 
-        mockMvc.perform(get("/api/products"))
+        mockMvc.perform(get("/api/products?size=50"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$[*].name", hasItems("Canvas Tote")))
-                .andExpect(jsonPath("$[*].description", hasItems("A sturdy everyday tote.")));
+                .andExpect(jsonPath("$.items[*].name", hasItems("Canvas Tote")))
+                .andExpect(jsonPath("$.items[*].description", hasItems("A sturdy everyday tote.")));
     }
 
     @Test
@@ -104,7 +104,7 @@ class ProductApiTest {
                                 }
                                 """))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.*", hasSize(7)))
+                .andExpect(jsonPath("$.*", hasSize(11)))
                 .andExpect(jsonPath("$.mediaKey").value("canvas-market-tote"));
     }
 
@@ -142,9 +142,10 @@ class ProductApiTest {
     @Test
     @DirtiesContext(methodMode = DirtiesContext.MethodMode.BEFORE_METHOD)
     void returnsEmptyProductCollection() throws Exception {
-        mockMvc.perform(get("/api/products"))
+        mockMvc.perform(get("/api/products?size=50"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(0)));
+                .andExpect(jsonPath("$.items", hasSize(0)))
+                .andExpect(jsonPath("$.total").value(0));
     }
 
     @Test
@@ -211,7 +212,7 @@ class ProductApiTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.*", hasSize(7)))
+                .andExpect(jsonPath("$.*", hasSize(11)))
                 .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.name").value("Canvas Market Tote"))
                 .andExpect(jsonPath("$.description").value("A roomier everyday tote."))
@@ -344,9 +345,9 @@ class ProductApiTest {
         mockMvc.perform(get("/api/products/{id}", id))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(get("/api/products"))
+        mockMvc.perform(get("/api/products?size=50"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].id", not(hasItems(id))));
+                .andExpect(jsonPath("$.items[*].id", not(hasItems(id))));
     }
 
     @Test
@@ -416,7 +417,7 @@ class ProductApiTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.IMAGE_JPEG))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
-                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(header().string("Cache-Control", "public, max-age=31536000, immutable"))
                 .andReturn()
                 .getResponse()
                 .getContentAsByteArray();
@@ -427,6 +428,30 @@ class ProductApiTest {
 
         mockMvc.perform(get("/api/products/{id}/media/{mediaId}", id, UUID.randomUUID()))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void servesSmallerCopiesOfAnImageForSrcsetAndRefusesOtherWidths() throws Exception {
+        String id = createProduct("Canvas Tote", "A sturdy everyday tote.", 12.50, null);
+        String mediaId = uploadMedia(id, JpegTestImages.jpeg(1000, 600));
+
+        byte[] small = mockMvc.perform(get("/api/products/{id}/media/{mediaId}?w=320", id, mediaId))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_JPEG))
+                .andExpect(header().string("Cache-Control", "public, max-age=31536000, immutable"))
+                .andReturn().getResponse().getContentAsByteArray();
+        var decoded = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(small));
+        assertThat(decoded.getWidth()).isEqualTo(320);
+        assertThat(decoded.getHeight()).isEqualTo(192);
+
+        byte[] full = mockMvc.perform(get("/api/products/{id}/media/{mediaId}", id, mediaId))
+                .andReturn().getResponse().getContentAsByteArray();
+        assertThat(small.length).isLessThan(full.length);
+
+        mockMvc.perform(get("/api/products/{id}/media/{mediaId}?w=999", id, mediaId))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/products/{id}/media/{mediaId}?w=abc", id, mediaId))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -598,6 +623,136 @@ class ProductApiTest {
                 .andExpect(status().isNotFound());
     }
 
+    private static MockMultipartHttpServletRequestBuilder imageUpload(String id, byte[] content) {
+        return multipart("/api/products/{id}/images", id)
+                .file(new MockMultipartFile("file", "photo.jpg", "image/jpeg", content));
+    }
+
+    private java.util.List<String> addImages(String id, int count) throws Exception {
+        java.util.List<String> ids = null;
+        for (int index = 0; index < count; index++) {
+            var result = mockMvc.perform(imageUpload(id, JpegTestImages.jpeg(64 + index, 64)))
+                    .andExpect(status().isCreated())
+                    .andReturn();
+            ids = JsonPath.read(result.getResponse().getContentAsString(), "$.imageIds");
+        }
+        return ids;
+    }
+
+    @Test
+    void addsImagesInOrderAndTheFirstIsThePrimary() throws Exception {
+        String id = createProduct("Gallery listed", "Several pictures", 10, null);
+
+        var ids = addImages(id, 3);
+
+        assertThat(ids).hasSize(3);
+        mockMvc.perform(get("/api/products/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.uploadedMediaId").value(ids.get(0)))
+                .andExpect(jsonPath("$.imageIds[0]").value(ids.get(0)))
+                .andExpect(jsonPath("$.imageIds[2]").value(ids.get(2)));
+        mockMvc.perform(get("/api/products/{id}/media/{mediaId}", id, ids.get(2)))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_JPEG));
+        mockMvc.perform(get("/api/products").param("q", "Gallery"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].imageIds.length()").value(3));
+    }
+
+    @Test
+    void refusesMoreImagesThanTheLimitWithAClearCode() throws Exception {
+        String id = createProduct("Crowded", "Too many pictures", 10, null);
+        addImages(id, 6);
+
+        mockMvc.perform(imageUpload(id, JpegTestImages.jpeg(80, 80)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("image-limit-reached"));
+        mockMvc.perform(get("/api/products/{id}", id))
+                .andExpect(jsonPath("$.imageIds.length()").value(6));
+    }
+
+    @Test
+    void reordersAndMakesAnImagePrimaryOnlyWithAValidPermutation() throws Exception {
+        String id = createProduct("Reordered", "Pictures", 10, null);
+        var ids = addImages(id, 3);
+        var reversed = java.util.List.of(ids.get(2), ids.get(1), ids.get(0));
+
+        mockMvc.perform(put("/api/products/{id}/images/order", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"imageIds\":[\"" + String.join("\",\"", reversed) + "\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.uploadedMediaId").value(ids.get(2)))
+                .andExpect(jsonPath("$.imageIds[2]").value(ids.get(0)));
+
+        for (var body : new String[] {
+                "{\"imageIds\":[\"" + ids.get(0) + "\"]}",
+                "{\"imageIds\":[\"" + ids.get(0) + "\",\"" + ids.get(0) + "\",\"" + ids.get(1) + "\"]}",
+                "{\"imageIds\":[\"" + UUID.randomUUID() + "\",\"" + ids.get(1) + "\",\"" + ids.get(2) + "\"]}",
+                "{\"imageIds\":null}",
+                "{}"}) {
+            mockMvc.perform(put("/api/products/{id}/images/order", id)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isBadRequest());
+        }
+        mockMvc.perform(put("/api/products/{id}/images/order", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"imageIds\":[]}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/products/{id}", id))
+                .andExpect(jsonPath("$.imageIds[0]").value(ids.get(2)));
+    }
+
+    @Test
+    void removingThePrimaryImagePromotesTheNextOne() throws Exception {
+        String id = createProduct("Promoted", "Pictures", 10, null);
+        var ids = addImages(id, 2);
+
+        mockMvc.perform(delete("/api/products/{id}/images/{mediaId}", id, ids.get(0)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.uploadedMediaId").value(ids.get(1)))
+                .andExpect(jsonPath("$.imageIds.length()").value(1));
+        mockMvc.perform(get("/api/products/{id}/media/{mediaId}", id, ids.get(0)))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/products/{id}/images/{mediaId}", id, ids.get(0)))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(delete("/api/products/{id}/images/{mediaId}", id, ids.get(1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.uploadedMediaId").doesNotExist())
+                .andExpect(jsonPath("$.imageIds.length()").value(0));
+    }
+
+    @Test
+    void imageUploadsKeepTheSameValidationAsTheSingleImageEndpoint() throws Exception {
+        String id = createProduct("Validated", "Pictures", 10, null);
+
+        mockMvc.perform(imageUpload(id, "not a jpeg".getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                .andExpect(status().isUnsupportedMediaType());
+        mockMvc.perform(imageUpload(id, JpegTestImages.jpeg(2049, 1)))
+                .andExpect(status().isPayloadTooLarge());
+        mockMvc.perform(imageUpload(UUID.randomUUID().toString(), JpegTestImages.jpeg(16, 16)))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/products/{id}", id))
+                .andExpect(jsonPath("$.imageIds.length()").value(0));
+    }
+
+    @Test
+    void theSingleImageEndpointsActOnThePrimaryImage() throws Exception {
+        String id = createProduct("Legacy", "Pictures", 10, null);
+        var ids = addImages(id, 2);
+
+        String replacement = uploadMedia(id, JpegTestImages.jpeg(100, 100));
+        mockMvc.perform(get("/api/products/{id}", id))
+                .andExpect(jsonPath("$.imageIds[0]").value(replacement))
+                .andExpect(jsonPath("$.imageIds[1]").value(ids.get(1)));
+
+        mockMvc.perform(delete("/api/products/{id}/media", id)).andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/products/{id}", id))
+                .andExpect(jsonPath("$.uploadedMediaId").value(ids.get(1)))
+                .andExpect(jsonPath("$.imageIds.length()").value(1));
+    }
+
     private static MockMultipartHttpServletRequestBuilder mediaUpload(
             String id, String fileName, String contentType, byte[] content) {
         return multipart("/api/products/{id}/media", id)
@@ -611,7 +766,7 @@ class ProductApiTest {
     private String uploadMedia(String productId, byte[] jpeg) throws Exception {
         var result = mockMvc.perform(mediaUpload(productId, "photo.jpg", "image/jpeg", jpeg))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.*", hasSize(7)))
+                .andExpect(jsonPath("$.*", hasSize(11)))
                 .andExpect(jsonPath("$.uploadedMediaId").isString())
                 .andReturn();
 

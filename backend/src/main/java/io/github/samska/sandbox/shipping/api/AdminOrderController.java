@@ -1,6 +1,5 @@
 package io.github.samska.sandbox.shipping.api;
 
-import java.util.List;
 import java.util.UUID;
 
 import org.springframework.dao.DataAccessResourceFailureException;
@@ -17,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import io.github.samska.sandbox.order.application.OrderNotFoundException;
+import io.github.samska.sandbox.paging.PageRequest;
+import io.github.samska.sandbox.paging.PageResponse;
 import io.github.samska.sandbox.shipping.OrderStatus;
 import io.github.samska.sandbox.shipping.application.InvalidStatusChangeException;
 import io.github.samska.sandbox.shipping.application.ShipmentService;
@@ -29,6 +30,8 @@ public class AdminOrderController {
     public record ChangeStatusRequest(OrderStatus status) {
     }
 
+    static final int DEFAULT_PAGE_SIZE = 10;
+
     private final ShipmentService shipments;
 
     public AdminOrderController(ShipmentService shipments) {
@@ -36,8 +39,13 @@ public class AdminOrderController {
     }
 
     @GetMapping
-    public List<AdminOrderResponse> list(@RequestParam(required = false) OrderStatus status) {
-        return shipments.listAll(status).stream().map(AdminOrderResponse::from).toList();
+    public PageResponse<AdminOrderResponse> list(
+            @RequestParam(name = "page", required = false) Integer page,
+            @RequestParam(name = "size", required = false) Integer size,
+            @RequestParam(name = "status", required = false) OrderStatus status,
+            @RequestParam(name = "q", required = false) String query) {
+        var result = shipments.listAll(status, query, PageRequest.of(page, size, DEFAULT_PAGE_SIZE));
+        return PageResponse.from(result.map(AdminOrderResponse::from));
     }
 
     @PutMapping("/{orderId}/status")

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoViolations } from "./axe";
-import { clearCart, createOrderViaApi, createProduct } from "./fixtures";
+import { clearCart, createOrderViaApi, createProduct, searchMarket } from "./fixtures";
 import { xsrfHeaders } from "./session";
 
 // Automated accessibility checks (SS-108): axe-core runs on every screen in
@@ -28,6 +28,10 @@ test.describe("Accessibility (axe) on every screen", () => {
         { name: "Admin create", path: "/admin/products/new" },
         { name: "Admin edit", path: `/admin/products/${product.id}/edit` },
         { name: "Admin orders", path: "/admin/orders" },
+        { name: "Admin stock", path: "/admin/stock" },
+        { name: "Admin discount codes", path: "/admin/discount-codes" },
+        { name: "Admin catalog CSV", path: "/admin/catalog-csv" },
+        { name: "Admin audit log", path: "/admin/audit-log" },
         { name: "Operations", path: "/admin/operations" },
         { name: "Security", path: "/admin/security" },
         { name: "Not found", path: "/does-not-exist" },
@@ -39,7 +43,14 @@ test.describe("Accessibility (axe) on every screen", () => {
         await expectNoViolations(page, `${screen.name} (${scheme})`);
       }
 
+      // The adjustment dialog is a screen of its own.
+      await page.goto("/admin/stock");
+      await page.getByRole("button", { name: `Adjust stock for ${product.name}` }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await expectNoViolations(page, `Stock adjustment dialog (${scheme})`);
+
       await page.goto("/");
+      await searchMarket(page, product.name);
       await page.getByRole("button", { name: `View details for ${product.name}` }).click();
       await expect(page.getByRole("main")).toBeVisible();
       await expectNoViolations(page, `Product detail (${scheme})`);
@@ -63,6 +74,15 @@ test.describe("Accessibility (axe) on every screen", () => {
       await page.goto("/checkout");
       await expect(page.getByRole("main")).toBeVisible();
       await expectNoViolations(page, `Checkout (${scheme})`);
+
+      // The error state of the address form must stay accessible too.
+      // An earlier Order may have left a remembered address, so empty the fields first.
+      for (const label of ["Full name", "Address", "City", "Postal code", "Country"]) {
+        await page.getByLabel(label, { exact: true }).fill("");
+      }
+      await page.getByRole("button", { name: "Place order" }).click();
+      await expect(page.getByText("This field is required.").first()).toBeVisible();
+      await expectNoViolations(page, `Checkout with errors (${scheme})`);
       await clearCart(request);
     });
   }

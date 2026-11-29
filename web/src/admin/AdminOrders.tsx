@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatAmount } from "../formatAmount";
 import {
   AdminOrdersError,
@@ -10,37 +10,64 @@ import { shipmentStatuses, type ShipmentStatus } from "../orders/ordersApi";
 import { formatWhen, statusLabel } from "../orders/shipmentText";
 import StatusPill from "../orders/StatusPill";
 import Button from "../ui/Button";
+import FormField from "../ui/FormField";
+import Pager from "../ui/Pager";
 import StatusMessage from "../ui/StatusMessage";
-
-export const adminOrdersPath = "/admin/orders";
+import useDebounced from "../useDebounced";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 type Load =
   | { state: "loading" }
-  | { state: "error"; forbidden: boolean }
-  | { state: "ready"; orders: AdminOrder[] };
+  | { state: "error"; kind: "forbidden" | "bad-request" | "other" }
+  | { state: "ready"; orders: AdminOrder[]; page: number; size: number; total: number };
 type Filter = ShipmentStatus | "ALL";
 type Notice = { tone: "success" | "error"; text: string } | null;
 
 export default function AdminOrders() {
+  useLanguage();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [filter, setFilter] = useState<Filter>("ALL");
+  const [page, setPage] = useState(1);
+  const [searchTerm, setSearchTerm] = useState("");
+  const query = useDebounced(searchTerm.trim());
   const [notice, setNotice] = useState<Notice>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  const refresh = useCallback(async () => {
-    try {
-      setLoad({ state: "ready", orders: await listAdminOrders() });
-    } catch (error) {
-      setLoad({
-        state: "error",
-        forbidden: error instanceof AdminOrdersError && error.kind === "forbidden",
-      });
-    }
-  }, []);
-
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let active = true;
+    setLoad((current) => (current.state === "ready" ? current : { state: "loading" }));
+
+    listAdminOrders({ page, status: filter === "ALL" ? undefined : filter, q: query }).then(
+      (result) => {
+        if (active) {
+          setLoad({
+            state: "ready",
+            orders: result.items,
+            page: result.page,
+            size: result.size,
+            total: result.total,
+          });
+        }
+      },
+      (error: unknown) => {
+        if (active) {
+          setLoad({
+            state: "error",
+            kind:
+              error instanceof AdminOrdersError &&
+              (error.kind === "forbidden" || error.kind === "bad-request")
+                ? error.kind
+                : "other",
+          });
+        }
+      },
+    );
+
+    return () => {
+      active = false;
+    };
+  }, [page, filter, query]);
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -50,7 +77,7 @@ export default function AdminOrders() {
     setLoad((current) =>
       current.state === "ready"
         ? {
-            state: "ready",
+            ...current,
             orders: current.orders.map((order) =>
               order.orderId === updated.orderId ? updated : order,
             ),
@@ -58,69 +85,103 @@ export default function AdminOrders() {
         : current,
     );
 
-  const orders = load.state === "ready" ? load.orders : [];
-  const shown = filter === "ALL" ? orders : orders.filter((order) => order.status === filter);
+  const changeFilter = (value: Filter) => {
+    setFilter(value);
+    setPage(1);
+  };
+  const changeSearch = (value: string) => {
+    setSearchTerm(value);
+    setPage(1);
+  };
+  const filtering = filter !== "ALL" || query !== "";
 
   return (
     <section className="grid gap-5">
       <div>
         <p className="font-mono text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-muted">
-          Admin
+          {t("adminOrders.admin")}
         </p>
         <h1
           ref={headingRef}
           tabIndex={-1}
           className="text-[clamp(2rem,5vw,3.25rem)] font-black uppercase leading-none"
         >
-          Orders
+          {t("adminOrders.orders")}
         </h1>
-        <p className="mt-2 max-w-xl text-sm text-muted">
-          Every order in the store. Change the status when you pack, ship or deliver; the customer
-          sees it on their tracking page.
-        </p>
+        <p className="mt-2 max-w-xl text-sm text-muted">{t("adminOrders.everyOrderInThe")}</p>
+      </div>
+      <div className="max-w-sm">
+        <FormField
+          id="admin-order-search"
+          label={t("adminOrders.searchByOrderNumber")}
+          error={null}
+        >
+          {(control) => (
+            <input
+              {...control}
+              type="search"
+              placeholder={t("adminOrders.sk000128")}
+              value={searchTerm}
+              onChange={(event) => changeSearch(event.target.value)}
+            />
+          )}
+        </FormField>
+      </div>
+      <div
+        role="group"
+        aria-label={t("adminOrders.filterByStatus")}
+        className="flex flex-wrap gap-2"
+      >
+        {(["ALL", ...shipmentStatuses] as Filter[]).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={filter === value}
+            onClick={() => changeFilter(value)}
+            className="min-h-10 rounded-full border-[1.5px] border-ink px-3 font-mono text-[0.72rem] uppercase tracking-[0.06em] aria-pressed:bg-ink aria-pressed:text-canvas"
+          >
+            {value === "ALL" ? t("adminOrders.all") : statusLabel[value]}
+          </button>
+        ))}
       </div>
       {load.state === "loading" ? (
-        <StatusMessage tone="pending">Loading orders...</StatusMessage>
+        <StatusMessage tone="pending">{t("adminOrders.loadingOrders")}</StatusMessage>
       ) : null}
       {load.state === "error" ? (
         <StatusMessage tone="error">
-          {load.forbidden
-            ? "Your account cannot manage orders."
-            : "Orders could not be loaded. Reload the page to try again."}
+          {load.kind === "forbidden"
+            ? t("adminOrders.forbidden")
+            : load.kind === "bad-request"
+              ? t("adminOrders.badQuery")
+              : t("adminOrders.loadFailed")}
         </StatusMessage>
       ) : null}
       {notice !== null ? <StatusMessage tone={notice.tone}>{notice.text}</StatusMessage> : null}
       {load.state === "ready" ? (
         <>
-          <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
-            {(["ALL", ...shipmentStatuses] as Filter[]).map((value) => {
-              const count =
-                value === "ALL"
-                  ? orders.length
-                  : orders.filter((order) => order.status === value).length;
-
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={filter === value}
-                  onClick={() => setFilter(value)}
-                  className="min-h-10 rounded-full border-[1.5px] border-ink px-3 font-mono text-[0.72rem] uppercase tracking-[0.06em] aria-pressed:bg-ink aria-pressed:text-canvas"
-                >
-                  {value === "ALL" ? "All" : statusLabel[value]} · {count}
-                </button>
-              );
-            })}
-          </div>
-          {shown.length === 0 ? (
-            <div className="rounded-sm border-[1.5px] border-dashed border-ink px-5 py-8">
+          {load.orders.length === 0 ? (
+            <div className="grid justify-items-start gap-3 rounded-sm border-[1.5px] border-dashed border-ink px-5 py-8">
               <h2 className="text-2xl font-black uppercase">
-                {orders.length === 0 ? "No orders yet" : "No orders in this status"}
+                {filtering ? t("adminOrders.noMatch") : t("adminOrders.noneYet")}
               </h2>
+              {filtering ? (
+                <Button
+                  onClick={() => {
+                    setFilter("ALL");
+                    setSearchTerm("");
+                    setPage(1);
+                  }}
+                >
+                  {t("adminOrders.clearFilters")}
+                </Button>
+              ) : null}
             </div>
           ) : (
-            <ul aria-label="Orders, newest first" className="m-0 grid list-none gap-2.5 p-0">
-              {shown.map((order) => (
+            <ul
+              aria-label={t("adminOrders.ordersNewestFirst")}
+              className="m-0 grid list-none gap-2.5 p-0"
+            >
+              {load.orders.map((order) => (
                 <OrderRow
                   key={order.orderId}
                   order={order}
@@ -130,6 +191,13 @@ export default function AdminOrders() {
               ))}
             </ul>
           )}
+          <Pager
+            page={load.page}
+            size={load.size}
+            total={load.total}
+            onPageChange={setPage}
+            label={t("adminOrders.ordersPagination")}
+          />
         </>
       ) : null}
     </section>
@@ -145,6 +213,7 @@ function OrderRow({
   onChanged: (order: AdminOrder) => void;
   onNotice: (notice: Notice) => void;
 }) {
+  useLanguage();
   const [selected, setSelected] = useState<ShipmentStatus>(order.status);
   const [working, setWorking] = useState(false);
   const final = order.status === "CANCELLED";
@@ -167,7 +236,10 @@ function OrderRow({
       onChanged(updated);
       onNotice({
         tone: "success",
-        text: `Order ${order.orderNumber} is now ${statusLabel[updated.status]}.`,
+        text: t("adminOrders.nowStatus", {
+          number: order.orderNumber,
+          status: statusLabel[updated.status],
+        }),
       });
     } catch (error) {
       setSelected(order.status);
@@ -175,8 +247,8 @@ function OrderRow({
         tone: "error",
         text:
           error instanceof AdminOrdersError && error.kind === "final"
-            ? `Order ${order.orderNumber} cannot change status any more.`
-            : `Order ${order.orderNumber} could not be updated. Try again.`,
+            ? t("adminOrders.cannotChange", { number: order.orderNumber })
+            : t("adminOrders.updateFailed", { number: order.orderNumber }),
       });
     } finally {
       setWorking(false);
@@ -193,6 +265,28 @@ function OrderRow({
         {order.lines.map((line) => `${line.name} × ${line.quantity}`).join(", ")}
         <br />
         <span className="font-mono text-[0.75rem] text-muted">{order.customerEmail}</span>
+        {order.shippingAddress !== undefined && order.shippingAddress !== null ? (
+          <>
+            <br />
+            <span className="text-[0.8rem]">
+              {t("adminOrders.shipTo", {
+                name: order.shippingAddress.fullName,
+                line: order.shippingAddress.line,
+                postalCode: order.shippingAddress.postalCode,
+                city: order.shippingAddress.city,
+                country: order.shippingAddress.country,
+              })}
+            </span>
+          </>
+        ) : null}
+        {order.note !== undefined && order.note !== null && order.note !== "" ? (
+          <>
+            <br />
+            <span className="whitespace-pre-line text-[0.8rem]">
+              {t("adminOrders.note", { note: order.note })}
+            </span>
+          </>
+        ) : null}
       </p>
       <span className="font-mono text-[1.05rem] font-semibold min-[48rem]:text-right">
         {formatAmount(order.total)}
@@ -205,7 +299,7 @@ function OrderRow({
           htmlFor={selectId}
           className="font-mono text-[0.7rem] uppercase tracking-[0.08em] text-muted"
         >
-          Status
+          {t("adminOrders.status")}
         </label>
         <div className="flex gap-2">
           <select
@@ -224,17 +318,15 @@ function OrderRow({
           <Button
             variant="primary"
             size="sm"
-            aria-label={`Update order ${order.orderNumber}`}
+            aria-label={t("adminOrders.updateOrder", { number: order.orderNumber })}
             disabled={final || working || selected === order.status}
             onClick={() => void update()}
           >
-            {working ? "Saving..." : "Update"}
+            {working ? "Saving..." : t("adminOrders.update")}
           </Button>
         </div>
         {selected === "CANCELLED" && !final ? (
-          <p className="m-0 text-[0.75rem] text-danger">
-            Cancelling is final and returns the stock.
-          </p>
+          <p className="m-0 text-[0.75rem] text-danger">{t("adminOrders.cancellingIsFinalAnd")}</p>
         ) : null}
       </div>
     </li>

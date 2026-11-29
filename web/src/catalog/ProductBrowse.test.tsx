@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import ProductBrowse from "./ProductBrowse";
 import type { ProductResponse } from "./catalogApi";
@@ -26,6 +26,16 @@ function renderBrowse(overrides: Partial<Parameters<typeof ProductBrowse>[0]> = 
   return render(
     <ProductBrowse
       products={products}
+      total={overrides.products?.length ?? products.length}
+      page={1}
+      pageSize={8}
+      onPageChange={() => undefined}
+      searchable={(overrides.products?.length ?? products.length) > 0}
+      category=""
+      onCategoryChange={() => undefined}
+      sort="name"
+      onSortChange={() => undefined}
+      onClearFilters={() => undefined}
       isPending={false}
       error={null}
       isCartPending={false}
@@ -85,6 +95,69 @@ describe("ProductBrowse (Bench catalog)", () => {
     renderBrowse();
 
     expect(screen.getByText("2 products").className).toContain("font-mono");
+  });
+
+  it("keeps the search field and offers a way out when a search finds nothing", () => {
+    renderBrowse({ products: [], total: 0, searchTerm: "zzz" });
+
+    expect(screen.getByRole("searchbox", { name: "Search Products by name" })).toHaveValue("zzz");
+    expect(screen.getByText(/No Products match/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Clear search" })).toBeInTheDocument();
+    expect(screen.queryByText(/No Products are available yet/)).not.toBeInTheDocument();
+  });
+
+  it("counts the matches over all pages and shows the pager", () => {
+    const onPageChange = vi.fn();
+    renderBrowse({ total: 18, searchTerm: "a", onPageChange });
+
+    expect(screen.getByText("18 products found")).toBeInTheDocument();
+    expect(screen.getByText("1–8 / 18")).toBeInTheDocument();
+    screen.getByRole("button", { name: "Page 2" }).click();
+    expect(onPageChange).toHaveBeenCalledWith(2);
+  });
+
+  it("offers the four categories and reports the one chosen", () => {
+    const onCategoryChange = vi.fn();
+    renderBrowse({ category: "Kitchen", onCategoryChange });
+    const chips = within(screen.getByRole("group", { name: "Filter by category" }));
+
+    expect(chips.getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "All",
+      "Bags",
+      "Kitchen",
+      "Home",
+      "Workshop",
+    ]);
+    expect(chips.getByRole("button", { name: "Kitchen" })).toHaveAttribute("aria-pressed", "true");
+    expect(chips.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "false");
+    chips.getByRole("button", { name: "Bags" }).click();
+    expect(onCategoryChange).toHaveBeenCalledWith("Bags");
+    chips.getByRole("button", { name: "All" }).click();
+    expect(onCategoryChange).toHaveBeenCalledWith("");
+  });
+
+  it("offers the sort orders and reports the one chosen", () => {
+    const onSortChange = vi.fn();
+    renderBrowse({ sort: "newest", onSortChange });
+    const select = screen.getByLabelText("Sort by");
+
+    expect(select).toHaveValue("newest");
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Name A–Z", "Price low to high", "Price high to low", "Newest"]);
+    fireEvent.change(select, { target: { value: "price_asc" } });
+    expect(onSortChange).toHaveBeenCalledWith("price_asc");
+  });
+
+  it("explains a category with no Products and clears the filters", () => {
+    const onClearFilters = vi.fn();
+    renderBrowse({ products: [], total: 0, category: "Bags", searchable: true, onClearFilters });
+
+    expect(screen.getByText("No Products match these filters.")).toBeInTheDocument();
+    screen.getByRole("button", { name: "Clear filters" }).click();
+    expect(onClearFilters).toHaveBeenCalledTimes(1);
   });
 
   it("announces loading without cards", () => {

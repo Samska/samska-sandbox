@@ -67,7 +67,9 @@ public class SecurityConfiguration {
 
         http.csrf(csrf -> csrf
                         .csrfTokenRepository(csrfRepository)
-                        .csrfTokenRequestHandler(csrfHandler))
+                        .csrfTokenRequestHandler(csrfHandler)
+                        // Browsers send CSP violation reports without our CSRF header (SS-141).
+                        .ignoringRequestMatchers("/api/csp-report"))
                 .securityContext(context -> context.securityContextRepository(securityContextRepository))
                 .formLogin(login -> login.disable())
                 .httpBasic(basic -> basic.disable())
@@ -83,7 +85,7 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/csp-report").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/me", "/api/config").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/products", "/api/products/*", "/api/products/*/media/*").permitAll()

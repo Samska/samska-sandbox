@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Catalog from "../catalog/Catalog";
+import { pageOf } from "../test/pages";
 
 const product = {
   id: "f84c1a1d-6d7a-4c07-b40f-3c5ca66ab612",
@@ -71,7 +72,7 @@ function createFetchMock(
     const path = String(input);
 
     if (path === "/api/products" && options === undefined) {
-      return Promise.resolve(response(200, [product]));
+      return Promise.resolve(response(200, pageOf([product])));
     }
 
     if (path === "/api/cart" && options === undefined) {
@@ -184,7 +185,7 @@ describe("Checkout review flow", () => {
       name: "Increase quantity for Canvas Tote",
     });
     expect(pendingButton).toBeDisabled();
-    expect(screen.getByRole("status")).toHaveTextContent("Updating Cart...");
+    expect(screen.getByText("Updating Cart...")).toHaveAttribute("role", "status");
     expect(screen.getByLabelText("Quantity for Canvas Tote")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Remove Canvas Tote" })).toBeDisabled();
 

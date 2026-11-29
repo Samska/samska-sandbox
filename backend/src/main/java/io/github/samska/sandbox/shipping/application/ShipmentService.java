@@ -1,11 +1,13 @@
 package io.github.samska.sandbox.shipping.application;
 
-import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
 import io.github.samska.sandbox.order.application.OrderNotFoundException;
+import io.github.samska.sandbox.paging.InvalidPageRequestException;
+import io.github.samska.sandbox.paging.Page;
+import io.github.samska.sandbox.paging.PageRequest;
 import io.github.samska.sandbox.shipping.OrderStatus;
 import io.github.samska.sandbox.shipping.Shipment;
 import io.github.samska.sandbox.shipping.application.ShipmentStore.AdminOrder;
@@ -25,13 +27,29 @@ public class ShipmentService {
         return store.track(orderId).orElseThrow(OrderNotFoundException::new);
     }
 
-    public List<HistoryEntry> history() {
-        return store.history();
+    /** The signed-in account's Orders, one page, filtered by status and by order number such as SK-000128. */
+    public Page<HistoryEntry> history(OrderStatus status, String orderQuery, PageRequest request) {
+        return store.history(status, parseOrderNumber(orderQuery), request);
     }
 
-    /** Administrator: every Order, or only those in {@code status}. */
-    public List<AdminOrder> listAll(OrderStatus status) {
-        return store.listAll(status);
+    /** Administrator: every Order, one page, with the same filters. */
+    public Page<AdminOrder> listAll(OrderStatus status, String orderQuery, PageRequest request) {
+        return store.listAll(status, parseOrderNumber(orderQuery), request);
+    }
+
+    /**
+     * Accepts {@code SK-000128}, {@code sk-128} or {@code 128}; blank means no filter. Anything else is a bad
+     * request rather than an empty list, so a typo is visible.
+     */
+    static Long parseOrderNumber(String orderQuery) {
+        if (orderQuery == null || orderQuery.isBlank()) {
+            return null;
+        }
+        var digits = orderQuery.strip().replaceFirst("(?i)^SK-?", "");
+        if (!digits.matches("\\d{1,9}")) {
+            throw new InvalidPageRequestException("Order number must look like SK-000128");
+        }
+        return Long.parseLong(digits);
     }
 
     /** Administrator: sets an Order's status. */

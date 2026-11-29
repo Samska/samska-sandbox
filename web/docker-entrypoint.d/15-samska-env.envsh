@@ -20,7 +20,7 @@ export LISTEN_IPV6
 
 # WEB_ACCESS=private (the default) puts the whole site behind HTTP basic authentication and refuses to start
 # without a credential, so a missing variable can never open the site. WEB_ACCESS=none leaves it to a proxy
-# in front (the Compose stack's Caddy) or opens the public demo.
+# in front or opens the public demo.
 umask 077
 case "${WEB_ACCESS:-private}" in
   none)

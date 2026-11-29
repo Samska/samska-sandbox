@@ -85,6 +85,26 @@ warning for the same reason.
 
 `scripts/backup-database-test.sh` runs in the `Backup script` CI job against a throwaway PostgreSQL 18 and covers: a good backup is age-encrypted, decrypts with its key and restores to identical row counts; a wrong key cannot decrypt it; a private key given as the recipient is refused; an unreachable source, a non-empty verification database and a source without migration history each fail and leave no output file. The scheduled run against production is not a test: its restore check and a failure email are the control. The restore drill with the real private key is a Human Verification step ([Operations Runbook](OPERATIONS.md#automatic-daily-backup)).
 
+## Interface Language Checks (SS-138)
+
+`web/src/i18n/i18n.test.tsx` checks that both catalogs have the same keys and placeholders, that every plural message has both forms, that no Portuguese text was left equal to the English one by accident, and the language choice, the toggle and `<html lang>`. `noHardcodedText.test.ts` scans every source file for user-facing English that bypasses the catalog. `web/e2e/language.spec.ts` follows a real browser through the switch, a saved choice, a Portuguese browser, the accent-insensitive search, a full Order in Portuguese, and axe plus a 390 px layout check on every screen in Portuguese. Server-side accent search is covered by `ProductPagingApiTest` and `JdbcProductStoreTest`. The wording of the Portuguese text is for the owner to review.
+
+## Coverage Reports (SS-143)
+
+Coverage is measured for information only: there is no threshold and no check fails because of a number. The backend job's `./mvnw verify` runs JaCoCo (`prepare-agent` and `report`, in `backend/pom.xml`); the frontend job runs `npm test -- --coverage` (Vitest with the v8 provider, `@vitest/coverage-v8`, a development dependency used only to measure). `scripts/coverage-summary.py` writes a table of line and branch coverage per backend module and per web folder into each job's summary, and the full HTML reports are uploaded as the `backend-coverage` and `frontend-coverage` artifacts (7 days). Locally, `cd web && npm run test:coverage` writes `web/coverage/` and `./mvnw verify` writes `backend/target/site/jacoco/`. Read the numbers as a map of where tests are thin, not as a goal: the Testcontainers-backed tests count toward the backend figures in CI, so a local run without Docker shows less. A threshold would be a separate decision.
+
+## Cross-Browser Journey (SS-144)
+
+The browser suite runs on Chromium (`npm run test:e2e`). The main journey (browse, add to Cart, change the quantity, check out, place the Order, track it) and the Portuguese switch also run on Firefox and WebKit through `web/e2e/cross-browser.spec.ts`, in a separate CI job, `Browser E2E (Firefox and WebKit)` (`npm run test:e2e:engines`), so the Chromium job stays fast. Only that one file is assigned to the two extra engines in `web/playwright.config.ts`; the rest of the suite is not repeated on them. The spec uses plain clicks; keyboard and focus rules are checked on Chromium. Locally, install the engines with `npx playwright install firefox webkit` first.
+
+## CSP Reports And security.txt (SS-141)
+
+`CspReportApiTest` (a real application with sign-in enforced, needs Docker like the other API tests) covers a valid report without a session or CSRF header (204), an oversized one (413), malformed and unexpected bodies (400) and the per-address limit (429). `CspReportControllerTest` checks that the logged fields hold only the directive, the page path and the blocked origin. `web/src/securityTxt.test.ts` checks that `security.txt` has a contact and an expiry date in the future.
+
+## Pipeline Speed (SS-145)
+
+Measured on the 12 most recent successful pull request runs before the change, the whole `CI` workflow took a median of about 270 seconds, and the Chromium browser job (about 220 seconds of tests on one worker, plus about 60 seconds of set-up) was the longest path. The jobs were already independent and cached Maven and npm dependencies by lockfile, so those were left alone. The browser suite now runs as three shards (`Browser E2E (1/3)` to `(3/3)`, `--shard=N/3`), each with its own PostgreSQL and backend, which works because each spec file creates the data it needs. Nothing is removed from what is tested, and the Firefox and WebKit job is unchanged. Testcontainers reuse was considered and not adopted: it keeps containers alive between runs, which is helpful on a developer machine but not on a fresh CI runner, and it would make test isolation depend on leftover state. The cache keys include `pom.xml` and `package-lock.json`, so a dependency change always misses the cache.
+
 ## Accessibility Checks (SS-108)
 
 `web/e2e/accessibility.spec.ts` runs axe-core (WCAG 2.0 and 2.1 level A and
@@ -93,4 +113,4 @@ Product detail, Cart drawer, Checkout, Orders, Tracking, Account and sign-in,
 Admin list, create, edit and Orders, Operations, Security, and the not-found pages. A
 violation fails the job and names the rule and elements. Automated checks find
 only part of the problems; keyboard use, screen readers, reduced motion and
-200 percent zoom stay a manual pass (planned for v1.2).
+200 percent zoom stay a manual pass. SS-137 added `web/e2e/accessibility-pass.spec.ts` (reflow at 320 px on every screen, reduced motion, the skip link, focus trap and return for the Cart drawer and the stock dialog, focus on arrival at each screen, and the Cart live region) and the manual checklist with its results in [Accessibility](ACCESSIBILITY.md); a screen-reader run stays with the owner.

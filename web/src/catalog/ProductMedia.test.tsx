@@ -188,3 +188,35 @@ describe("ProductMedia", () => {
     expect(container.firstElementChild?.className).toMatch(/bg-media-(teal|olive|rose|slate)/);
   });
 });
+
+describe("responsive images", () => {
+  it("gives an uploaded image resized candidates and sizes", () => {
+    const { container } = render(
+      <ProductMedia
+        product={{ id: "p1", name: "Tote", mediaKey: null, uploadedMediaId: "m1" }}
+        variant="card"
+      />,
+    );
+
+    const image = container.querySelector("img");
+    expect(image?.getAttribute("srcset")).toContain("?w=320 320w");
+    expect(image?.getAttribute("sizes")).not.toBeNull();
+    expect(image?.getAttribute("width")).toBe("800");
+    expect(image?.getAttribute("height")).toBe("500");
+    expect(image?.getAttribute("loading")).toBe("lazy");
+  });
+
+  it("offers a curated photo as WebP first, with the JPEG as the fallback", () => {
+    const { container } = render(
+      <ProductMedia
+        product={{ id: "p2", name: "Tote", mediaKey: "canvas-market-tote", uploadedMediaId: null }}
+        variant="detail"
+      />,
+    );
+
+    expect(container.querySelector("source")?.getAttribute("type")).toBe("image/webp");
+    expect(container.querySelector("img")?.getAttribute("src")).toBe(
+      "/media/canvas-market-tote.jpg",
+    );
+  });
+});

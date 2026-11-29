@@ -1,6 +1,6 @@
 # ADR 0013: Adopt Server-Side Sessions And Per-Account Ownership
 
-- Status: Accepted
+- Status: Accepted; the self sign-up it allowed was removed by SS-095 (see [ADR 0029](0029-the-store-has-one-user-and-no-sign-up.md))
 - Date: 2026-11-27
 - Decision makers: Samska (human owner) with AI implementation support
 - Related: [SS-069 (#133)](https://github.com/Samska/samska-sandbox/issues/133), [ADR 0012](0012-adopt-release-plan-to-v1.md), [ADR 0001](0001-adopt-modular-monolith.md)

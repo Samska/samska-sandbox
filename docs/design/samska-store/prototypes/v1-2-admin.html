@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Samska Bench — v1.2 admin prototype</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* SS-127 — Prototype for v1.2 "A Better Store": Admin screens. Same Bench tokens as bench.html. Design only: it changes no application code. */
+:root{--ground:#e4e7e4;--paper:#f7f8f5;--paper2:#dde1de;--ink:#111518;--muted:#4f5a55;--hair:#b8beb9;--signal:#ff4a1c;--signalink:#111518;--focus:#0a58ff;--ok:#0b6b37;--okbg:#dcefe3;--warn:#7a4a00;--warnbg:#f8e8bd;--info:#1a3f8f;--infobg:#dfe8fb;--bad:#a3141f;--badbg:#f9dcdc;--s0:#c3d6c9;--s1:#f0d9a0;--s2:#bcd0e4;--s3:#d9c6e4;--display:"Archivo","Arial Narrow",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--r:6px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ground:#0e1114;--paper:#171b1f;--paper2:#1f252a;--ink:#eef0ec;--muted:#a3ada8;--hair:#343c43;--signal:#ff5a2e;--focus:#7aa6ff;--ok:#6fd49b;--okbg:#12301f;--warn:#f0c46a;--warnbg:#3a2d0c;--info:#9db9ff;--infobg:#17274a;--bad:#ff9a9a;--badbg:#3d1519;--s0:#3a4d41;--s1:#5a4c26;--s2:#34475a;--s3:#4a3d57;color-scheme:dark}}
+:root[data-theme="dark"]{--ground:#0e1114;--paper:#171b1f;--paper2:#1f252a;--ink:#eef0ec;--muted:#a3ada8;--hair:#343c43;--signal:#ff5a2e;--focus:#7aa6ff;--ok:#6fd49b;--okbg:#12301f;--warn:#f0c46a;--warnbg:#3a2d0c;--info:#9db9ff;--infobg:#17274a;--bad:#ff9a9a;--badbg:#3d1519;--s0:#3a4d41;--s1:#5a4c26;--s2:#34475a;--s3:#4a3d57;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--display);line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.proto{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;background:var(--paper);border-bottom:1.5px dashed var(--ink);font-family:var(--mono);font-size:.68rem;position:sticky;top:0;z-index:30;align-items:center}
+.proto button{border:1.5px solid var(--ink);background:transparent;border-radius:var(--r);padding:5px 8px;min-height:32px;font-family:var(--mono);font-size:.68rem}
+.proto button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+.proto i{font-style:normal;opacity:.55}
+header.shell{border-bottom:1.5px solid var(--ink);background:var(--ground)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px;padding:6px 16px;max-width:76rem;margin:0 auto;flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none}.brand svg{width:30px;height:30px}
+.brand b{font-weight:900;font-stretch:125%;font-size:1.25rem;letter-spacing:.02em;text-transform:uppercase}
+.bar nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.nl{min-height:40px;display:inline-flex;align-items:center;padding:0 10px;border:1.5px solid transparent;border-radius:var(--r);font-family:var(--mono);font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;text-decoration:none;background:transparent}
+.nl[aria-current="page"]{background:var(--ink);color:var(--ground)}
+.lang{display:inline-flex;border:1.5px solid var(--ink);border-radius:var(--r);overflow:hidden}
+.lang button{border:0;background:transparent;min-height:38px;padding:0 10px;font-family:var(--mono);font-size:.72rem}
+.lang button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+main{max-width:76rem;margin:0 auto;padding:20px 16px 56px;display:grid;gap:18px}
+h1{margin:0;font-weight:900;font-stretch:75%;text-transform:uppercase;font-size:clamp(2.1rem,6vw,3.4rem);line-height:.95}
+h2{margin:0;font-weight:900;font-stretch:90%;text-transform:uppercase;font-size:1.25rem}
+h3{margin:0;font-weight:800;font-stretch:90%;text-transform:uppercase;font-size:1.02rem;line-height:1.2}
+p{margin:0}
+.eyebrow,.lbl{font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}.mono{font-family:var(--mono)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);font-family:var(--mono);font-size:.76rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;text-decoration:none;color:var(--ink)}
+.btn.primary{background:var(--signal);color:var(--signalink);box-shadow:0 3px 0 var(--ink)}
+.btn.quiet{border-color:transparent;background:transparent;text-decoration:underline}
+.btn.danger{color:var(--bad)}
+.btn.sm{min-height:40px;padding:0 11px;font-size:.7rem}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed;box-shadow:none}
+.btn.loading::before{content:"";width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.field{display:grid;gap:4px}.field>label,.field>.lbl{font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+input[type=text],input[type=search],input[type=number],input[type=email],select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+.field.err input,.field.err select,.field.err textarea{border-color:var(--bad);border-width:2px}
+.field .hint{font-size:.8rem;color:var(--muted)}.field .error{font-size:.82rem;color:var(--bad);font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.grid2{display:grid;gap:12px}@media(min-width:40rem){.grid2{grid-template-columns:1fr 1fr}}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:0 8px;border:1.5px solid currentColor;border-radius:999px;font-family:var(--mono);font-size:.66rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;line-height:1.55;white-space:nowrap}
+.tag.ok{color:var(--ok);background:var(--okbg)}.tag.warn{color:var(--warn);background:var(--warnbg)}.tag.info{color:var(--info);background:var(--infobg)}.tag.bad{color:var(--bad);background:var(--badbg)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:40px;padding:0 12px;border:1.5px solid var(--ink);border-radius:999px;background:var(--paper);font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+.toolbar{display:grid;gap:12px}
+@media(min-width:48rem){.toolbar{grid-template-columns:minmax(0,1fr) auto;align-items:end}}
+.count{font-family:var(--mono);font-size:.74rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.stage{position:relative;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden;aspect-ratio:1/1;background:var(--s0)}
+.stage svg{display:block;width:100%;height:100%}
+.stage .no{position:absolute;left:6px;bottom:6px;font-family:var(--mono);font-size:.62rem;letter-spacing:.06em;background:var(--paper);border:1px solid var(--ink);padding:0 4px;border-radius:2px;color:var(--ink)}
+.stage .tagpos{position:absolute;right:6px;top:6px}
+.cards{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:48rem){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:68rem){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{display:grid;gap:8px;padding:10px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper)}
+.card .meta{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.price{font-family:var(--mono);font-weight:600}
+.skel{background:linear-gradient(90deg,var(--paper2),var(--hair),var(--paper2));background-size:200% 100%;animation:sh 1.4s linear infinite;border-radius:4px}
+@keyframes sh{to{background-position:-200% 0}}
+.pager{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1.5px dashed var(--ink);padding-top:12px}
+.pager .pages{display:flex;gap:6px;flex-wrap:wrap}
+.pager .pg{min-width:44px;min-height:44px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);font-family:var(--mono);font-size:.78rem}
+.pager .pg[aria-current="page"]{background:var(--ink);color:var(--ground)}
+.pager .pg:disabled{opacity:.45;cursor:not-allowed}
+.panel{border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);padding:14px;display:grid;gap:12px}
+.panel.shadow{box-shadow:0 4px 0 var(--ink)}
+.notice{display:grid;gap:6px;padding:12px 14px;border:1.5px solid var(--ink);border-left-width:6px;border-radius:var(--r);background:var(--paper)}
+.notice.ok{border-left-color:var(--ok)}.notice.bad{border-left-color:var(--bad)}.notice.warn{border-left-color:var(--warn)}.notice.info{border-left-color:var(--info)}
+.empty{display:grid;justify-items:start;gap:10px;padding:26px 18px;border:1.5px dashed var(--ink);border-radius:var(--r)}
+.slips{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.slip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 14px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);align-items:center}
+.slip .no{font-family:var(--mono);font-weight:600}
+.slip .sub{font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.slip .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1.5px dashed var(--hair);padding-top:10px}
+.lines{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lines li{display:flex;justify-content:space-between;gap:12px}
+.total{display:flex;justify-content:space-between;border-top:1.5px solid var(--ink);padding-top:10px;font-weight:800;font-size:1.1rem}
+.total span:last-child,.lines strong{font-family:var(--mono)}
+.sumrow{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.85rem}
+.sumrow.disc{color:var(--ok)}
+.spec{margin-top:6px;padding:12px 14px;border:1.5px dashed var(--ink);border-radius:var(--r);font-size:.84rem;color:var(--muted)}
+.spec b{color:var(--ink)}.spec ul{margin:6px 0 0;padding-left:18px}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:40}
+.dlg>.panel{width:min(30rem,100%);box-shadow:0 6px 0 var(--ink)}
+.two{display:grid;gap:18px}@media(min-width:56rem){.two{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}}
+.perf{border-top:2px dashed var(--ink);position:relative;margin:0}
+.perf:before,.perf:after{content:"";position:absolute;top:-9px;width:16px;height:16px;border-radius:50%;background:var(--ground);border:1.5px solid var(--ink)}
+.perf:before{left:-9px}.perf:after{right:-9px}
+.stamp{justify-self:start;transform:rotate(-2deg);border:2.5px solid var(--ok);color:var(--ok);border-radius:4px;padding:2px 10px;font-weight:900;font-stretch:90%;text-transform:uppercase;letter-spacing:.08em}
+.ver{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:36px;height:36px;border:1.5px solid var(--ink);border-radius:50%}
+.swatch[aria-pressed="true"]{outline:3px solid var(--focus);outline-offset:2px}
+.sizebtn{min-width:48px}
+.sizebtn[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+.sizebtn:disabled{text-decoration:line-through}
+.bar-stock{height:10px;border:1.5px solid var(--ink);border-radius:999px;background:var(--paper2);overflow:hidden}.bar-stock i{display:block;height:100%;background:var(--ok)}
+.bar-stock.low i{background:var(--warn)}.bar-stock.out i{background:var(--bad)}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.hist li{display:grid;grid-template-columns:5.5rem 4rem 1fr auto;gap:8px;padding:8px 0;border-bottom:1.5px dashed var(--hair);font-size:.85rem;align-items:center}
+.hist .d{font-family:var(--mono)}.hist .pos{color:var(--ok)}.hist .neg{color:var(--bad)}
+@media(max-width:40rem){.hist li{grid-template-columns:4rem 3.5rem 1fr}.hist li>:last-child{grid-column:1/-1}}
+table.dt{width:100%;border-collapse:collapse;font-size:.85rem}
+table.dt th,table.dt td{padding:7px 8px;border-bottom:1.5px dashed var(--hair);text-align:left;vertical-align:top}
+table.dt th{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.scroll{overflow-x:auto}
+@media print{.proto,header.shell,.noprint,.spec,.install,.toolbar{display:none!important}body{background:#fff;color:#000}.panel,.receipt{box-shadow:none!important;border-color:#000!important}:root{--ground:#fff;--paper:#fff;--ink:#000;--muted:#333;--ok:#000}}
+
+.imgs{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.imgs li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper)}
+.imgs .stage{width:64px}.imgs .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.prow{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 12px;padding:10px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);align-items:center}
+.prow .stage{grid-row:span 2;width:56px}
+.prow .acts{grid-column:2;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.vrow{display:grid;grid-template-columns:1fr 1fr 6rem 6rem auto;gap:8px;align-items:end}
+@media(max-width:40rem){.vrow{grid-template-columns:1fr 1fr}}
+.drop{display:grid;place-items:center;gap:6px;padding:22px;border:2px dashed var(--ink);border-radius:var(--r);text-align:center}
+.ok-t{color:var(--ok)}.bad-t{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="proto" role="group" aria-label="Prototype controls" id="proto"></div>
+<div class="proto" role="group" aria-label="Prototype state" id="states" style="top:46px"></div>
+<header class="shell"><div class="bar">
+  <a class="brand" href="#orders"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="16" r="6.5" fill="#ff4a1c" stroke="currentColor" stroke-width="2.5"/><path d="M16 0v7M16 25v7M0 16h7M25 16h7" stroke="currentColor" stroke-width="2.5"/></svg><b>Samska</b><span class="tag" style="margin-left:4px">Admin</span></a>
+  <nav id="nav" aria-label="Admin"></nav>
+</div></header>
+<main id="main"></main>
+<script>
+const PRODUCTS=[
+["0101","Canvas Market Tote","29.90","Bags",3,12],["0102","Stoneware Pour-Over Set","64.00","Kitchen",0,3],["0103","Workshop Workbench","489.00","Workshop",1,2],["0104","Linen Apron","34.50","Kitchen",2,25],
+["0105","Enamel Camp Mug","12.00","Kitchen",1,40],["0106","Walnut Serving Board","58.00","Kitchen",2,0],["0107","Arc Table Lamp","129.00","Home",2,6],["0108","Terra Vessel","68.00","Home",1,9],
+["0109","Linen Throw","54.50","Home",0,14],["0110","Desk Clock","46.00","Home",2,4],["0111","Beech Hand Plane","84.00","Workshop",1,7],["0112","Steel Tape Measure","18.00","Workshop",3,33],
+["0113","Bound Journal","22.00","Workshop",0,50],["0114","Canvas Rucksack","96.00","Bags",3,8],["0115","Clay Planter","26.00","Home",2,18],["0116","Oak Wall Shelf","72.00","Home",1,5],
+["0117","Enamel Kettle","48.00","Kitchen",0,11],["0118","Round Stool","88.00","Home",2,2]
+].map(a=>({no:a[0],name:a[1],price:+a[2],cat:a[3],stage:a[4],stock:a[5]}));
+const CATS=["Bags","Kitchen","Home","Workshop"];
+const fmt=n=>n.toFixed(2);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const stk=p=>p.stock===0?["bad","Sold out"]:p.stock<=5?["warn","Few left · "+p.stock]:["ok","In stock"];
+function art(p,i){i=i||0;const k=(+p.no+i)%4;const shapes=[`<circle cx="50" cy="48" r="22" fill="var(--signal)" stroke="var(--ink)" stroke-width="2.5"/>`,`<rect x="26" y="28" width="48" height="44" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><path d="M26 44h48" stroke="var(--ink)" stroke-width="2.5"/>`,`<path d="M50 20 78 72H22Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><circle cx="50" cy="56" r="7" fill="var(--signal)" stroke="var(--ink)" stroke-width="2"/>`,`<rect x="24" y="36" width="52" height="30" rx="14" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><circle cx="62" cy="51" r="8" fill="var(--signal)" stroke="var(--ink)" stroke-width="2"/>`];
+return `<svg viewBox="0 0 100 100" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><rect width="100" height="100" fill="var(--s${p.stage})"/><path d="M0 25h100M0 50h100M0 75h100M25 0v100M50 0v100M75 0v100" stroke="var(--ink)" opacity=".12"/>${shapes[k]}<path d="M6 6h8M6 6v8M94 6h-8M94 6v8M6 94h8M6 94v-8M94 94h-8M94 94v-8" stroke="var(--ink)" stroke-width="1.5" fill="none"/></svg>`}
+const LOGO=`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="16" r="6.5" fill="#ff4a1c" stroke="currentColor" stroke-width="2.5"/><path d="M16 0v7M16 25v7M0 16h7M25 16h7" stroke="currentColor" stroke-width="2.5"/></svg>`;
+function theme(t){document.querySelectorAll("[data-th]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.th===t));t==="system"?document.documentElement.removeAttribute("data-theme"):document.documentElement.dataset.theme=t}
+function pager(page,pages,total,size,label){const b=[];for(let i=1;i<=pages;i++)b.push(`<button class="pg" data-pg="${i}" ${i===page?'aria-current="page"':""} aria-label="${label||"Page"} ${i}">${i}</button>`);
+return `<nav class="pager" aria-label="Pagination"><span class="count">${(page-1)*size+1}–${Math.min(page*size,total)} / ${total}</span><div class="pages"><button class="pg" data-pg="${page-1}" ${page===1?"disabled":""} aria-label="Previous page">‹</button>${b.join("")}<button class="pg" data-pg="${page+1}" ${page===pages?"disabled":""} aria-label="Next page">›</button></div></nav>`}
+
+const SCREENS={orders:["default","filtered","empty"],stock:["default","adjust","saved"],edit:["default","limit","variant-error"],codes:["default","create","error"],csv:["start","preview","errors","done"],audit:["default","filtered"]};
+const NAV=[["orders","Orders"],["stock","Stock"],["edit","Product"],["codes","Codes"],["csv","CSV"],["audit","Audit log"]];
+const $=id=>document.getElementById(id);
+let route=(location.hash.slice(1)||"orders/default").split("/");
+function go(s,st){route=[s,st||SCREENS[s][0]];history.replaceState(null,"","#"+route.join("/"));render()}
+const ORD=[["SK-000129","28 Nov · 21:40","Pending","warn","54.81"],["SK-000128","27 Nov · 21:33","Packed","warn","59.80"],["SK-000127","26 Nov · 18:05","In transit","info","128.00"],["SK-000121","20 Nov · 09:12","Delivered","ok","540.00"],["SK-000118","18 Nov · 14:50","Delivered","ok","12.00"]];
+const head=(e,h)=>`<div><p class="eyebrow">${e}</p><h1>${h}</h1></div>`;
+function orders(st){let l=ORD;if(st==="filtered")l=ORD.filter(o=>o[2]==="Packed");if(st==="empty")l=[];
+ const chips=["All","Pending","Packed","In transit","Delivered"].map(c=>`<button class="chip" aria-pressed="${(st==="filtered"?"Packed":"All")===c}">${c}</button>`).join("");
+ return `${head("Admin","Orders")}<div class="toolbar"><div class="field"><label for="oq">Search by order number</label><input id="oq" type="search" value="${st==="empty"?"SK-999":""}"></div></div><div class="chips" role="group" aria-label="Status">${chips}</div>
+ ${l.length?`<ul class="slips">${l.map(o=>`<li class="slip"><div><div class="no">${o[0]}</div><div class="sub">${o[1]} · Samuel Example · São Paulo</div></div><div class="price">${o[4]}</div><div class="acts"><span class="tag ${o[3]}">${o[2]}</span><label class="lbl" for="s${o[0]}" style="margin-left:auto">Set status</label><select id="s${o[0]}" style="width:auto;min-height:40px"><option>${o[2]}</option><option>Packed</option><option>In transit</option><option>Delivered</option></select></div></li>`).join("")}</ul>${pager(1,3,st==="filtered"?1:23,10,"Page")}`:`<div class="empty"><h2>No orders match</h2><button class="btn primary">Clear filters</button></div>`}
+ <div class="spec"><b>SS-129 Orders (Admin).</b> Same paging, search and status chips as the buyer's Orders; status is set from each slip. The address and note show on the Order detail (SS-130).</div>`}
+function stock(st){const rows=PRODUCTS.slice().sort((a,b)=>a.stock-b.stock).slice(0,7);
+ const dlg=st==="adjust"?`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt"><form class="panel" onsubmit="return false"><h2 id="dt">Adjust stock · Stoneware Pour-Over Set</h2><p class="muted">Current stock: <b class="mono">3</b></p><div class="field"><label for="am">Action</label><select id="am"><option>Add units</option><option>Remove units</option><option>Set to exact number</option></select></div><div class="field"><label for="aq">Quantity</label><input id="aq" type="number" value="10" min="0"></div><div class="field"><label for="ar">Reason (required)</label><input id="ar" type="text" value="Restock from workshop"></div><p>New stock: <b class="mono ok-t">13</b></p><div class="row"><button class="btn primary">Save adjustment</button><button class="btn quiet">Cancel</button></div></form></div>`:"";
+ const hist=[["28 Nov","−2","Order SK-000129","1"],["27 Nov","+10","Restock from workshop","3"],["20 Nov","−1","Order SK-000121","8"],["12 Nov","−4","Count correction · damaged","9"]];
+ return `${head("Admin","Stock")}
+ ${st==="saved"?`<div class="notice ok" role="status"><b>Stock saved.</b> +10 · Restock from workshop · now 13.</div>`:""}
+ <div class="panel"><div class="row"><div class="field" style="max-width:14rem"><label for="th">Low-stock threshold</label><input id="th" type="number" value="5" min="0"><span class="hint">Products at or below this show "Few left".</span></div><button class="btn sm">Save threshold</button></div></div>
+ <ul class="plist">${rows.map(p=>{const [c]=stk(p);const cls=p.stock===0?"out":p.stock<=5?"low":"";const pct=Math.min(100,p.stock*5);return `<li class="prow"><div class="stage">${art(p)}</div><div><h3>${p.name}</h3><div class="row" style="align-items:center;gap:8px"><span class="mono">${p.stock} units</span><span class="tag ${c}">${p.stock===0?"Sold out":p.stock<=5?"Low":"OK"}</span></div></div><div class="acts"><div class="bar-stock ${cls}" style="flex:1;min-width:6rem" role="img" aria-label="${p.stock} units"><i style="width:${pct}%"></i></div><button class="btn sm">Adjust</button><button class="btn sm quiet">History</button></div></li>`}).join("")}</ul>
+ <div class="panel"><h2>History · Stoneware Pour-Over Set</h2><ul class="hist">${hist.map(h=>`<li><span class="d">${h[0]}</span><b class="mono ${h[1][0]==="+"?"pos":"neg"}">${h[1]}</b><span>${h[2]}</span><span class="mono muted">→ ${h[3]}</span></li>`).join("")}</ul><p class="muted" style="font-size:.82rem">Append-only. Order decrements and manual adjustments share one list; each row records who changed it.</p></div>${dlg}
+ <div class="spec"><b>SS-132 stock.</b> Low items sort first with a stock bar and a tag (warn when at or below the threshold, bad at zero). "Adjust" opens a dialog with action, quantity and a required reason, and shows the resulting stock before saving; stock can never go below zero. History lists date, change, reason and the resulting stock. The same history serves variants (SS-135).</div>`}
+function edit(st){const p=PRODUCTS[0];const lim=st==="limit";const ve=st==="variant-error";
+ const imgs=[0,1,2,3].concat(lim?[0,1]:[]).map((i,k)=>`<li><div class="stage">${art(p,i)}</div><div><b>Image ${k+1}</b> ${k===0?'<span class="tag ok">Primary</span>':""}<p class="muted mono" style="font-size:.72rem">image-${k+1}.webp · 84 KB</p></div><div class="acts"><button class="btn sm" aria-label="Move image ${k+1} up" ${k===0?"disabled":""}>↑</button><button class="btn sm" aria-label="Move image ${k+1} down">↓</button>${k===0?"":`<button class="btn sm">Make primary</button>`}<button class="btn sm danger">Remove</button></div></li>`).join("");
+ return `${head("Admin","Edit product")}<div class="two"><form class="panel" onsubmit="return false"><h2>Details</h2><div class="field"><label for="n">Name</label><input id="n" type="text" value="${p.name}"></div><div class="grid2"><div class="field"><label for="pr">Price</label><input id="pr" type="number" value="29.90"></div><div class="field"><label for="ct">Category</label><select id="ct">${CATS.map(c=>`<option ${c===p.cat?"selected":""}>${c}</option>`).join("")}</select></div></div>
+ <h2>Variants</h2><p class="muted">Leave empty for a product without options.</p>
+ <div class="vrow"><div class="field"><label for="v1">Size</label><input id="v1" type="text" value="M"></div><div class="field ${ve?"err":""}"><label for="v2">Colour</label><input id="v2" type="text" value="${ve?"":"Signal"}" ${ve?'aria-invalid="true" aria-describedby="v2e"':""}>${ve?`<span class="error" id="v2e">Each variant needs a colour.</span>`:""}</div><div class="field"><label for="v3">Stock</label><input id="v3" type="number" value="6"></div><div class="field"><label for="v4">Price ±</label><input id="v4" type="number" value="0"></div><button class="btn sm danger" aria-label="Remove variant M Signal">✕</button></div>
+ <div class="vrow"><div class="field"><label for="w1">Size</label><input id="w1" type="text" value="L"></div><div class="field"><label for="w2">Colour</label><input id="w2" type="text" value="Navy"></div><div class="field"><label for="w3">Stock</label><input id="w3" type="number" value="6"></div><div class="field"><label for="w4">Price ±</label><input id="w4" type="number" value="2.00"></div><button class="btn sm danger" aria-label="Remove variant L Navy">✕</button></div>
+ <div class="row"><button class="btn sm">Add variant</button></div><div class="row"><button class="btn primary">Save product</button><a class="btn quiet" href="#stock">Cancel</a></div></form>
+ <div class="panel"><h2>Images</h2>${lim?`<div class="notice warn" role="alert">Limit reached: 6 images per product. Remove one to add another.</div>`:""}<ul class="imgs">${imgs}</ul><div class="drop"><b>Drop an image or choose a file</b><span class="muted" style="font-size:.82rem">PNG, JPEG or WebP, up to 2 MB.</span><button class="btn sm" ${lim?"disabled":""}>Choose file</button></div></div></div>
+ <div class="spec"><b>SS-133 gallery · SS-135 variants · SS-128 category.</b> Images are an ordered list: move up or down, make primary, remove (removing the primary promotes the next one). Up to six images; the limit shows a notice and disables the picker. Variants are rows of size, colour, stock and price difference; every row needs both option values. Category is a single select.</div>`}
+function codes(st){const cr=st==="create"||st==="error";const er=st==="error";
+ const list=[["WELCOME10","10%","Active","ok","3 / 20","Dec 31"],["FLAT5","5.00","Active","ok","0 / ∞","—"],["OLD2025","15%","Expired","bad","7 / 10","Jan 31"]];
+ return `${head("Admin","Discount codes")}<div class="row"><button class="btn primary">New code</button></div>
+ ${cr?`<form class="panel" onsubmit="return false"><h2>New code</h2><div class="grid2"><div class="field ${er?"err":""}"><label for="cc">Code</label><input id="cc" type="text" value="${er?"welcome10":"SPRING15"}" ${er?'aria-invalid="true" aria-describedby="cce"':""}>${er?`<span class="error" id="cce">This code already exists.</span>`:`<span class="hint">Letters and digits, stored in capitals.</span>`}</div><div class="field"><label for="ck">Type</label><select id="ck"><option>Percent</option><option>Fixed amount</option></select></div><div class="field"><label for="cv">Value</label><input id="cv" type="number" value="15"></div><div class="field"><label for="ce">Expires (optional)</label><input id="ce" type="text" value="2027-03-31"></div><div class="field"><label for="cu">Usage limit (optional)</label><input id="cu" type="number" value="10"></div></div><div class="row"><button class="btn primary">Create code</button><button class="btn quiet">Cancel</button></div></form>`:""}
+ <ul class="slips">${list.map(c=>`<li class="slip"><div><div class="no">${c[0]}</div><div class="sub">${c[1]} off · used ${c[4]} · expires ${c[5]}</div></div><span class="tag ${c[3]}">${c[2]}</span><div class="acts"><button class="btn sm">Edit</button><button class="btn sm">${c[2]==="Active"?"Deactivate":"Activate"}</button></div></li>`).join("")}</ul>
+ <div class="spec"><b>SS-134 codes.</b> Create, edit, activate and deactivate codes: percent or fixed amount, optional expiry and usage limit. Used count is shown against the limit. One code per Order; the server validates and applies it.</div>`}
+function csv(st){
+ const rows=[["0101","Canvas Market Tote","Bags","29.90","12","ok",""],["0102","Stoneware Pour-Over Set","Kitchen","64.00","13","ok",""],["0119","Cedar Box","Home","31.00","8","ok","new"],["0107","Arc Table Lamp","Lighting","129.00","6","bad","Unknown category"],["0110","Desk Clock","Home","−4","4","bad","Price must be positive"]];
+ let body="";
+ if(st==="start")body=`<div class="two"><div class="panel"><h2>Export</h2><p class="muted">All products as CSV: catalog number, name, category, price, stock, description.</p><button class="btn primary">Export CSV</button><p class="muted" style="font-size:.8rem">Cells that start with = + − or @ are prefixed so spreadsheets do not run them.</p></div><div class="panel"><h2>Import</h2><div class="drop"><b>Choose a CSV file</b><span class="muted" style="font-size:.82rem">UTF-8, up to 500 rows and 1 MB.</span><button class="btn sm">Choose file</button></div></div></div>`;
+ else if(st==="done")body=`<div class="notice ok" role="status"><h3>Import applied</h3><p>3 products updated, 1 created. Nothing else changed.</p></div><a class="btn" href="#audit">View audit log</a>`;
+ else{const bad=st==="errors";const r=bad?rows:rows.slice(0,3);body=`<div class="notice ${bad?"bad":"info"}" role="${bad?"alert":"status"}"><h3>${bad?"2 rows have errors. Nothing was imported.":"Preview: 2 updates, 1 new product."}</h3><p class="muted">${bad?"Fix the file and choose it again.":"Review the rows, then confirm. The import is applied as one change."}</p></div>
+ <div class="panel scroll"><table class="dt"><caption class="lbl" style="text-align:left;margin-bottom:6px">products.csv · ${r.length} rows</caption><thead><tr><th>Line</th><th>No.</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Result</th></tr></thead><tbody>${r.map((x,i)=>`<tr><td class="mono">${i+2}</td><td class="mono">${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td><td class="mono">${x[3]}</td><td class="mono">${x[4]}</td><td>${x[5]==="ok"?`<span class="tag ${x[6]==="new"?"info":"ok"}">${x[6]==="new"?"New":"Update"}</span>`:`<span class="tag bad">Error</span> <span class="bad-t">${x[6]}</span>`}</td></tr>`).join("")}</tbody></table></div>
+ <div class="row"><button class="btn primary" ${bad?"disabled":""}>Confirm import</button><button class="btn quiet">Cancel</button></div>`}
+ return `${head("Admin","Catalog CSV")}${body}<div class="spec"><b>SS-136 CSV.</b> Export is one button. Import is two steps: preview with a result per line (update, new, or error with the reason), then confirm. Any error blocks the whole import; the table scrolls inside its panel at 390 px, never the page.</div>`}
+const LOG=[["28 Nov 21:41","Order SK-000129","Status → Packed","Samuel"],["28 Nov 20:12","Product 0102","Stock +10 · Restock","Samuel"],["27 Nov 18:30","Code WELCOME10","Created 10% · limit 20","Samuel"],["27 Nov 09:02","Catalog CSV","3 updated, 1 created","Samuel"],["25 Nov 16:44","Product 0106","Price 56.00 → 58.00","Samuel"]];
+function audit(st){const l=st==="filtered"?LOG.filter(x=>x[1].startsWith("Product")):LOG;const chips=["All","Orders","Products","Stock","Codes","Catalog"].map(c=>`<button class="chip" aria-pressed="${(st==="filtered"?"Products":"All")===c}">${c}</button>`).join("");
+ return `${head("Admin","Audit log")}<div class="chips" role="group" aria-label="Action type">${chips}</div><ul class="slips">${l.map(x=>`<li class="slip"><div><div class="no">${x[1]}</div><div class="sub">${x[0]} · ${x[3]}</div></div><div></div><div class="acts" style="border:0;padding:0"><span>${x[2]}</span></div></li>`).join("")}</ul>${pager(1,4,st==="filtered"?2:38,10,"Page")}
+ <div class="spec"><b>SS-146 audit log.</b> Read-only list, newest first, filtered by type and paged. Each row: when, what was touched, a one-line before/after summary, and who. No edit or delete control exists.</div>`}
+const VIEWS={orders,stock,edit,codes,csv,audit};
+function render(){if(!Object.hasOwn(SCREENS,route[0]))route=["orders","default"];if(!SCREENS[route[0]].includes(route[1]))route[1]=SCREENS[route[0]][0];
+ $("nav").innerHTML=NAV.map(([k,l])=>`<a class="nl" href="#${k}" data-go="${k}" ${route[0]===k?'aria-current="page"':""}>${l}</a>`).join("");
+ $("proto").innerHTML=Object.keys(SCREENS).map(s=>`<button data-s="${s}" aria-pressed="${route[0]===s}">${s}</button>`).join("")+`<i>|</i><button data-th="system">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button>`;
+ $("states").innerHTML=`<span class="lbl" style="font-size:.64rem">state</span>`+SCREENS[route[0]].map(s=>`<button data-st="${s}" aria-pressed="${route[1]===s}">${s}</button>`).join("");
+ $("main").innerHTML=VIEWS[Object.keys(VIEWS).find(k=>k===route[0])](route[1]);
+ $("proto").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>go(b.dataset.s));
+ $("proto").querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>theme(b.dataset.th));
+ $("states").querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>go(route[0],b.dataset.st));
+ document.querySelectorAll("[data-go]").forEach(a=>a.onclick=e=>{e.preventDefault();go(a.dataset.go)});
+ theme(document.documentElement.dataset.theme||"system");history.replaceState(null,"","#"+route.join("/"))}
+render();
+</script>
+</body>
+</html>

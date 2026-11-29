@@ -4,6 +4,8 @@ import App from "../App";
 import { AuthProvider } from "../auth/AuthContext";
 import { formatWhen, statusTone } from "./shipmentText";
 import type { OrderHistoryEntry, Shipment } from "./ordersApi";
+import { pageOf } from "../test/pages";
+import { testAddress } from "../test/address";
 
 const customer = { id: "1", email: "ana@example.test", displayName: "Ana", role: "CUSTOMER" };
 const orderId = "2afa6574-1b2c-4d3e-8f90-a1b2c3d4e5f6";
@@ -28,7 +30,7 @@ function stub(routes: Record<string, () => Response>) {
       const path = String(input);
       calls.push(path);
       if (path === "/api/auth/me") return Promise.resolve(json(200, customer));
-      if (path === "/api/products") return Promise.resolve(json(200, []));
+      if (path === "/api/products") return Promise.resolve(json(200, pageOf([])));
       const route = routes[path];
       return Promise.resolve(route ? route() : json(200, { items: [], total: 0, revision: 0 }));
     }),
@@ -72,10 +74,13 @@ describe("Order history", () => {
   it("lists the orders with status, total and a Track link", async () => {
     stub({
       "/api/orders": () =>
-        json(200, [
-          entry(),
-          entry({ orderId: "b", orderNumber: "SK-000127", status: "DELIVERED", total: 68 }),
-        ]),
+        json(
+          200,
+          pageOf([
+            entry(),
+            entry({ orderId: "b", orderNumber: "SK-000127", status: "DELIVERED", total: 68 }),
+          ]),
+        ),
     });
     open("/orders");
 
@@ -100,8 +105,49 @@ describe("Order history", () => {
     ).toHaveAttribute("aria-current", "page");
   });
 
+  it("filters by status on the server, pages, and clears the filters", async () => {
+    const calls = stub({
+      "/api/orders": () => json(200, pageOf([entry()], { size: 10, total: 25 })),
+      "/api/orders?page=2": () =>
+        json(200, pageOf([entry({ orderNumber: "SK-000118" })], { page: 2, size: 10, total: 25 })),
+      "/api/orders?status=DELIVERED": () => json(200, pageOf([])),
+    });
+    open("/orders");
+
+    expect(await screen.findByText("1–10 / 25")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Page 2" }));
+    expect(await screen.findByText("SK-000118")).toBeInTheDocument();
+    expect(calls).toContain("/api/orders?page=2");
+
+    fireEvent.click(screen.getByRole("button", { name: "Delivered" }));
+    expect(await screen.findByRole("heading", { name: "No orders match" })).toBeInTheDocument();
+    expect(calls).toContain("/api/orders?status=DELIVERED");
+    expect(screen.queryByRole("link", { name: "Browse catalog" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(await screen.findByText("SK-000128")).toBeInTheDocument();
+  });
+
+  it("searches by order number after a pause and explains a rejected search", async () => {
+    const calls = stub({
+      "/api/orders": () => json(200, pageOf([entry()])),
+      "/api/orders?q=SK-000127": () =>
+        json(200, pageOf([entry({ orderId: "b", orderNumber: "SK-000127" })])),
+      "/api/orders?q=mug": () => json(400, {}),
+    });
+    open("/orders");
+
+    const search = await screen.findByLabelText("Search by order number");
+    fireEvent.change(search, { target: { value: "SK-000127" } });
+    expect(await screen.findByText("SK-000127")).toBeInTheDocument();
+    expect(calls).toContain("/api/orders?q=SK-000127");
+
+    fireEvent.change(search, { target: { value: "mug" } });
+    expect(await screen.findByText("Enter an order number such as SK-000128.")).toBeInTheDocument();
+  });
+
   it("shows the empty state with a way back to the catalog", async () => {
-    stub({ "/api/orders": () => json(200, []) });
+    stub({ "/api/orders": () => json(200, pageOf([])) });
     open("/orders");
 
     expect(await screen.findByRole("heading", { name: "No orders yet" })).toBeInTheDocument();
@@ -149,6 +195,27 @@ describe("Delivery tracking", () => {
     expect(within(steps[3]).queryByText(/Nov/)).not.toBeInTheDocument();
     expect(screen.queryByText(/simulated/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/courier|Tracking SK/i)).not.toBeInTheDocument();
+  });
+
+  it("shows where the order is going and the note, when the order has them", async () => {
+    stub({
+      [`/api/orders/${orderId}/shipment`]: () =>
+        json(200, shipment({ shippingAddress: testAddress, note: "Leave at the door." })),
+    });
+    open(`/orders/${orderId}`);
+
+    const shipTo = await screen.findByRole("region", { name: "Ship to" });
+    expect(shipTo).toHaveTextContent("Test Buyer");
+    expect(shipTo).toHaveTextContent("12345 Exampleville");
+    expect(shipTo).toHaveTextContent("Note: Leave at the door.");
+  });
+
+  it("shows no address for an order placed before addresses were captured", async () => {
+    stub({ [`/api/orders/${orderId}/shipment`]: () => json(200, shipment()) });
+    open(`/orders/${orderId}`);
+
+    await screen.findByRole("heading", { name: "On its way", level: 1 });
+    expect(screen.queryByRole("region", { name: "Ship to" })).not.toBeInTheDocument();
   });
 
   it("shows a cancelled order with its history and nothing to come", async () => {

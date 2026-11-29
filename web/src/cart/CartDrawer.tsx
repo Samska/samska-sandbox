@@ -14,6 +14,8 @@ export default function CartDrawer({
   onRetry,
   onUpdateQuantity,
   onRemoveItem,
+  onApplyDiscount,
+  onRemoveDiscount,
   onCheckout,
 }: {
   isOpen: boolean;
@@ -22,8 +24,10 @@ export default function CartDrawer({
   isPending: boolean;
   error: string | null;
   onRetry: () => void;
-  onUpdateQuantity: (productId: string, quantity: number) => Promise<void>;
-  onRemoveItem: (productId: string) => Promise<void>;
+  onUpdateQuantity: (productId: string, quantity: number, variantId?: string) => Promise<void>;
+  onRemoveItem: (productId: string, variantId?: string) => Promise<void>;
+  onApplyDiscount?: (code: string) => Promise<string | null>;
+  onRemoveDiscount?: () => Promise<void>;
   onCheckout?: () => void;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -132,6 +136,8 @@ export default function CartDrawer({
             onRetry={onRetry}
             onUpdateQuantity={onUpdateQuantity}
             onRemoveItem={onRemoveItem}
+            onApplyDiscount={onApplyDiscount}
+            onRemoveDiscount={onRemoveDiscount}
             headingRef={headingRef}
             onClose={onClose}
             onCheckout={onCheckout}

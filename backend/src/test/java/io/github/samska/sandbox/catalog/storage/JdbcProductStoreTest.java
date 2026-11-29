@@ -18,9 +18,12 @@ import org.springframework.test.context.TestPropertySource;
 import io.github.samska.sandbox.catalog.JpegTestImages;
 import io.github.samska.sandbox.catalog.Product;
 import io.github.samska.sandbox.catalog.ProductId;
+import io.github.samska.sandbox.catalog.Variant;
 import io.github.samska.sandbox.catalog.application.DuplicateProductIdException;
 import io.github.samska.sandbox.catalog.application.MediaChange;
 import io.github.samska.sandbox.catalog.application.MediaChangeResult;
+import io.github.samska.sandbox.catalog.application.ProductSnapshot;
+import io.github.samska.sandbox.catalog.application.ProductSort;
 import io.github.samska.sandbox.catalog.application.ProductStore;
 import io.github.samska.sandbox.catalog.application.UploadedMedia;
 import io.github.samska.sandbox.support.OrderDatabaseTestSupport;
@@ -71,6 +74,50 @@ class JdbcProductStoreTest extends OrderDatabaseTestSupport {
 
         assertThat(store.findAll()).extracting(snapshot -> snapshot.product().name())
                 .containsExactly("First renamed", "Second", "Third");
+    }
+
+    @Test
+    void storesACategoryAndPagesByCategoryAndSort() {
+        var pan = new Product(ProductId.generate(), "pan", "Synthetic", new BigDecimal("30.00"), null, "Kitchen");
+        var ladle = new Product(ProductId.generate(), "Ladle", "Synthetic", new BigDecimal("5.00"), null, "Kitchen");
+        var saw = new Product(ProductId.generate(), "Saw", "Synthetic", new BigDecimal("20.00"), null, "Workshop");
+        var loose = product("Loose", "1.00", null);
+        for (var product : java.util.List.of(pan, ladle, saw, loose)) {
+            store.save(product);
+        }
+        var firstPage = new io.github.samska.sandbox.paging.PageRequest(1, 10);
+
+        assertThat(store.findById(saw.id()).orElseThrow().product().category()).isEqualTo("Workshop");
+        assertThat(store.findById(loose.id()).orElseThrow().product().category()).isNull();
+        assertThat(names(store.findPage(null, "Kitchen", ProductSort.NAME, firstPage).items()))
+                .as("name order ignores case").containsExactly("Ladle", "pan");
+        assertThat(store.findPage(null, "Kitchen", ProductSort.NAME, firstPage).total()).isEqualTo(2);
+        assertThat(names(store.findPage(null, "Kitchen", ProductSort.PRICE_DESC, firstPage).items()))
+                .containsExactly("pan", "Ladle");
+        assertThat(names(store.findPage("a", null, ProductSort.PRICE_ASC, firstPage).items()))
+                .containsExactly("Ladle", "Saw", "pan");
+        assertThat(names(store.findPage(null, null, ProductSort.NEWEST, firstPage).items()))
+                .containsExactly("Loose", "Saw", "Ladle", "pan");
+        assertThat(store.findPage(null, "Bags", ProductSort.NAME, firstPage).total()).isZero();
+    }
+
+    @Test
+    void nameSearchIgnoresCaseAndAccents() {
+        var accented = new Product(ProductId.generate(), "Caneca de Café Açaí", "Synthetic", new BigDecimal("8.00"), null, "Kitchen");
+        var plain = new Product(ProductId.generate(), "Caneca simples", "Synthetic", new BigDecimal("7.00"), null, "Kitchen");
+        store.save(accented);
+        store.save(plain);
+        var firstPage = new io.github.samska.sandbox.paging.PageRequest(1, 10);
+
+        assertThat(names(store.findPage("cafe acai", null, ProductSort.NAME, firstPage).items()))
+                .containsExactly("Caneca de Café Açaí");
+        assertThat(names(store.findPage("CAFÉ", null, ProductSort.NAME, firstPage).items()))
+                .containsExactly("Caneca de Café Açaí");
+        assertThat(store.findPage("caneca", null, ProductSort.NAME, firstPage).total()).isEqualTo(2);
+    }
+
+    private static java.util.List<String> names(java.util.List<ProductSnapshot> snapshots) {
+        return snapshots.stream().map(snapshot -> snapshot.product().name()).toList();
     }
 
     @Test
@@ -183,8 +230,135 @@ class JdbcProductStoreTest extends OrderDatabaseTestSupport {
         }
     }
 
+    @Test
+    void keepsSeveralImagesInOrderAndListsTheirIdsWithoutBytes() {
+        var product = product("Gallery", "10.00", null);
+        store.save(product);
+        var first = tiny(1);
+        var second = tiny(2);
+        var third = tiny(3);
+        store.addImage(product.id(), first);
+        store.addImage(product.id(), second);
+        store.addImage(product.id(), third);
+
+        var detail = store.findById(product.id()).orElseThrow();
+        assertThat(detail.uploadedMediaId()).isEqualTo(first.id());
+        assertThat(detail.media().jpegBytes()).isEqualTo(first.jpegBytes());
+        assertThat(detail.imageIds()).containsExactly(first.id(), second.id(), third.id());
+        var listed = store.findPage(null, null, ProductSort.NAME, new io.github.samska.sandbox.paging.PageRequest(1, 10))
+                .items().get(0);
+        assertThat(listed.media()).isNull();
+        assertThat(listed.imageIds()).containsExactly(first.id(), second.id(), third.id());
+        assertThat(store.findImage(product.id(), second.id()).orElseThrow().jpegBytes())
+                .isEqualTo(second.jpegBytes());
+        assertThat(store.findImage(product.id(), UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void refusesTheSeventhImage() {
+        var product = product("Gallery", "10.00", null);
+        store.save(product);
+        for (int index = 1; index <= io.github.samska.sandbox.catalog.application.MediaLimits.MAX_IMAGES_PER_PRODUCT;
+                index++) {
+            jdbcTemplate.update(
+                    "INSERT INTO product_media (product_id, media_id, jpeg, byte_length, position) VALUES (?, ?, ?, 1, ?)",
+                    product.id().value(), UUID.randomUUID(), new byte[] {1}, index);
+        }
+
+        assertThat(store.addImage(product.id(), media(1)).result()).isEqualTo(MediaChangeResult.IMAGE_LIMIT_REACHED);
+    }
+
+    @Test
+    void reordersRemovesAndPromotesAtomically() {
+        var product = product("Gallery", "10.00", null);
+        store.save(product);
+        var first = tiny(1);
+        var second = tiny(2);
+        var third = tiny(3);
+        store.addImage(product.id(), first);
+        store.addImage(product.id(), second);
+        store.addImage(product.id(), third);
+
+        var reordered = store.reorderImages(product.id(), List.of(third.id(), first.id(), second.id()));
+        assertThat(reordered.snapshot().imageIds()).containsExactly(third.id(), first.id(), second.id());
+        assertThat(reordered.snapshot().uploadedMediaId()).isEqualTo(third.id());
+        assertThat(store.reorderImages(product.id(), List.of(third.id(), first.id())).result())
+                .isEqualTo(MediaChangeResult.INVALID_ORDER);
+        assertThat(store.reorderImages(ProductId.generate(), List.of()).result())
+                .isEqualTo(MediaChangeResult.PRODUCT_NOT_FOUND);
+
+        assertThat(store.removeImage(product.id(), third.id())).isEqualTo(MediaChangeResult.REMOVED);
+        var after = store.findById(product.id()).orElseThrow();
+        assertThat(after.imageIds()).containsExactly(first.id(), second.id());
+        assertThat(after.uploadedMediaId()).isEqualTo(first.id());
+        assertThat(jdbcTemplate.queryForList(
+                        "SELECT position FROM product_media WHERE product_id = ? ORDER BY position",
+                        Integer.class, product.id().value()))
+                .containsExactly(1, 2);
+        assertThat(store.removeImage(product.id(), third.id())).isEqualTo(MediaChangeResult.IMAGE_NOT_FOUND);
+    }
+
+    @Test
+    void replacingMediaChangesOnlyThePrimaryImage() {
+        var product = product("Gallery", "10.00", null);
+        store.save(product);
+        var first = tiny(1);
+        var second = tiny(2);
+        var replacement = tiny(3);
+        store.addImage(product.id(), first);
+        store.addImage(product.id(), second);
+
+        store.replaceMedia(product.id(), replacement);
+
+        assertThat(store.findById(product.id()).orElseThrow().imageIds())
+                .containsExactly(replacement.id(), second.id());
+    }
+
     private static Product product(String name, String price, String mediaKey) {
         return new Product(ProductId.generate(), name, "Synthetic description", new BigDecimal(price), mediaKey);
+    }
+
+    @Test
+    void storesOrderedVariantsKeepsTheirIdsAndRefusesTheSameOptionsTwice() {
+        var product = product("Tee", "20.00", null);
+        store.save(product);
+        var signal = new Variant(UUID.randomUUID(), "M", "Signal", new BigDecimal("0"));
+        var navy = new Variant(UUID.randomUUID(), "L", "Navy", new BigDecimal("2.00"));
+
+        store.replaceVariants(product.id(), List.of(signal, navy));
+
+        assertThat(store.variantsOf(product.id())).containsExactly(signal, navy);
+        assertThat(store.variantsOf(List.of(product.id().value(), UUID.randomUUID())))
+                .containsOnlyKeys(product.id().value())
+                .containsEntry(product.id().value(), List.of(signal, navy));
+
+        store.replaceVariants(product.id(), List.of(navy));
+        assertThat(store.variantsOf(product.id())).containsExactly(navy);
+
+        var sameOptions = new Variant(UUID.randomUUID(), "l", "NAVY", BigDecimal.ZERO);
+        assertThatThrownBy(() -> store.replaceVariants(product.id(), List.of(navy, sameOptions)))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        assertThat(store.variantsOf(product.id())).containsExactly(navy);
+
+        store.replaceVariants(product.id(), List.of());
+        assertThat(store.variantsOf(product.id())).isEmpty();
+    }
+
+    @Test
+    void deletingAProductDeletesItsVariants() {
+        var product = product("Tee", "20.00", null);
+        store.save(product);
+        store.replaceVariants(product.id(), List.of(new Variant(UUID.randomUUID(), "M", "Signal", BigDecimal.ZERO)));
+        assertThat(count("product_variants")).isEqualTo(1);
+
+        assertThat(store.deleteById(product.id())).isTrue();
+
+        assertThat(count("product_variants")).isZero();
+    }
+
+    /** A few bytes, so several images fit in this test's small media budget. */
+    private static UploadedMedia tiny(int seed) {
+        return new UploadedMedia(UUID.randomUUID(), new byte[] {(byte) seed, 1, 2});
     }
 
     private static UploadedMedia media(int seed) {

@@ -86,6 +86,23 @@ Human engineering review remains required where the workflow calls for it. Engin
 | [ss-107-linters-and-formatters.md](ss-107-linters-and-formatters.md) | Formatter versus linter, and adopting both on existing code with scoped rules. |
 | [ss-108-automated-accessibility-checks.md](ss-108-automated-accessibility-checks.md) | What axe finds and misses, and running it in a real browser on every screen and theme. |
 | [ss-102-csrf-never-disabled.md](ss-102-csrf-never-disabled.md) | Keeping test-only security relaxations out of production code. |
+| [ss-129-server-side-pagination.md](ss-129-server-side-pagination.md) | Page contracts, rejecting invalid page values, and escaping search input in LIKE. |
+| [ss-128-category-and-sort.md](ss-128-category-and-sort.md) | Adding a column with a back-fill, whitelisting sort orders in SQL, and keeping view state in the URL. |
+| [ss-130-shipping-address.md](ss-130-shipping-address.md) | Snapshotting an address on an Order, repeating client validation on the server, and remembering the last value. |
+| [ss-131-printable-receipt.md](ss-131-printable-receipt.md) | Print stylesheets, forcing a light print theme, and testing print media in Playwright. |
+| [ss-132-stock-history.md](ss-132-stock-history.md) | Writing history in the same transaction, row locks, and histories without foreign keys. |
+| [ss-133-product-gallery.md](ss-133-product-gallery.md) | Growing one image into many compatibly, deferred unique constraints, and validating a whole list. |
+| [ss-135-product-variants.md](ss-135-product-variants.md) | Adding a dimension by reusing ID-keyed stock, line identity with a nullable column, and updating a list by ID. |
+| [ss-134-discount-codes.md](ss-134-discount-codes.md) | Server-computed totals, an atomic conditional update for a limited resource, and snapshotting charged amounts. |
+| [ss-136-catalog-csv.md](ss-136-catalog-csv.md) | CSV injection and reversible escaping, validate-all then one transaction, and stateless preview and confirm. |
+| [ss-140-web-performance.md](ss-140-web-performance.md) | Route-level code splitting, `srcset` and `<picture>`, and caching content-addressed URLs. |
+| [ss-137-accessibility-pass.md](ss-137-accessibility-pass.md) | What a manual accessibility pass finds that axe misses, and turning findings into regression checks. |
+| [ss-138-pt-br.md](ss-138-pt-br.md) | How a small i18n layer works (keys, placeholders, plurals, page language) and how a test guards it. |
+| [ss-141-hygiene.md](ss-141-hygiene.md) | Retiring an unused path, security.txt, and a defensive CSP report endpoint. |
+| [ss-142-release-workflow.md](ss-142-release-workflow.md) | How a tag-triggered release workflow stays safe: least privilege, guards before publishing and a dry run. |
+| [ss-139-installable-pwa.md](ss-139-installable-pwa.md) | What makes a site installable, why a service worker should cache almost nothing, and basic authentication with manifests. |
+| [ss-146-audit-log.md](ss-146-audit-log.md) | Writing a record in the change's transaction, append-only by trigger, and data minimisation. |
+| [ss-147-codeql.md](ss-147-codeql.md) | Where CodeQL runs, why staging pull requests skip it, and the alert triage rule. |
 | [ss-094-remove-demo-reset.md](ss-094-remove-demo-reset.md) | Retiring a capability when its context changes, and nginx header inheritance. |
 | [ss-081-demo-sample-products.md](ss-081-demo-sample-products.md) | Idempotent seeding of demo data and why it must not overwrite existing data. |
 | [ss-080-web-dns-resolver.md](ss-080-web-dns-resolver.md) | Why the web image must use the platform's DNS resolver, and how it was verified. |

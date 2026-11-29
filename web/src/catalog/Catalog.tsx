@@ -1,36 +1,92 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
-import { listProducts, type ProductResponse } from "./catalogApi";
+import {
+  isProductCategory,
+  isProductSort,
+  listProducts,
+  type ProductCategory,
+  type ProductResponse,
+  type ProductSort,
+} from "./catalogApi";
+import { listQuery } from "../paging";
+import useDebounced from "../useDebounced";
 import {
   addCartItem,
+  applyDiscountCode,
   getCart,
+  removeDiscountCode,
   removeCartItem,
   updateCartItem,
   type CartResponse,
 } from "../cart/cartApi";
 import CartDrawer from "../cart/CartDrawer";
 import CartTrigger from "../cart/CartTrigger";
-import CheckoutReview from "../checkout/CheckoutReview";
 import { createOrder, type OrderResponse } from "../order/orderApi";
+import type { ShippingAddress } from "../order/address";
 import { isUnconfirmedOrderError, orderErrorMessage } from "../order/messages";
-import OrderResult from "../order/OrderResult";
 import ProductBrowse from "./ProductBrowse";
 import ProductDetail from "./ProductDetail";
 import StatusMessage from "../ui/StatusMessage";
 import Button from "../ui/Button";
-import { catalogBrowseErrorMessage, cartErrorMessage } from "./messages";
+import { catalogBrowseErrorMessage, cartErrorMessage, discountErrorMessage } from "./messages";
 import { checkoutPath, marketPath, navigateTo, usePath } from "../journey/routes";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
+
+// Checkout and the order receipt are only needed after the visitor leaves the Market.
+const CheckoutReview = lazy(() => import("../checkout/CheckoutReview"));
+const OrderResult = lazy(() => import("../order/OrderResult"));
+
+/** The server returns eight Products a page unless asked otherwise; used until the first reply. */
+const defaultPageSize = 8;
+
+/** The Market view a visitor has chosen: search, category, sort and page. It lives in the URL query. */
+interface ProductView {
+  query: string;
+  page: number;
+  category: ProductCategory | "";
+  sort: ProductSort;
+}
+
+const defaultView: ProductView = { query: "", page: 1, category: "", sort: "name" };
+
+/** Reads the view from the URL query; anything unknown or out of range falls back to the default. */
+function viewFromLocation(): ProductView {
+  const params = new URLSearchParams(window.location.search);
+  const page = Number(params.get("page"));
+  const category = params.get("category");
+  const sort = params.get("sort");
+
+  return {
+    query: (params.get("q") ?? "").trim().slice(0, 100),
+    page: Number.isInteger(page) && page >= 1 && page <= 100000 ? page : 1,
+    category: isProductCategory(category) ? category : "",
+    sort: isProductSort(sort) ? sort : "name",
+  };
+}
 
 export default function Catalog() {
+  useLanguage();
   const auth = useAuth();
   const anonymous = auth.state.status === "anonymous";
   const path = usePath();
   const isCheckoutPath = path === checkoutPath;
 
   const [products, setProducts] = useState<ProductResponse[]>([]);
+  const [productTotal, setProductTotal] = useState(0);
+  const [productPageSize, setProductPageSize] = useState(defaultPageSize);
+  const [initialView] = useState(viewFromLocation);
+  const [productView, setProductView] = useState<ProductView>(initialView);
+  const [productsReload, setProductsReload] = useState(0);
   const [productsPending, setProductsPending] = useState(true);
   const [productsError, setProductsError] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState(initialView.query);
+  const trimmedTerm = searchTerm.trim();
+  const debouncedTerm = useDebounced(trimmedTerm);
+  // Clearing the search applies at once; typing waits for a pause.
+  const query = trimmedTerm === "" ? "" : debouncedTerm;
+  // Once any Product has been seen the search field stays, even when a search finds nothing.
+  const [catalogHasProducts, setCatalogHasProducts] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<ProductResponse | null>(null);
   const [cart, setCart] = useState<CartResponse | null>(null);
   const [cartPending, setCartPending] = useState(true);
@@ -50,17 +106,79 @@ export default function Catalog() {
   const cartSeqRef = useRef(0);
   const previousPathRef = useRef(path);
 
-  async function refreshProducts() {
+  // A new search starts again from the first page.
+  useEffect(() => {
+    setProductView((current) =>
+      current.query === query ? current : { ...current, query, page: 1 },
+    );
+  }, [query]);
+
+  // The chosen view is kept in the URL, so a reload or a shared link shows the same list.
+  useEffect(() => {
+    if (path !== marketPath) {
+      return;
+    }
+    const next = `${window.location.pathname}${listQuery({
+      q: productView.query,
+      category: productView.category,
+      sort: productView.sort === "name" ? undefined : productView.sort,
+      page: productView.page,
+    })}`;
+
+    if (next !== `${window.location.pathname}${window.location.search}`) {
+      window.history.replaceState(window.history.state, "", next);
+    }
+  }, [productView, path]);
+
+  useEffect(() => {
+    let active = true;
     setProductsPending(true);
     setProductsError(null);
 
-    try {
-      setProducts(await listProducts());
-    } catch (caughtError) {
-      setProductsError(catalogBrowseErrorMessage(caughtError));
-    } finally {
-      setProductsPending(false);
-    }
+    listProducts({
+      page: productView.page,
+      q: productView.query,
+      category: productView.category === "" ? undefined : productView.category,
+      sort: productView.sort,
+    }).then(
+      (result) => {
+        if (active) {
+          setProducts(result.items);
+          setProductTotal(result.total);
+          setProductPageSize(result.size);
+          setCatalogHasProducts((seen) => seen || result.total > 0);
+          setProductsPending(false);
+        }
+      },
+      (caughtError: unknown) => {
+        if (active) {
+          setProductsError(catalogBrowseErrorMessage(caughtError));
+          setProductsPending(false);
+        }
+      },
+    );
+
+    return () => {
+      active = false;
+    };
+  }, [productView, productsReload]);
+
+  function handleCategoryChange(category: ProductCategory | "") {
+    setProductView((current) => ({ ...current, category, page: 1 }));
+  }
+
+  function handleSortChange(sort: ProductSort) {
+    setProductView((current) => ({ ...current, sort, page: 1 }));
+  }
+
+  function handleClearFilters() {
+    setSearchTerm("");
+    setProductView(defaultView);
+  }
+
+  function handleProductPageChange(page: number) {
+    setProductView((current) => ({ ...current, page }));
+    document.getElementById("products")?.scrollIntoView?.({ block: "start" });
   }
 
   async function refreshCart() {
@@ -93,10 +211,6 @@ export default function Catalog() {
       }
     }
   }
-
-  useEffect(() => {
-    void refreshProducts();
-  }, []);
 
   useEffect(() => {
     if (auth.state.status !== "loading") {
@@ -194,7 +308,7 @@ export default function Catalog() {
     navigateTo(checkoutPath);
   }
 
-  async function handleAddToCart(product: ProductResponse) {
+  async function handleAddToCart(product: ProductResponse, variantId?: string) {
     if (anonymous) {
       navigateTo("/account");
       return;
@@ -207,8 +321,8 @@ export default function Catalog() {
     setOrderError(null);
 
     try {
-      setCart(await addCartItem(product.id, 1));
-      setCartNotice(`${product.name} added to your Cart.`);
+      setCart(await addCartItem(product.id, 1, variantId));
+      setCartNotice(t("catalog.addedToCart", { name: product.name }));
     } catch (caughtError) {
       setCartError(cartErrorMessage(caughtError));
     } finally {
@@ -216,7 +330,7 @@ export default function Catalog() {
     }
   }
 
-  async function handleUpdateQuantity(productId: string, quantity: number) {
+  async function handleUpdateQuantity(productId: string, quantity: number, variantId?: string) {
     cartSeqRef.current += 1;
     setCartPending(true);
     setCartError(null);
@@ -224,8 +338,8 @@ export default function Catalog() {
     setOrderError(null);
 
     try {
-      setCart(await updateCartItem(productId, quantity));
-      setCartNotice("Cart updated.");
+      setCart(await updateCartItem(productId, quantity, variantId));
+      setCartNotice(t("catalog.cartUpdated"));
     } catch (caughtError) {
       setCartError(cartErrorMessage(caughtError));
     } finally {
@@ -233,7 +347,7 @@ export default function Catalog() {
     }
   }
 
-  async function handleRemoveItem(productId: string) {
+  async function handleRemoveItem(productId: string, variantId?: string) {
     cartSeqRef.current += 1;
     setCartPending(true);
     setCartError(null);
@@ -241,8 +355,8 @@ export default function Catalog() {
     setOrderError(null);
 
     try {
-      setCart(await removeCartItem(productId));
-      setCartNotice("Item removed from your Cart.");
+      setCart(await removeCartItem(productId, variantId));
+      setCartNotice(t("catalog.itemRemoved"));
     } catch (caughtError) {
       setCartError(cartErrorMessage(caughtError));
     } finally {
@@ -250,7 +364,42 @@ export default function Catalog() {
     }
   }
 
-  async function handlePlaceOrder() {
+  /** Resolves to a message when the server refuses the code, or null once it is applied. */
+  async function handleApplyDiscount(code: string): Promise<string | null> {
+    cartSeqRef.current += 1;
+    setCartPending(true);
+    setCartError(null);
+    setCartNotice(null);
+    setOrderError(null);
+
+    try {
+      setCart(await applyDiscountCode(code));
+      return null;
+    } catch (caughtError) {
+      return discountErrorMessage(caughtError);
+    } finally {
+      setCartPending(false);
+    }
+  }
+
+  async function handleRemoveDiscount() {
+    cartSeqRef.current += 1;
+    setCartPending(true);
+    setCartError(null);
+    setCartNotice(null);
+    setOrderError(null);
+
+    try {
+      setCart(await removeDiscountCode());
+      setCartNotice(t("catalog.discountRemoved"));
+    } catch (caughtError) {
+      setCartError(cartErrorMessage(caughtError));
+    } finally {
+      setCartPending(false);
+    }
+  }
+
+  async function handlePlaceOrder(address: ShippingAddress, note: string) {
     if (
       cart === null ||
       cart.items.length === 0 ||
@@ -275,7 +424,7 @@ export default function Catalog() {
     setCartNotice(null);
 
     try {
-      const created = await createOrder(request.requestId, request.cartRevision);
+      const created = await createOrder(request.requestId, request.cartRevision, address, note);
 
       orderRequestRef.current = null;
       setPlacedOrder(created);
@@ -309,34 +458,40 @@ export default function Catalog() {
   if (isCheckoutPath) {
     return (
       <div className="grid gap-6">
-        {placedOrder !== null ? (
-          <OrderResult
-            order={placedOrder}
-            onBackToMarket={handleBackToMarket}
-            onBackToCheckout={handleBackToCheckout}
-          />
-        ) : cart !== null ? (
-          <CheckoutReview
-            cart={cart}
-            onBack={handleBackToMarket}
-            onUpdateQuantity={handleUpdateQuantity}
-            onRemoveItem={handleRemoveItem}
-            isPending={cartPending}
-            error={cartError}
-            onRetry={() => void refreshCart()}
-            orderPending={orderPending}
-            orderError={orderError}
-            onPlaceOrder={handlePlaceOrder}
-          />
-        ) : (
-          <CheckoutLoadingCard
-            isPending={cartPending}
-            error={cartError}
-            onRetry={() => void refreshCart()}
-            onBackToMarket={handleBackToMarket}
-          />
-        )}
-        {cartNotice !== null ? <StatusMessage tone="success">{cartNotice}</StatusMessage> : null}
+        <Suspense
+          fallback={<StatusMessage tone="pending">{t("catalog.loadingCheckout")}</StatusMessage>}
+        >
+          {placedOrder !== null ? (
+            <OrderResult
+              order={placedOrder}
+              onBackToMarket={handleBackToMarket}
+              onBackToCheckout={handleBackToCheckout}
+            />
+          ) : cart !== null ? (
+            <CheckoutReview
+              cart={cart}
+              onBack={handleBackToMarket}
+              onUpdateQuantity={handleUpdateQuantity}
+              onRemoveItem={handleRemoveItem}
+              onApplyDiscount={handleApplyDiscount}
+              onRemoveDiscount={handleRemoveDiscount}
+              isPending={cartPending}
+              error={cartError}
+              onRetry={() => void refreshCart()}
+              orderPending={orderPending}
+              orderError={orderError}
+              onPlaceOrder={handlePlaceOrder}
+            />
+          ) : (
+            <CheckoutLoadingCard
+              isPending={cartPending}
+              error={cartError}
+              onRetry={() => void refreshCart()}
+              onBackToMarket={handleBackToMarket}
+            />
+          )}
+        </Suspense>
+        <CartNoticeRegion notice={cartNotice} />
         <CartDrawer
           isOpen={isCartOpen}
           onClose={closeCart}
@@ -346,6 +501,8 @@ export default function Catalog() {
           onRetry={() => void refreshCart()}
           onUpdateQuantity={handleUpdateQuantity}
           onRemoveItem={handleRemoveItem}
+          onApplyDiscount={handleApplyDiscount}
+          onRemoveDiscount={handleRemoveDiscount}
           onCheckout={handleOpenCheckout}
         />
       </div>
@@ -365,10 +522,20 @@ export default function Catalog() {
       ) : (
         <ProductBrowse
           products={products}
-          isPending={productsPending}
+          total={productTotal}
+          page={productView.page}
+          pageSize={productPageSize}
+          onPageChange={handleProductPageChange}
+          searchable={catalogHasProducts}
+          category={productView.category}
+          onCategoryChange={handleCategoryChange}
+          sort={productView.sort}
+          onSortChange={handleSortChange}
+          onClearFilters={handleClearFilters}
+          isPending={productsPending || productView.query !== query}
           error={productsError}
           isCartPending={cartPending}
-          onRetry={() => void refreshProducts()}
+          onRetry={() => setProductsReload((count) => count + 1)}
           onAdd={handleAddToCart}
           onSelect={handleSelectProduct}
           onViewDetailsRef={registerViewDetailsButton}
@@ -378,7 +545,7 @@ export default function Catalog() {
           onSearchInputRef={registerSearchInput}
         />
       )}
-      {cartNotice !== null ? <StatusMessage tone="success">{cartNotice}</StatusMessage> : null}
+      <CartNoticeRegion notice={cartNotice} />
       <CartDrawer
         isOpen={isCartOpen}
         onClose={closeCart}
@@ -388,6 +555,8 @@ export default function Catalog() {
         onRetry={() => void refreshCart()}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveItem}
+        onApplyDiscount={handleApplyDiscount}
+        onRemoveDiscount={handleRemoveDiscount}
         onCheckout={handleOpenCheckout}
       />
     </div>
@@ -405,6 +574,7 @@ function CheckoutLoadingCard({
   onRetry: () => void;
   onBackToMarket: () => void;
 }) {
+  useLanguage();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -423,21 +593,35 @@ function CheckoutLoadingCard({
         tabIndex={-1}
         className="text-[clamp(1.5rem,3vw,2.125rem)] leading-[1.15] tracking-[-0.025em] text-ink"
       >
-        Checkout
+        {t("catalog.checkout")}
       </h1>
       {error !== null ? (
         <div className="grid gap-3">
           <StatusMessage tone="error">{error}</StatusMessage>
           <Button onClick={onRetry} disabled={isPending}>
-            Reload Cart
+            {t("catalog.reloadCart")}
           </Button>
         </div>
       ) : (
-        <StatusMessage tone="pending">Loading your Cart...</StatusMessage>
+        <StatusMessage tone="pending">{t("catalog.loadingYourCart")}</StatusMessage>
       )}
       <Button variant="quiet" onClick={onBackToMarket}>
-        Back to Market
+        {t("catalog.backToMarket")}
       </Button>
     </section>
+  );
+}
+
+// The live region is always in the page, so a screen reader is already watching it when a notice appears;
+// a region that is created together with its text is announced unreliably.
+function CartNoticeRegion({ notice }: { notice: string | null }) {
+  return (
+    <div role="status" aria-live="polite">
+      {notice !== null ? (
+        <StatusMessage tone="success" announce={false}>
+          {notice}
+        </StatusMessage>
+      ) : null}
+    </div>
   );
 }

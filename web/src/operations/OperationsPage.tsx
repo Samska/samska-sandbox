@@ -3,8 +3,8 @@ import Button from "../ui/Button";
 import StatusMessage from "../ui/StatusMessage";
 import { formatWhen } from "../orders/shipmentText";
 import { getOperations, OperationsApiError, type OperationsSnapshot } from "./operationsApi";
-
-export const operationsPath = "/admin/operations";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 type Load =
   | { state: "loading" }
@@ -12,9 +12,10 @@ type Load =
   | { state: "ready"; snapshot: OperationsSnapshot };
 
 const percent = (rate: number | null) =>
-  rate === null ? "No data yet" : `${(rate * 100).toFixed(1)}%`;
+  rate === null ? t("operationsPage.noDataYet") : `${(rate * 100).toFixed(1)}%`;
 
 export default function OperationsPage() {
+  useLanguage();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [refreshing, setRefreshing] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -46,28 +47,28 @@ export default function OperationsPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-mono text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-muted">
-            Operations
+            {t("operationsPage.operations")}
           </p>
           <h1
             ref={headingRef}
             tabIndex={-1}
             className="text-[clamp(2rem,5vw,3.25rem)] font-black uppercase leading-none"
           >
-            Store health
+            {t("operationsPage.storeHealth")}
           </h1>
         </div>
         <Button variant="secondary" size="sm" disabled={refreshing} onClick={() => void refresh()}>
-          {refreshing ? "Refreshing..." : "Refresh"}
+          {refreshing ? "Refreshing..." : t("operationsPage.refresh")}
         </Button>
       </div>
       {load.state === "loading" ? (
-        <StatusMessage tone="pending">Loading store figures...</StatusMessage>
+        <StatusMessage tone="pending">{t("operationsPage.loadingStoreFigures")}</StatusMessage>
       ) : null}
       {load.state === "error" ? (
         <StatusMessage tone="error">
           {load.forbidden
-            ? "Your account cannot read Operations."
-            : "Store figures could not be loaded. Try Refresh in a moment."}
+            ? t("operationsPage.yourAccountCannotRead")
+            : t("operationsPage.storeFiguresCouldNot")}
         </StatusMessage>
       ) : null}
       {load.state === "ready" ? <Figures snapshot={load.snapshot} /> : null}
@@ -76,47 +77,50 @@ export default function OperationsPage() {
 }
 
 function Figures({ snapshot }: { snapshot: OperationsSnapshot }) {
+  useLanguage();
   return (
     <>
       <p className="text-sm text-muted">
-        Figures were read {formatWhen(snapshot.generatedAt)}. Orders come from the database; latency
-        and errors are measured by this server process since it started.
+        {t("operationsPage.figures", { when: formatWhen(snapshot.generatedAt) })}
       </p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Figure label="Orders, last hour" value={String(snapshot.ordersLastHour)}>
-          {snapshot.ordersLast24Hours} in the last 24 hours
+        <Figure label={t("operationsPage.ordersLastHour")} value={String(snapshot.ordersLastHour)}>
+          {t("operationsPage.last24", { n: snapshot.ordersLast24Hours })}
         </Figure>
         <Figure
-          label="Checkout latency p95"
+          label={t("operationsPage.checkoutLatencyP95")}
           value={
             snapshot.checkoutP95Millis === null
-              ? "No data yet"
-              : `${Math.round(snapshot.checkoutP95Millis)} ms`
+              ? t("operationsPage.noDataYet")
+              : t("operationsPage.millis", { n: Math.round(snapshot.checkoutP95Millis) })
           }
         >
           {snapshot.checkoutSamples === 0
-            ? "No checkout requests since start"
-            : `${snapshot.checkoutSamples} Order requests, about the last 15 minutes`}
+            ? t("operationsPage.noCheckoutRequestsSince")
+            : t("operationsPage.samples", { n: snapshot.checkoutSamples })}
         </Figure>
-        <Figure label="Server error rate" value={percent(snapshot.errorRate)}>
+        <Figure label={t("operationsPage.serverErrorRate")} value={percent(snapshot.errorRate)}>
           {snapshot.requests === 0
-            ? "No requests since start"
-            : `${snapshot.serverErrors} of ${snapshot.requests} requests ended in a 5xx status`}
+            ? t("operationsPage.noRequestsSinceStart")
+            : t("operationsPage.errors5xx", {
+                errors: snapshot.serverErrors,
+                requests: snapshot.requests,
+              })}
         </Figure>
       </div>
       <div className="overflow-x-auto rounded-sm border-[1.5px] border-ink bg-surface">
         <table className="w-full min-w-[22rem] border-collapse text-left">
-          <caption className="sr-only">Service health</caption>
+          <caption className="sr-only">{t("operationsPage.serviceHealth")}</caption>
           <thead>
             <tr className="border-b-[1.5px] border-ink font-mono text-[0.75rem] uppercase tracking-[0.08em]">
               <th scope="col" className="px-4 py-3">
-                Service
+                {t("operationsPage.service")}
               </th>
               <th scope="col" className="px-4 py-3">
-                Status
+                {t("operationsPage.status")}
               </th>
               <th scope="col" className="px-4 py-3 text-right">
-                Latency
+                {t("operationsPage.latency")}
               </th>
             </tr>
           </thead>
@@ -132,10 +136,12 @@ function Figures({ snapshot }: { snapshot: OperationsSnapshot }) {
                         : "border-danger bg-surface text-danger"
                     }`}
                   >
-                    {service.healthy ? "Healthy" : "Down"}
+                    {service.healthy ? t("operationsPage.healthy") : t("operationsPage.down")}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-right font-mono">{service.latencyMillis} ms</td>
+                <td className="px-4 py-3 text-right font-mono">
+                  {t("operationsPage.millis", { n: service.latencyMillis })}
+                </td>
               </tr>
             ))}
           </tbody>

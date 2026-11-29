@@ -15,7 +15,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Limits requests per client address: sign-in is strict, the rest of the API is generous.
+ * Limits requests per client address: sign-in is strict, browser CSP reports are limited to 30 a minute,
+ * the rest of the API is generous.
  * The address is the one the servlet container reports; behind a trusted proxy the {@code prod} profile makes
  * that the forwarded client address. Repeated failed sign-ins from one address also earn a growing wait
  * ({@link SignInPenalty}). There is deliberately no per-account lockout, so nobody can lock a victim out.
@@ -34,6 +35,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final boolean enabled;
     private final RateLimiter general;
     private final RateLimiter auth;
+    private final RateLimiter reports;
     private final SignInPenalty penalty;
 
     public RateLimitFilter(
@@ -44,6 +46,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         this.enabled = enabled;
         this.general = new RateLimiter(requestsPerMinute, clock);
         this.auth = new RateLimiter(authPerMinute, clock);
+        this.reports = new RateLimiter(30, clock);
         this.penalty = new SignInPenalty(clock);
     }
 
@@ -64,7 +67,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 return;
             }
         }
-        var decision = credentials ? auth.hit(client) : general.hit(client);
+        var reporting = "/api/csp-report".equals(request.getRequestURI());
+        var decision = credentials ? auth.hit(client) : reporting ? reports.hit(client) : general.hit(client);
         if (!decision.allowed()) {
             refuse(response, decision.retryAfterSeconds(), "rate-limited");
             return;

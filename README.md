@@ -87,7 +87,7 @@ Key decisions, each with an ADR in [docs/adr](docs/adr/README.md):
 - Sessions are server-side with CSRF protection; the Admin API requires the
   administrator role on the server, not only in the interface.
 - The web image configures nginx at start-up from environment variables, so the
-  same image runs locally, on a VPS and on Railway
+  same image runs locally and on Railway
   ([ADR 0020](docs/adr/0020-run-on-railway-with-environment-driven-web-image.md)).
 
 More detail is in [Architecture](docs/ARCHITECTURE.md) and the
@@ -127,13 +127,12 @@ and does not prove are in [Testing](docs/TESTING.md).
 
 The public site runs on Railway as three services built from this repository:
 `web` (nginx and the React app), `backend` and PostgreSQL. Only `web` is
-public; the backend is reachable over Railway's private network. The same
-images also run on a VPS with Docker Compose and Caddy. Steps, variables and
-the private-first mode are in [Deployment](docs/DEPLOYMENT.md).
+public; the backend is reachable over Railway's private network. Steps,
+variables and the private-first mode are in [Deployment](docs/DEPLOYMENT.md).
 
 ## Documentation
 
-- [Product](docs/PRODUCT.md), [Roadmap](docs/ROADMAP.md) and [release notes](docs/releases/v1.0.0.md)
+- [Product](docs/PRODUCT.md), [Roadmap](docs/ROADMAP.md) and [release notes](docs/releases/v1.2.0.md)
 - [Architecture](docs/ARCHITECTURE.md) and [ADRs](docs/adr/README.md)
 - [Design system and prototypes](docs/design/samska-store/README.md)
 - [Testing](docs/TESTING.md), [Security](docs/SECURITY.md) and [Threat Model](docs/THREAT-MODEL.md)

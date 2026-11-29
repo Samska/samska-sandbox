@@ -88,7 +88,8 @@ describe("AdminProductEdit", () => {
     expect(screen.getByLabelText("Description")).toHaveValue(uploaded.description);
     expect(screen.getByLabelText("Price")).toHaveValue(12.5);
     expect(screen.getByText("This is the current uploaded image.")).toBeInTheDocument();
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /media|image/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Category" })).toHaveValue("");
   });
 
   it("shows curated and unmapped media key states without a dropdown", async () => {

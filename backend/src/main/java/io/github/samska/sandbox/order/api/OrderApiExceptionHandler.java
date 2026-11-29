@@ -10,6 +10,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 import io.github.samska.sandbox.cart.CartRevisionMismatchException;
 import io.github.samska.sandbox.order.application.OrderNotFoundException;
+import io.github.samska.sandbox.discount.application.DiscountRejectedException;
 import io.github.samska.sandbox.order.application.OrderOutOfStockException;
 
 @RestControllerAdvice(assignableTypes = OrderController.class)
@@ -29,6 +30,11 @@ public class OrderApiExceptionHandler {
     @ExceptionHandler(CartRevisionMismatchException.class)
     public ResponseEntity<ErrorResponse> cartChanged() {
         return ResponseEntity.status(409).body(new ErrorResponse("cart-changed"));
+    }
+
+    @ExceptionHandler(DiscountRejectedException.class)
+    public ResponseEntity<ErrorResponse> discountRejected(DiscountRejectedException exception) {
+        return ResponseEntity.status(409).body(new ErrorResponse(exception.reason().code()));
     }
 
     @ExceptionHandler(OrderOutOfStockException.class)

@@ -27,6 +27,19 @@ class ProductTest {
     }
 
     @Test
+    void hasNoCategoryUnlessOneFromTheFixedSetIsGiven() {
+        var price = new BigDecimal("12.50");
+
+        assertThat(new Product(FIRST_ID, "Sample", "A sample product", price).category()).isNull();
+        assertThat(new Product(FIRST_ID, "Sample", "A sample product", price, null, "Kitchen").category())
+                .isEqualTo("Kitchen");
+        assertThatExceptionOfType(InvalidProductException.class)
+                .isThrownBy(() -> new Product(FIRST_ID, "Sample", "A sample product", price, null, "kitchen"));
+        assertThatExceptionOfType(InvalidProductException.class)
+                .isThrownBy(() -> new Product(FIRST_ID, "Sample", "A sample product", price, null, "Garden"));
+    }
+
+    @Test
     void acceptsLowercaseMediaKeySlug() {
         var product = new Product(FIRST_ID, "Sample", "A sample product", new BigDecimal("12.50"), "canvas-market-tote");
 

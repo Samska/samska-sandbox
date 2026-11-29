@@ -9,11 +9,14 @@ import org.springframework.context.annotation.Bean;
 
 import io.github.samska.sandbox.order.Order;
 import io.github.samska.sandbox.order.OrderSummary;
+import io.github.samska.sandbox.order.ShippingAddress;
 import io.github.samska.sandbox.order.application.CartSnapshotProvider;
 import io.github.samska.sandbox.order.application.OrderResult;
 import io.github.samska.sandbox.order.application.OrderStore;
 import io.github.samska.sandbox.shipping.OrderStatus;
 import io.github.samska.sandbox.shipping.Shipment;
+import io.github.samska.sandbox.paging.Page;
+import io.github.samska.sandbox.paging.PageRequest;
 import io.github.samska.sandbox.shipping.application.ShipmentStore;
 
 @TestConfiguration(proxyBeanMethods = false)
@@ -24,7 +27,13 @@ public class NoDatabaseOrderStoreConfiguration {
         return new OrderStore() {
 
             @Override
-            public OrderResult create(UUID requestId, long cartRevision, CartSnapshotProvider cartSnapshotProvider) {
+            public OrderResult create(UUID requestId, long cartRevision, ShippingAddress address, String note,
+                    CartSnapshotProvider cartSnapshotProvider) {
+                throw new UnsupportedOperationException("Order persistence is not available in this test");
+            }
+
+            @Override
+            public Optional<ShippingAddress> lastShippingAddress() {
                 throw new UnsupportedOperationException("Order persistence is not available in this test");
             }
 
@@ -50,7 +59,7 @@ public class NoDatabaseOrderStoreConfiguration {
         return new ShipmentStore() {
 
             @Override
-            public List<HistoryEntry> history() {
+            public Page<HistoryEntry> history(OrderStatus status, Long orderNumber, PageRequest request) {
                 throw new UnsupportedOperationException("Order persistence is not available in this test");
             }
 
@@ -60,7 +69,7 @@ public class NoDatabaseOrderStoreConfiguration {
             }
 
             @Override
-            public List<AdminOrder> listAll(OrderStatus status) {
+            public Page<AdminOrder> listAll(OrderStatus status, Long orderNumber, PageRequest request) {
                 throw new UnsupportedOperationException("Order persistence is not available in this test");
             }
 

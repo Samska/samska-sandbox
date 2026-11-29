@@ -1,5 +1,7 @@
 import { apiFetch } from "../http";
+import { isPage, listQuery, type Page } from "../paging";
 import { shipmentStatuses, type ShipmentStatus } from "./ordersApi";
+import { isShippingAddress, type ShippingAddress } from "../order/address";
 
 export interface AdminOrderLine {
   name: string;
@@ -14,9 +16,12 @@ export interface AdminOrder {
   total: number;
   status: ShipmentStatus;
   lines: AdminOrderLine[];
+  shippingAddress?: ShippingAddress | null;
+  note?: string | null;
 }
 
-export type AdminOrdersErrorKind = "forbidden" | "not-found" | "final" | "network" | "server";
+export type AdminOrdersErrorKind =
+  "bad-request" | "forbidden" | "not-found" | "final" | "network" | "server";
 
 export class AdminOrdersError extends Error {
   readonly kind: AdminOrdersErrorKind;
@@ -27,10 +32,21 @@ export class AdminOrdersError extends Error {
   }
 }
 
-export async function listAdminOrders(): Promise<AdminOrder[]> {
-  const payload = await send("/api/admin/orders");
+export interface ListAdminOrdersOptions {
+  page?: number;
+  status?: ShipmentStatus;
+  /** An order number such as SK-000128, or its digits. */
+  q?: string;
+}
 
-  if (!Array.isArray(payload) || !payload.every(isAdminOrder)) {
+export async function listAdminOrders(
+  options: ListAdminOrdersOptions = {},
+): Promise<Page<AdminOrder>> {
+  const payload = await send(
+    `/api/admin/orders${listQuery({ page: options.page, status: options.status, q: options.q?.trim() })}`,
+  );
+
+  if (!isPage(payload, isAdminOrder)) {
     throw new AdminOrdersError("server");
   }
 
@@ -63,6 +79,7 @@ async function send(path: string, init?: RequestInit): Promise<unknown> {
     throw new AdminOrdersError("network");
   }
 
+  if (response.status === 400) throw new AdminOrdersError("bad-request");
   if (response.status === 403) throw new AdminOrdersError("forbidden");
   if (response.status === 404) throw new AdminOrdersError("not-found");
   if (response.status === 409) throw new AdminOrdersError("final");
@@ -94,6 +111,9 @@ function isAdminOrder(value: unknown): value is AdminOrder {
         line !== null &&
         typeof line.name === "string" &&
         typeof line.quantity === "number",
-    )
+    ) &&
+    (order.shippingAddress === undefined ||
+      order.shippingAddress === null ||
+      isShippingAddress(order.shippingAddress))
   );
 }

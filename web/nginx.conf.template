@@ -1,10 +1,10 @@
 # Serves the single-page application and proxies /api to the backend. The image renders this template at
-# start-up (nginx's envsubst), so the same image runs under Docker Compose (Caddy in front) and on Railway:
+# start-up (nginx's envsubst), so the same image runs on Railway and locally:
 #   PORT          port nginx listens on (Railway sets it; Compose uses 8080)
 #   API_UPSTREAM  host:port of the backend (Compose: backend:8080; Railway: <service>.railway.internal:8080)
 #   API_RESOLVER  DNS server used to resolve the upstream, taken from /etc/resolv.conf at start-up
 #   LISTEN_IPV6   an IPv6 listen directive, set at start-up only when the container has IPv6
-# Only private networks may supply the client address (Caddy or the platform edge sets X-Forwarded-For);
+# Only private networks may supply the client address (the platform edge sets X-Forwarded-For);
 # anyone else connecting directly is identified by the connecting address. The backend then receives one
 # trusted X-Forwarded-For, so its rate limiter sees the visitor and not a header a client chose.
 set_real_ip_from 10.0.0.0/8;
@@ -40,7 +40,7 @@ server {
         return 200 "ok";
     }
 
-    add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri /api/csp-report" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header Strict-Transport-Security "max-age=31536000" always;
     add_header X-Frame-Options "DENY" always;
@@ -71,6 +71,15 @@ server {
 
     location /assets/ {
         add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header Content-Security-Policy "default-src 'self'" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        try_files $uri =404;
+    }
+
+    # The service worker is checked against the server on every visit so a new version is picked up at once.
+    location = /sw.js {
+        add_header Cache-Control "no-cache";
         add_header Content-Security-Policy "default-src 'self'" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header Strict-Transport-Security "max-age=31536000" always;
