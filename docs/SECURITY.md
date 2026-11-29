@@ -39,6 +39,10 @@ The administrator can turn on a second step: a 6-digit code from an authenticato
 - **Recovery codes.** Turning on shows eight single-use codes once. They are stored only as BCrypt hashes. Making new codes, and turning two-step off, each need a current code.
 - **No new server dependency.** TOTP uses the JDK only. The one new frontend dependency, `qrcode-generator` (no dependencies of its own), draws the QR code in the browser from the link the server just returned.
 
+## Pre-Commit Secret Scan (SS-153)
+
+`.githooks/pre-commit` runs `scripts/scan-secrets.sh` on the staged change before every commit. It blocks private-key headers, cloud and GitHub tokens, quoted `password`, `secret`, `token` or `api_key` assignments of 16 or more characters, and staged `.env`, `.pem`, `.key`, `.p12` and `.pfx` files. It reports the file and line, never the value. It is a guard for obvious mistakes, not a scanner of history: GitGuardian and GitHub secret scanning remain the authority, and `scripts/scan-secrets-test.sh` tests the guard in CI with synthetic values only.
+
 ## Hardening For The Public Demo (SS-073)
 
 From v1.0.0 the backend limits requests per client address (10 per minute for sign-in, 600 per minute for the rest of `/api`, configurable with `samska.ratelimit.*`) and answers `429` with `Retry-After`; there is deliberately no per-account lockout. API responses carry `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy: no-referrer`, `Permissions-Policy` and HSTS over HTTPS. The `prod` profile marks session and XSRF cookies `Secure`, trusts forwarded headers from the proxy, hides error details, and refuses to start when enforcement is off, cookies are not secure, the database password is missing, or a configured administrator password is shorter than 12 characters. Each request has an `X-Request-Id` correlation ID and a structured log line (SS-072). See the [Threat Model](THREAT-MODEL.md) for threats, controls and residual risk.
