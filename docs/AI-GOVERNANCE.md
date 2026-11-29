@@ -187,27 +187,17 @@ When Human Verification is required, complete Build and Agent Verification, then
 
 The human reports the relevant result before the workflow continues. Human Verification is an engineering evidence control, not a Learning System gate: use representative behavior checks and human judgment rather than repeating automated suites, quizzes, exercises, or learning responses. Future Build prompts may rely on this governance rule rather than restating the policy.
 
-#### Remote-only Human Verification
+#### Human Verification that exists only after the change is pushed or merged
 
-Pre-commit/pre-PR Human Verification remains the default. A narrow exception is allowed only when the required human-observable behavior exists exclusively in remote CI or PR infrastructure and cannot meaningfully be inspected earlier. The agent must explain that boundary and the remote behavior to inspect. Normal human engineering review of the implementation remains required before commit or PR creation; it is not Human Verification.
+Pre-commit/pre-PR Human Verification remains the default. A narrow exception is allowed only when the required human-observable behavior exists exclusively in remote infrastructure and cannot meaningfully be inspected earlier, and never merely for convenience when meaningful local Human Verification exists. The agent must explain that boundary and the remote behavior to inspect. Normal human engineering review of the implementation remains required before commit or PR creation; it is not Human Verification. Keep CI Verification and Human Verification distinct, and never report a pending check as passed. Two cases exist:
 
-For an approved remote-only exception, create only the minimum commit and PR needed to expose the behavior, then stop for actual Human Verification before merge. Keep CI Verification and Human Verification distinct, and never use this exception merely for convenience when meaningful local Human Verification exists.
-
-##### Default-branch-only Human Verification exception
-
-GitHub renders Issue Forms and pull request templates from the default branch, so some composer behavior is observable only after merge. For that case only, the owner may approve a narrow, change-specific exception that allows the merge to proceed with the check recorded as pending Human Verification, provided all of the following hold:
-
-- Human engineering review and CI verification pass before merge.
-- The pending check, its concrete post-merge follow-up, and the corrective action are recorded in the Issue, the pull request, and `PROJECT_HANDOFF.md`.
-- If the post-merge check fails, a corrective pull request or Issue follows immediately.
-
-This exception never applies when the behavior is observable before merge, never relaxes the default pre-merge rule, and must not be used for convenience. A pending check must never be reported as passed.
+- **Visible on the pull request** (remote CI or PR behavior). Create only the minimum commit and PR needed to expose the behavior, then stop for actual Human Verification before merge.
+- **Visible only after merge** (for example Issue Forms and pull request templates, which GitHub renders from the default branch). The owner may approve a narrow, change-specific exception that lets the merge proceed with the check recorded as pending Human Verification, provided that human engineering review and CI verification pass before merge; the pending check, its concrete post-merge follow-up and the corrective action are recorded in the Issue, the pull request and `PROJECT_HANDOFF.md`; and a corrective pull request or Issue follows immediately if the post-merge check fails.
 
 ## Documentation and Reporting
 
 - Update affected documentation in the same change as behavior, architecture, security posture, process, or roadmap status changes.
-- `README.md` is the high-level repository landing page for engineers, recruiters, and contributors. Meaningful work must assess README impact and update it in the same pull request when the change materially affects capabilities, product stage or milestone, architecture or module boundaries, technology stack, CI/CD, security controls, testing capabilities, the local-development entry point, or the next major capability. This assessment is not required for trivial metadata-only work.
-- Report the assessment as `README impact: Yes` followed by `Updated: <sections>`, or `README impact: No` followed by `Reason: <concise reason>` when relevant.
+- `README.md` is the high-level repository landing page for engineers, recruiters, and contributors. Meaningful work must check whether the README is affected and update it in the same pull request when the change materially affects capabilities, product stage or milestone, architecture or module boundaries, technology stack, CI/CD, security controls, testing capabilities, the local-development entry point, or the next major capability. This assessment is not required for trivial metadata-only work.
 - For meaningful work that meets the [learning-journal criteria](learning/README.md#when-a-learning-record-is-required), create or update the corresponding learning record in the same change.
 - Learning records preserve concise, evidence-linked mini-lessons for human learning. Their canonical format is defined in the [Learning Journal guide](learning/README.md) and [Learning Record template](learning/000-template.md). They must not contain raw AI prompts, transcripts, hidden reasoning, secrets, credentials, or personal data.
 - Learning supports engineering work but never gates it. Agents must not require quizzes, recall, exercises, checkpoints, or human answers before Build, pull request creation, merge, Issue completion, or other engineering progression.
@@ -265,4 +255,4 @@ Review this document each year and after each release (see [Releasing](RELEASING
 
 | Date | Release | Outcome |
 | --- | --- | --- |
-| 2026-11-29 | v1.2.0 | SS-151: moved superseded sections to the rule history and condensed them to one paragraph; no gate changed. Proposed for the owner's decision, not applied: merge the remote-only and default-branch-only Human Verification exceptions into one short rule (both are narrow; the owner decides whether they still earn their space), and drop the requirement to report `README impact` on every change when the pull request template already asks for it. |
+| 2026-11-29 | v1.2.0 | SS-151: moved superseded sections to the rule history and condensed them to one paragraph; no gate changed. Applied after the owner's approval on 2026-11-29: the two Human Verification exceptions became one rule with two cases, and the per-change `README impact: Yes/No` report was dropped (the README is still updated when affected; the pull request template's Documentation impact section remains). |

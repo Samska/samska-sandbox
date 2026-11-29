@@ -57,6 +57,6 @@ Branch teardown:
 - local main == origin/main: yes
 ```
 
-For meaningful changes, report README maintenance according to [AI Engineering Governance](docs/AI-GOVERNANCE.md): `README impact: Yes` followed by updated sections, or `README impact: No` with a concise reason when relevant.
+When a change affects what the README describes (capabilities, stack, architecture, commands), update it in the same pull request.
 
 Repository rules, CI behavior, required-check status, and security controls are documented in [docs/GITHUB.md](docs/GITHUB.md).
