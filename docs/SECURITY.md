@@ -8,6 +8,10 @@ From v0.3.0 the backend authenticates synthetic accounts. Passwords are stored o
 
 The address and note are free text from the browser, so the server validates them itself: required fields, length limits, a conservative postal-code pattern and a note of at most 200 characters; an invalid request is a `400` and stores nothing. They are stored through bound JDBC parameters and rendered by React as text, never as HTML. The data is synthetic; the store does not collect real personal data, and the address is shown only to the signed-in buyer and the administrator.
 
+## Audit Log (SS-146)
+
+Administrator changes are recorded in an append-only table written in the change's transaction; a trigger rejects edits and deletes, and only an administrator can read it (`/api/admin/**`). Entries hold names, amounts and statuses, never e-mail addresses, shipping addresses, description text or secrets, because an entry cannot be corrected later. See [ADR 0026](adr/0026-audit-log-is-written-by-the-stores-in-the-change-transaction.md).
+
 ## Growing Wait After Failed Sign-Ins (SS-116)
 
 Besides the per-minute limit, failed sign-ins from one client address earn a growing wait. The first four failures cost nothing; the fifth and each after it doubles the wait, from 1 minute up to 15. During the wait every sign-in from that address, even with the right password, answers `429` with `Retry-After` and the code `sign-in-wait`, and the sign-in screen says how long to wait. A wrong password (`401`) and a wrong second-step code (`422`) count as failures; the `401` that only asks for the code does not, because the password was right. A successful sign-in clears the count, and so does an hour without failures. The wait is per client address and never per account, so nobody can lock the administrator out. It is kept in memory in the process and restarting the server clears it.

@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import io.github.samska.sandbox.audit.AuditLog;
 import io.github.samska.sandbox.catalog.application.MediaLimits;
 import io.github.samska.sandbox.catalog.application.ProductStore;
 
@@ -18,7 +19,8 @@ public class CatalogPersistenceConfiguration {
     @Bean
     ProductStore productStore(
             DataSource dataSource,
+            AuditLog audit,
             @Value("${catalog.media.max-total-bytes:" + MediaLimits.MAX_TOTAL_STORED_BYTES + "}") long maxTotalMediaBytes) {
-        return new JdbcProductStore(JdbcClient.create(dataSource), maxTotalMediaBytes);
+        return new JdbcProductStore(JdbcClient.create(dataSource), maxTotalMediaBytes, audit);
     }
 }

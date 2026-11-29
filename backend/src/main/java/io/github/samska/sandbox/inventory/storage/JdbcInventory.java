@@ -14,6 +14,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
 
 import io.github.samska.sandbox.account.CurrentAccount;
+import io.github.samska.sandbox.audit.AuditKind;
+import io.github.samska.sandbox.audit.AuditLog;
 import io.github.samska.sandbox.inventory.StockAction;
 import io.github.samska.sandbox.inventory.StockLine;
 import io.github.samska.sandbox.inventory.StockMovement;
@@ -31,10 +33,12 @@ public class JdbcInventory implements Inventory {
 
     private final JdbcClient jdbc;
     private final CurrentAccount currentAccount;
+    private final AuditLog audit;
 
-    public JdbcInventory(JdbcClient jdbc, CurrentAccount currentAccount) {
+    public JdbcInventory(JdbcClient jdbc, CurrentAccount currentAccount, AuditLog audit) {
         this.jdbc = jdbc;
         this.currentAccount = currentAccount;
+        this.audit = audit;
     }
 
     @Override
@@ -106,7 +110,29 @@ public class JdbcInventory implements Inventory {
                 .param("after", after)
                 .param("id", productId)
                 .update();
-        return record(productId, after - current, after, cleanReason);
+        var movement = record(productId, after - current, after, cleanReason);
+        audit.record(AuditKind.STOCK, stockName(productId), "Stock " + signed(after - current) + " · " + cleanReason
+                + " (" + current + " → " + after + ")");
+        return movement;
+    }
+
+    private static String signed(int delta) {
+        return delta > 0 ? "+" + delta : String.valueOf(delta);
+    }
+
+    /** The Product's name, or the Product and variant of a variant's stock; the ID if neither exists any more. */
+    private String stockName(UUID stockKey) {
+        return jdbc.sql("""
+                        SELECT COALESCE(
+                            (SELECT p.name FROM products p WHERE p.product_id = :id),
+                            (SELECT p.name || ' (' || v.size || ' / ' || v.colour || ')'
+                             FROM product_variants v JOIN products p ON p.product_id = v.product_id
+                             WHERE v.variant_id = :id),
+                            CAST(:id AS text))
+                        """)
+                .param("id", stockKey)
+                .query(String.class)
+                .single();
     }
 
     @Override
@@ -156,6 +182,7 @@ public class JdbcInventory implements Inventory {
                 .param("key", THRESHOLD_KEY)
                 .param("value", threshold)
                 .update();
+        audit.record(AuditKind.STOCK, "Low-stock threshold", "Set to " + threshold);
     }
 
     @Override

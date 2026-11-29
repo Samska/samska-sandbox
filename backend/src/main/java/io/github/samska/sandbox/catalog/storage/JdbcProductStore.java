@@ -12,6 +12,8 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
 
+import io.github.samska.sandbox.audit.AuditKind;
+import io.github.samska.sandbox.audit.AuditLog;
 import io.github.samska.sandbox.catalog.Product;
 import io.github.samska.sandbox.catalog.ProductId;
 import io.github.samska.sandbox.catalog.Variant;
@@ -37,10 +39,12 @@ public class JdbcProductStore implements ProductStore {
 
     private final JdbcClient jdbc;
     private final long maxTotalMediaBytes;
+    private final AuditLog audit;
 
-    public JdbcProductStore(JdbcClient jdbc, long maxTotalMediaBytes) {
+    public JdbcProductStore(JdbcClient jdbc, long maxTotalMediaBytes, AuditLog audit) {
         this.jdbc = jdbc;
         this.maxTotalMediaBytes = maxTotalMediaBytes;
+        this.audit = audit;
     }
 
     @Override
@@ -61,11 +65,13 @@ public class JdbcProductStore implements ProductStore {
         if (inserted == 0) {
             throw new DuplicateProductIdException();
         }
+        audit.record(AuditKind.PRODUCT, "Product " + product.name(), "Created · price " + product.price());
     }
 
     @Override
     @Transactional
     public Optional<ProductSnapshot> replaceProduct(Product product) {
+        var before = fieldsOf(product.id());
         int updated = jdbc.sql("""
                         UPDATE products
                         SET name = :name, description = :description, price = :price, media_key = :mediaKey,
@@ -79,15 +85,57 @@ public class JdbcProductStore implements ProductStore {
                 .param("mediaKey", product.mediaKey())
                 .param("category", product.category(), java.sql.Types.VARCHAR)
                 .update();
+        if (updated > 0 && before != null) {
+            var summary = changes(before, product);
+            if (!summary.isEmpty()) {
+                audit.record(AuditKind.PRODUCT, "Product " + product.name(), summary);
+            }
+        }
         return updated == 0 ? Optional.empty() : findById(product.id());
+    }
+
+    private record Fields(String name, String description, java.math.BigDecimal price, String category) {
+    }
+
+    private Fields fieldsOf(ProductId id) {
+        return jdbc.sql("SELECT name, description, price, category FROM products WHERE product_id = :id")
+                .param("id", id.value())
+                .query((rs, n) -> new Fields(rs.getString("name"), rs.getString("description"),
+                        rs.getBigDecimal("price"), rs.getString("category")))
+                .optional()
+                .orElse(null);
+    }
+
+    /** A one-line before/after of what an edit changed; never the description text itself. */
+    private static String changes(Fields before, Product after) {
+        var parts = new ArrayList<String>();
+        if (!before.name().equals(after.name())) {
+            parts.add("name " + before.name() + " → " + after.name());
+        }
+        if (before.price().compareTo(after.price()) != 0) {
+            parts.add("price " + before.price().toPlainString() + " → " + after.price().toPlainString());
+        }
+        if (!java.util.Objects.equals(before.category(), after.category())) {
+            parts.add("category " + (before.category() == null ? "none" : before.category()) + " → "
+                    + (after.category() == null ? "none" : after.category()));
+        }
+        if (!before.description().equals(after.description())) {
+            parts.add("description changed");
+        }
+        return String.join("; ", parts);
     }
 
     @Override
     @Transactional
     public boolean deleteById(ProductId id) {
-        return jdbc.sql("DELETE FROM products WHERE product_id = :id")
+        var before = fieldsOf(id);
+        boolean deleted = jdbc.sql("DELETE FROM products WHERE product_id = :id")
                 .param("id", id.value())
                 .update() > 0;
+        if (deleted && before != null) {
+            audit.record(AuditKind.PRODUCT, "Product " + before.name(), "Deleted");
+        }
+        return deleted;
     }
 
     @Override
@@ -191,6 +239,7 @@ public class JdbcProductStore implements ProductStore {
                     .update();
         }
         insertImage(id, media, 1);
+        auditProduct(id, "Image replaced");
         return MediaChange.updated(snapshotOf(id));
     }
 
@@ -209,6 +258,7 @@ public class JdbcProductStore implements ProductStore {
             return MediaChangeResult.NO_MEDIA;
         }
         deleteImage(id, primary.get());
+        auditProduct(id, "Image removed");
         return MediaChangeResult.REMOVED;
     }
 
@@ -235,6 +285,7 @@ public class JdbcProductStore implements ProductStore {
         }
 
         insertImage(id, media, count + 1);
+        auditProduct(id, "Image added");
         return MediaChange.updated(snapshotOf(id));
     }
 
@@ -255,6 +306,7 @@ public class JdbcProductStore implements ProductStore {
             return MediaChangeResult.IMAGE_NOT_FOUND;
         }
         deleteImage(id, mediaId);
+        auditProduct(id, "Image removed");
         return MediaChangeResult.REMOVED;
     }
 
@@ -275,6 +327,9 @@ public class JdbcProductStore implements ProductStore {
                     .param("position", index + 1)
                     .param("mediaId", order.get(index))
                     .update();
+        }
+        if (!order.equals(current)) {
+            auditProduct(id, "Images reordered");
         }
         return MediaChange.updated(snapshotOf(id));
     }
@@ -433,6 +488,7 @@ public class JdbcProductStore implements ProductStore {
     @Override
     @Transactional
     public void replaceVariants(ProductId id, List<Variant> variants) {
+        var before = variantSummary(id);
         jdbc.sql("DELETE FROM product_variants WHERE product_id = :id").param("id", id.value()).update();
         int position = 1;
         for (var variant : variants) {
@@ -447,6 +503,27 @@ public class JdbcProductStore implements ProductStore {
                     .param("delta", variant.priceDelta())
                     .param("position", position++)
                     .update();
+        }
+        var after = variantSummary(id);
+        if (!after.equals(before)) {
+            auditProduct(id, "Variants " + before.size() + " → " + after.size() + (after.size() == before.size()
+                    ? " (options or prices changed)" : ""));
+        }
+    }
+
+    /** Size, colour and price difference of each variant in order, to tell whether a save changed any. */
+    private List<String> variantSummary(ProductId id) {
+        return jdbc.sql("SELECT size, colour, price_delta FROM product_variants WHERE product_id = :id ORDER BY position")
+                .param("id", id.value())
+                .query((rs, n) -> rs.getString("size") + "/" + rs.getString("colour") + "/"
+                        + rs.getBigDecimal("price_delta").toPlainString())
+                .list();
+    }
+
+    private void auditProduct(ProductId id, String summary) {
+        var fields = fieldsOf(id);
+        if (fields != null) {
+            audit.record(AuditKind.PRODUCT, "Product " + fields.name(), summary);
         }
     }
 }
