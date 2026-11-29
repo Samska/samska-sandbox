@@ -102,6 +102,7 @@ Human engineering review remains required where the workflow calls for it. Engin
 | [ss-142-release-workflow.md](ss-142-release-workflow.md) | How a tag-triggered release workflow stays safe: least privilege, guards before publishing and a dry run. |
 | [ss-139-installable-pwa.md](ss-139-installable-pwa.md) | What makes a site installable, why a service worker should cache almost nothing, and basic authentication with manifests. |
 | [ss-146-audit-log.md](ss-146-audit-log.md) | Writing a record in the change's transaction, append-only by trigger, and data minimisation. |
+| [ss-147-codeql.md](ss-147-codeql.md) | Where CodeQL runs, why staging pull requests skip it, and the alert triage rule. |
 | [ss-094-remove-demo-reset.md](ss-094-remove-demo-reset.md) | Retiring a capability when its context changes, and nginx header inheritance. |
 | [ss-081-demo-sample-products.md](ss-081-demo-sample-products.md) | Idempotent seeding of demo data and why it must not overwrite existing data. |
 | [ss-080-web-dns-resolver.md](ss-080-web-dns-resolver.md) | Why the web image must use the platform's DNS resolver, and how it was verified. |
