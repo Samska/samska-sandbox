@@ -55,9 +55,21 @@ Documented for the approved release; publication follows the final candidate gat
 3. Create an annotated, immutable tag `vX.Y.Z` targeting that SHA, and push the tag.
 4. The `Release` workflow (SS-142) creates the GitHub Release for the pushed tag: a normal milestone release (not marked prerelease) whose title is the first line of `docs/releases/vX.Y.Z.md` and whose body is the rest of that file, source-only with GitHub-generated source archives, and no binary, package, or container assets. It fails, publishing nothing, if the notes file is missing or empty, if the release already exists, or if the text mentions an AI tool. Before the tag, the owner can run it from the Actions tab with `workflow_dispatch` (a dry run unless "publish" is ticked) to see the exact body; GitHub only offers that button once the workflow is on `main`, the first real dry run happened with the v1.2 release, where it exposed and fixed a checkout of a tag that did not exist yet (SS-142 learning record).
 5. Verify the tag, the release, and the rendered notes. A published tag is immutable: never move or reuse it. If a release is wrong, document the correction and publish a new version.
-6. Reconcile documentation after publication as described below.
+6. Realign `staging` with `main` as described below.
+7. Reconcile documentation after publication as described below.
 
 The workflow uses only `GITHUB_TOKEN` with `contents: write`, pins its actions by commit SHA and attaches no artifact. No SBOM or artifact attestation exists or is planned by this guidance.
+
+## Realigning Staging After The Tag
+
+The repository allows only squash merges, so each release adds a new commit to `main` that `staging` does not have. Without a realignment `staging` reports itself many commits ahead and some behind `main` even though the content is the same, and a `main` into `staging` pull request would only add yet another merge commit. After the tag exists, the owner or an agent resets `staging` to the `main` commit:
+
+1. `git fetch origin main staging`.
+2. Confirm `git diff --quiet origin/main origin/staging` reports no difference. If `staging` holds content that is not in `main`, stop and report it; do not reset.
+3. `git push origin origin/main:refs/heads/staging --force-with-lease=staging:<current staging SHA>`. The lease makes the push fail if someone pushed to `staging` in the meantime.
+4. Verify that `staging` and `main` point to the same commit; the Railway staging environment redeploys from it.
+
+`staging` is never deleted; the ruleset "Staging (no delete)" blocks deletion only, so this reset is allowed. Cloud agent sessions may be refused this force-push; then the owner runs the commands from a terminal.
 
 ## Post-Publication Documentation Reconciliation
 

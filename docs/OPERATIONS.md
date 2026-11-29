@@ -15,7 +15,7 @@ Each environment has `web` (nginx and the application), `backend` (Spring Boot) 
 
 1. Work lands in the permanent `staging` branch through pull requests with green CI; staging redeploys from it.
 2. Check staging: run the [smoke test](DEPLOYMENT.md#smoke-test-and-uptime-check-ss-117) against it, then use the changed screens by hand.
-3. A release is one pull request from `staging` into `main`, merged only with the owner's explicit authorization. The merge deploys production. Afterwards open a pull request from `main` into `staging` so the branch carries the squash commit and the next release merges cleanly; `staging` is never deleted.
+3. A release is one pull request from `staging` into `main`, merged only with the owner's explicit authorization. The merge deploys production. After the tag, `staging` is reset to the `main` commit (see [Realigning Staging After The Tag](RELEASING.md#realigning-staging-after-the-tag)) so the ahead and behind counts return to zero; `staging` is never deleted.
 4. Check production the same way, and read the backend logs for start-up errors.
 
 A deploy that fails its health check (`/actuator/health` on `backend`, `/healthz` on `web`) is not switched in: Railway keeps the previous deployment serving.

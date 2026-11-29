@@ -14,7 +14,7 @@ Update rule: this snapshot must be updated in the same change when project state
 ## Decisions that still apply
 
 - Repository documentation outranks conversation and session memory ([AGENTS.md](AGENTS.md)). Build and pull request creation need no separate approval; merging into `main` needs the owner's explicit authorization; a user-facing feature needs an owner-approved prototype under [docs/design/](docs/design/samska-store/README.md) first.
-- Work for the next release lands on the permanent `staging` branch, which staging follows and which is never deleted; the release is one pull request from `staging` into `main` with the owner's authorization, then tagged, then `main` is merged back into `staging`.
+- Work for the next release lands on the permanent `staging` branch, which staging follows and which is never deleted; the release is one pull request from `staging` into `main` with the owner's authorization, then tagged, then `staging` is reset to `main`'s commit (force-push with lease after confirming no diff; see `docs/RELEASING.md`).
 - Commits and pull requests carry no tool attribution; the cleanup workflow removes it from pull request bodies ([GitHub](docs/GITHUB.md)).
 - The `CUSTOMER` role remains as the non-administrator role that authorization tests rely on; no code path creates one in production.
 - Two-step sign-in is optional and needs the deployment secret `SAMSKA_SECURITY_TWO_STEP_KEY` (see [Deployment](docs/DEPLOYMENT.md)); without it the Security screen says it is not configured.
@@ -26,7 +26,7 @@ Update rule: this snapshot must be updated in the same change when project state
 
 ## v1.2 "A Better Store"
 
-Published 2026-11-29 (all of Issues SS-126 to SS-147; the full list is in the [release notes](docs/releases/v1.2.0.md) and the [roadmap](docs/ROADMAP.md)). The 1.2.0 tag was created by the owner from the PC because cloud sessions cannot create tags, and the Release workflow created the GitHub Release. `staging` is brought level with `main` after each release by a pull request that merges `main` into it.
+Published 2026-11-29 (all of Issues SS-126 to SS-147; the full list is in the [release notes](docs/releases/v1.2.0.md) and the [roadmap](docs/ROADMAP.md)). The 1.2.0 tag was created by the owner from the PC because cloud sessions cannot create tags, and the Release workflow created the GitHub Release. `staging` is brought level with `main` after each release by resetting it to `main`'s commit.
 
 ## Next step
 
