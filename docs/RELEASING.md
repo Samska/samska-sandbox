@@ -25,6 +25,10 @@ Concise guidance for preparing, approving, and publishing a Samska Sandbox produ
   - **Version.** `backend/pom.xml` and `web/package.json` (with the two root entries of `web/package-lock.json`) are set to the release version in the preparation pull request, and the README and `docs/GITHUB.md` release references are updated.
   - **Dependabot.** Open Dependabot pull requests are triaged: safe updates are merged through `staging` ahead of the release, major or failing ones are closed with a reason or scheduled in their own Issue, and none is left open without a decision.
 
+## Yearly And Per-Release Reviews
+
+Each year, and after any release that changes who can do what or where data lives, review three things and record the date in each document: the [threat model](THREAT-MODEL.md) (its review log), the dependency-risk review in [Security](SECURITY.md#dependency-risk-review-ss-154), and [AI Engineering Governance](AI-GOVERNANCE.md). Findings that need code become Issues; findings that are documentation are fixed in the same pull request.
+
 ## Release Notes And Release Body
 
 - `docs/releases/vX.Y.Z.md` is the canonical release notes file on the default branch. Its status block and preparation-only statements describe the preparation state and must not be published.
