@@ -1,0 +1,82 @@
+name: Release
+
+# A pushed tag vMAJOR.MINOR.PATCH publishes the GitHub Release from docs/releases/<tag>.md (SS-142).
+# The workflow_dispatch entry is a dry run by default: it reads and checks the same file and prints
+# the body, and publishes nothing unless "publish" is ticked.
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to read the notes for, for example v1.2.0"
+        required: true
+        type: string
+      publish:
+        description: "Create the GitHub Release (otherwise a dry run)"
+        required: false
+        default: false
+        type: boolean
+
+permissions: {}
+
+jobs:
+  release:
+    name: GitHub Release from the notes file
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Check the tag name
+        env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::'$TAG' is not vMAJOR.MINOR.PATCH"
+            exit 1
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Check out the tagged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'push' && github.sha || format('refs/tags/{0}', inputs.tag) }}
+          persist-credentials: false
+
+      - name: Build the release body from the notes file
+        run: |
+          notes="docs/releases/${TAG}.md"
+          if [ ! -f "$notes" ]; then
+            echo "::error::$notes is missing; write the release notes before tagging"
+            exit 1
+          fi
+          # The first line is the title ("# v1.1.0 — Solid Ground"); the rest is the body.
+          head -n 1 "$notes" | sed 's/^# *//' > title.txt
+          tail -n +2 "$notes" | python3 scripts/strip-pr-attribution.py > body.md
+          if grep -qi 'claude\|anthropic' body.md title.txt; then
+            echo "::error::The notes mention an AI tool; remove it before releasing"
+            exit 1
+          fi
+          if [ ! -s title.txt ] || [ ! -s body.md ]; then
+            echo "::error::The notes file has no title or no body"
+            exit 1
+          fi
+          echo "Title: $(cat title.txt)"
+          echo "----- body -----"
+          cat body.md
+
+      - name: Create the GitHub Release
+        if: ${{ github.event_name == 'push' || inputs.publish }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::A release for $TAG already exists; a published tag is never reused"
+            exit 1
+          fi
+          gh release create "$TAG" --verify-tag --title "$(cat title.txt)" --notes-file body.md
+
+      - name: Dry run finished
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish }}
+        run: echo 'Dry run, nothing was published.'

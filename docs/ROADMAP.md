@@ -97,9 +97,9 @@ Gate: every item marked "Prototype" waits for owner approval of the v1.2 prototy
 | 14 | SS-137 | Full accessibility pass | No | merged into staging; checklist in docs/ACCESSIBILITY.md |
 | 15 | SS-138 | Portuguese (pt-BR) interface | Yes (switch) | in review; ADR 0028 |
 | Any | SS-141 | Retire the VPS/Caddy path, ADR index review, `security.txt` and CSP reporting | No | Carried from v1.1 |
-| Any | SS-142 | Release workflow from a tag | No | Carried from v1.1 |
+| Any | SS-142 | Release workflow from a tag | No | in review |
 | Any | SS-147 | CodeQL results and how to run it | No | Carried from v1.1 |
-| Any | SS-143 | Coverage reporting, information only | No | Carried from v1.1 |
+| Any | SS-143 | Coverage reporting, information only | No | merged into staging |
 | Any | SS-144 | E2E main journey on Firefox and WebKit | No | in review |
 | Any | SS-145 | Faster CI | No | After SS-143 and SS-144 |
 
