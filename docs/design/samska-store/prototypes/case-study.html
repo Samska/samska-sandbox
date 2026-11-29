@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Samska Bench — Case study (SS-148 prototype)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* SS-148 — Prototype of the case-study page. Design only: it changes no application code. Tokens are those of the Bench design system (design-system.html). */
+:root{--ground:#e4e7e4;--paper:#f7f8f5;--paper2:#dde1de;--ink:#111518;--muted:#4f5a55;--hair:#b8beb9;--signal:#ff4a1c;--signalink:#111518;--focus:#0a58ff;--ok:#0b6b37;--okbg:#dcefe3;--warn:#7a4a00;--warnbg:#f8e8bd;--info:#1a3f8f;--infobg:#dfe8fb;--bad:#a3141f;--badbg:#f9dcdc;--s0:#c3d6c9;--s1:#f0d9a0;--s2:#bcd0e4;--s3:#d9c6e4;--display:"Archivo","Arial Narrow",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--r:6px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ground:#0e1114;--paper:#171b1f;--paper2:#1f252a;--ink:#eef0ec;--muted:#a3ada8;--hair:#343c43;--signal:#ff5a2e;--focus:#7aa6ff;--ok:#6fd49b;--okbg:#12301f;--warn:#f0c46a;--warnbg:#3a2d0c;--info:#9db9ff;--infobg:#17274a;--bad:#ff9a9a;--badbg:#3d1519;--s0:#3a4d41;--s1:#5a4c26;--s2:#34475a;--s3:#4a3d57;color-scheme:dark}}
+:root[data-theme="dark"]{--ground:#0e1114;--paper:#171b1f;--paper2:#1f252a;--ink:#eef0ec;--muted:#a3ada8;--hair:#343c43;--signal:#ff5a2e;--focus:#7aa6ff;--ok:#6fd49b;--okbg:#12301f;--warn:#f0c46a;--warnbg:#3a2d0c;--info:#9db9ff;--infobg:#17274a;--bad:#ff9a9a;--badbg:#3d1519;--s0:#3a4d41;--s1:#5a4c26;--s2:#34475a;--s3:#4a3d57;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--display);line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.proto{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;background:var(--paper);border-bottom:1.5px dashed var(--ink);font-family:var(--mono);font-size:.68rem;position:sticky;top:0;z-index:30;align-items:center}
+.proto button{border:1.5px solid var(--ink);background:transparent;border-radius:var(--r);padding:5px 8px;min-height:32px;font-family:var(--mono);font-size:.68rem}
+.proto button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+.proto i{font-style:normal;opacity:.55}
+header.shell{border-bottom:1.5px solid var(--ink);background:var(--ground)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px;padding:6px 16px;max-width:76rem;margin:0 auto;flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none}.brand svg{width:30px;height:30px}
+.brand b{font-weight:900;font-stretch:125%;font-size:1.25rem;letter-spacing:.02em;text-transform:uppercase}
+.bar nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.nl{min-height:40px;display:inline-flex;align-items:center;padding:0 10px;border:1.5px solid transparent;border-radius:var(--r);font-family:var(--mono);font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;text-decoration:none;background:transparent}
+.nl[aria-current="page"]{background:var(--ink);color:var(--ground)}
+.lang{display:inline-flex;border:1.5px solid var(--ink);border-radius:var(--r);overflow:hidden}
+header.shell{border-bottom:1.5px solid var(--ink)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px;padding:6px 16px;max-width:76rem;margin:0 auto;flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:900;font-stretch:125%;text-transform:uppercase;font-size:1.25rem}
+.lang{display:inline-flex;border:1.5px solid var(--ink);border-radius:var(--r);overflow:hidden}
+.lang button{border:0;background:transparent;min-height:40px;padding:0 12px;font-family:var(--mono);font-size:.72rem}
+.lang button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+main{max-width:60rem;margin:0 auto;padding:24px 16px 64px;display:grid;gap:40px}
+h1{margin:0;font-weight:900;font-stretch:75%;text-transform:uppercase;font-size:clamp(2.3rem,7vw,4rem);line-height:.95}
+h2{margin:0 0 12px;font-weight:900;font-stretch:90%;text-transform:uppercase;font-size:1.4rem}
+h3{margin:0;font-weight:800;font-size:1rem}
+p{margin:0 0 10px;max-width:46rem}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.facts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));margin:16px 0 0}
+.fact{border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);padding:12px}
+.fact b{display:block;font-family:var(--mono);font-size:1.4rem}
+.fact span{font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.diagram{border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);padding:12px;overflow-x:auto}
+.diagram svg{display:block;width:100%;min-width:34rem;height:auto}
+.diagram text{font-family:var(--mono);font-size:12px;fill:var(--ink)}
+.diagram .box{fill:var(--paper2);stroke:var(--ink);stroke-width:1.5}
+.diagram .hot{fill:var(--signal);stroke:var(--ink);stroke-width:1.5}
+.diagram .line{stroke:var(--ink);stroke-width:1.5;fill:none}
+.adrs{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.adrs li{border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);padding:12px 14px;display:grid;gap:4px}
+.adrs a{font-family:var(--mono);font-size:.78rem}
+.shots{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
+.shots figure{margin:0;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);overflow:hidden}
+.shots img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;background:var(--paper2)}
+.shots figcaption{padding:8px 10px;font-family:var(--mono);font-size:.72rem}
+.learned{display:grid;gap:10px;padding:0;margin:0;list-style:none;counter-reset:l}
+.learned li{counter-increment:l;border-left:6px solid var(--signal);padding:4px 0 4px 14px;max-width:46rem}
+.learned li:before{content:counter(l,decimal-leading-zero) " ";font-family:var(--mono);color:var(--muted)}
+.links{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--paper);font-family:var(--mono);font-size:.74rem;text-transform:uppercase;text-decoration:none}
+.btn.primary{background:var(--signal);color:var(--signalink);box-shadow:0 3px 0 var(--ink)}
+[data-l]{display:none}
+html[lang="en"] [data-l="en"],html[lang="pt-BR"] [data-l="pt"]{display:revert}
+footer{border-top:1.5px solid var(--ink);padding:16px;text-align:center;font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="proto" role="group" aria-label="Theme" id="proto"><button data-th="system">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button><i>prototype controls</i></div>
+<header class="shell"><div class="bar"><a class="brand" href="#top">Samska</a>
+<span class="lang" role="group" aria-label="Language"><button data-lg="en" aria-pressed="true">EN</button><button data-lg="pt-BR" aria-pressed="false">PT</button></span></div></header>
+<main id="top">
+<section>
+<p class="eyebrow"><span data-l="en">Case study</span><span data-l="pt">Estudo de caso</span> · v1.2.0</p>
+<h1><span data-l="en">A small store, built to learn how to build well</span><span data-l="pt">Uma loja pequena, feita para aprender a construir bem</span></h1>
+<p style="margin-top:14px"><span data-l="en">Samska Store is a single-owner shop with synthetic data. It is not the product that matters: it is the sandbox where a modular monolith, a design system, tests at every layer, releases and operations were practised in the open, with each decision written down.</span><span data-l="pt">A Samska Store é uma loja de um único dono com dados sintéticos. O produto não é o ponto: é o laboratório onde um monólito modular, um design system, testes em todas as camadas, releases e operação foram praticados abertamente, com cada decisão registrada.</span></p>
+<div class="facts">
+<div class="fact"><b>29</b><span><span data-l="en">ADRs</span><span data-l="pt">ADRs</span></span></div>
+<div class="fact"><b>4</b><span><span data-l="en">Releases</span><span data-l="pt">Releases</span></span></div>
+<div class="fact"><b>1</b><span><span data-l="en">Deployable backend</span><span data-l="pt">Backend implantável</span></span></div>
+<div class="fact"><b>EN · PT</b><span><span data-l="en">Interface languages</span><span data-l="pt">Idiomas da interface</span></span></div>
+</div>
+</section>
+
+<section aria-labelledby="goals">
+<h2 id="goals"><span data-l="en">Goals</span><span data-l="pt">Objetivos</span></h2>
+<p><span data-l="en">Practise real engineering end to end, keep every choice explainable, and stay small enough for one person to understand all of it.</span><span data-l="pt">Praticar engenharia de verdade de ponta a ponta, manter cada escolha explicável e continuar pequeno o bastante para uma pessoa entender tudo.</span></p>
+</section>
+
+<section aria-labelledby="arch">
+<h2 id="arch"><span data-l="en">Architecture</span><span data-l="pt">Arquitetura</span></h2>
+<div class="diagram"><svg viewBox="0 0 720 300" role="img" aria-labelledby="dt dd"><title id="dt">Architecture diagram</title><desc id="dd">The browser talks to the web app, which proxies to the Spring Boot backend, a modular monolith with catalog, cart, order, inventory, account and audit modules, which stores everything in PostgreSQL. All run on Railway.</desc>
+<rect class="box" x="10" y="110" width="110" height="60" rx="4"/><text x="65" y="144" text-anchor="middle">Browser · PWA</text>
+<rect class="box" x="170" y="110" width="130" height="60" rx="4"/><text x="235" y="136" text-anchor="middle">Web · React</text><text x="235" y="154" text-anchor="middle">nginx</text>
+<rect class="box" x="350" y="20" width="230" height="260" rx="4"/><text x="465" y="42" text-anchor="middle">Backend · Spring Boot</text>
+<rect class="hot" x="370" y="56" width="90" height="34" rx="3"/><text x="415" y="78" text-anchor="middle">catalog</text>
+<rect class="hot" x="470" y="56" width="90" height="34" rx="3"/><text x="515" y="78" text-anchor="middle">cart</text>
+<rect class="hot" x="370" y="100" width="90" height="34" rx="3"/><text x="415" y="122" text-anchor="middle">order</text>
+<rect class="hot" x="470" y="100" width="90" height="34" rx="3"/><text x="515" y="122" text-anchor="middle">inventory</text>
+<rect class="hot" x="370" y="144" width="90" height="34" rx="3"/><text x="415" y="166" text-anchor="middle">account</text>
+<rect class="hot" x="470" y="144" width="90" height="34" rx="3"/><text x="515" y="166" text-anchor="middle">audit</text>
+<text x="465" y="214" text-anchor="middle">modules talk through ports</text><text x="465" y="232" text-anchor="middle">one process, one deploy</text>
+<rect class="box" x="620" y="110" width="90" height="60" rx="4"/><text x="665" y="136" text-anchor="middle">PostgreSQL</text><text x="665" y="154" text-anchor="middle">Flyway</text>
+<path class="line" d="M120 140h50M300 140h50M580 140h40"/>
+<text x="360" y="294" text-anchor="middle">Railway · web + backend + Postgres</text></svg></div>
+<p style="margin-top:10px" class="muted"><span data-l="en">One deployable backend with enforced module boundaries, chosen over services until evidence says otherwise.</span><span data-l="pt">Um backend implantável com fronteiras de módulo reforçadas, escolhido no lugar de serviços até que haja evidência em contrário.</span></p>
+</section>
+
+<section aria-labelledby="adr">
+<h2 id="adr"><span data-l="en">Decisions that shaped it</span><span data-l="pt">Decisões que o moldaram</span></h2>
+<ul class="adrs">
+<li><a href="#">ADR 0001</a><h3><span data-l="en">Adopt a modular monolith</span><span data-l="pt">Adotar um monólito modular</span></h3><span class="muted"><span data-l="en">Boundaries first, deployment later.</span><span data-l="pt">Fronteiras primeiro, implantação depois.</span></span></li>
+<li><a href="#">ADR 0008</a><h3><span data-l="en">PostgreSQL persistence for Orders</span><span data-l="pt">Persistência de pedidos em PostgreSQL</span></h3><span class="muted"><span data-l="en">One database, migrations in code.</span><span data-l="pt">Um banco, migrações no código.</span></span></li>
+<li><a href="#">ADR 0020</a><h3><span data-l="en">Run on Railway</span><span data-l="pt">Rodar no Railway</span></h3><span class="muted"><span data-l="en">Environment-driven images, deploy from main.</span><span data-l="pt">Imagens configuradas por ambiente, deploy a partir da main.</span></span></li>
+<li><a href="#">ADR 0023</a><h3><span data-l="en">Optional TOTP for the administrator</span><span data-l="pt">TOTP opcional para o administrador</span></h3><span class="muted"><span data-l="en">A second factor without a provider.</span><span data-l="pt">Um segundo fator sem provedor externo.</span></span></li>
+<li><a href="#">ADR 0026</a><h3><span data-l="en">Audit log written in the change's transaction</span><span data-l="pt">Log de auditoria gravado na transação da mudança</span></h3><span class="muted"><span data-l="en">No change without its record.</span><span data-l="pt">Nenhuma mudança sem seu registro.</span></span></li>
+<li><a href="#">ADR 0029</a><h3><span data-l="en">One user, no sign-up</span><span data-l="pt">Um usuário, sem cadastro</span></h3><span class="muted"><span data-l="en">Less surface to defend.</span><span data-l="pt">Menos superfície para defender.</span></span></li>
+</ul>
+</section>
+
+<section aria-labelledby="shots">
+<h2 id="shots"><span data-l="en">Screens</span><span data-l="pt">Telas</span></h2>
+<div class="shots">
+<figure><img src="../../../images/market-desktop-light.png" alt="Market, desktop, light theme"><figcaption><span data-l="en">Market · light</span><span data-l="pt">Mercado · claro</span></figcaption></figure>
+<figure><img src="../../../images/market-desktop-dark.png" alt="Market, desktop, dark theme"><figcaption><span data-l="en">Market · dark</span><span data-l="pt">Mercado · escuro</span></figcaption></figure>
+<figure><img src="../../../images/product-desktop-light.png" alt="Product detail, desktop"><figcaption><span data-l="en">Product detail</span><span data-l="pt">Detalhe do produto</span></figcaption></figure>
+<figure><img src="../../../images/cart-mobile-dark.png" alt="Cart, mobile, dark theme"><figcaption><span data-l="en">Cart · mobile</span><span data-l="pt">Carrinho · celular</span></figcaption></figure>
+</div>
+</section>
+
+<section aria-labelledby="learn">
+<h2 id="learn"><span data-l="en">What was learned</span><span data-l="pt">O que se aprendeu</span></h2>
+<ol class="learned">
+<li><span data-l="en">Design before build removes rework: prototypes were cheaper to change than code.</span><span data-l="pt">Design antes de construir evita retrabalho: protótipos custam menos para mudar do que código.</span></li>
+<li><span data-l="en">A monolith with real boundaries is enough, and keeps the option to split later.</span><span data-l="pt">Um monólito com fronteiras reais basta, e mantém a opção de separar depois.</span></li>
+<li><span data-l="en">Tests at every layer and a smoke test after deploy catch what CI alone cannot.</span><span data-l="pt">Testes em todas as camadas e um smoke test após o deploy pegam o que só o CI não pega.</span></li>
+<li><span data-l="en">Writing decisions down (ADRs) made later changes safer and faster.</span><span data-l="pt">Registrar decisões (ADRs) tornou mudanças posteriores mais seguras e rápidas.</span></li>
+<li><span data-l="en">Process should shrink as trust grows: rules are reviewed after each release.</span><span data-l="pt">O processo deve encolher conforme a confiança cresce: as regras são revisadas a cada release.</span></li>
+</ol>
+</section>
+
+<section class="links" aria-label="Links">
+<a class="btn primary" href="#"><span data-l="en">Source on GitHub</span><span data-l="pt">Código no GitHub</span></a>
+<a class="btn" href="#"><span data-l="en">Roadmap</span><span data-l="pt">Roteiro</span></a>
+<a class="btn" href="#"><span data-l="en">All ADRs</span><span data-l="pt">Todos os ADRs</span></a>
+</section>
+</main>
+<footer><span data-l="en">Synthetic data · no payments · v1.2.0</span><span data-l="pt">Dados sintéticos · sem pagamentos · v1.2.0</span></footer>
+<script>
+(function(){
+var r=document.documentElement;
+function th(v){if(v==='system')r.removeAttribute('data-theme');else r.setAttribute('data-theme',v);document.querySelectorAll('#proto [data-th]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.th===v)})}
+function lg(v){r.setAttribute('lang',v);document.querySelectorAll('[data-lg]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.lg===v)})}
+document.querySelectorAll('#proto [data-th]').forEach(function(b){b.onclick=function(){th(b.dataset.th)}});
+document.querySelectorAll('[data-lg]').forEach(function(b){b.onclick=function(){lg(b.dataset.lg)}});
+th('system');
+})();
+</script>
+</body>
+</html>
