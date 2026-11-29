@@ -3,6 +3,7 @@ import AdminProductCreate from "./admin/AdminProductCreate";
 import AdminProductEdit from "./admin/AdminProductEdit";
 import AdminOrders, { adminOrdersPath } from "./admin/AdminOrders";
 import AdminProducts from "./admin/AdminProducts";
+import AdminStock, { adminStockPath } from "./admin/AdminStock";
 import AdminSecurity, { adminSecurityPath } from "./admin/AdminSecurity";
 import Catalog from "./catalog/Catalog";
 import AccountPage, { accountPath } from "./auth/AccountPage";
@@ -157,7 +158,8 @@ function AdminShell({
   const inOperations = path === operationsPath;
   const inOrders = path === adminOrdersPath;
   const inSecurity = path === adminSecurityPath;
-  const inProducts = !inOperations && !inOrders && !inSecurity;
+  const inStock = path === adminStockPath;
+  const inProducts = !inOperations && !inOrders && !inSecurity && !inStock;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -195,6 +197,13 @@ function AdminShell({
               aria-current={inOrders ? "page" : undefined}
             >
               Orders
+            </a>
+            <a
+              className={adminNavClassName(inStock)}
+              href={adminStockPath}
+              aria-current={inStock ? "page" : undefined}
+            >
+              Stock
             </a>
             <a
               className={adminNavClassName(inOperations)}
@@ -304,6 +313,7 @@ function renderSurface(path: string, auth: AuthState) {
     path.startsWith(`${adminProductsPath}/`) ||
     isOperationsPath ||
     path === adminSecurityPath ||
+    path === adminStockPath ||
     path === adminOrdersPath;
 
   if ((isCheckout || isAdminPath || isOrdersPath) && auth.status === "loading") {
@@ -364,6 +374,10 @@ function renderSurface(path: string, auth: AuthState) {
 
   if (path === adminOrdersPath) {
     return <AdminOrders />;
+  }
+
+  if (path === adminStockPath) {
+    return <AdminStock />;
   }
 
   if (path === adminProductsPath) {

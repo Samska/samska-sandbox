@@ -159,10 +159,17 @@ public class JdbcShipmentStore implements ShipmentStore {
                     .param("orderId", orderId)
                     .query((rs, row) -> new StockLine(rs.getObject("product_id", UUID.class), rs.getInt("quantity")))
                     .list();
-            inventory.restock(lines);
+            inventory.restock(lines, "Order " + String.format("SK-%06d", orderNumber(orderId)) + " cancelled");
         }
 
         return adminOrder(orderId);
+    }
+
+    private long orderNumber(UUID orderId) {
+        return jdbc.sql("SELECT order_number FROM orders WHERE order_id = :orderId")
+                .param("orderId", orderId)
+                .query(Long.class)
+                .single();
     }
 
     private OrderStatus currentStatus(UUID orderId) {

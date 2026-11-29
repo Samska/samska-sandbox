@@ -28,6 +28,7 @@ test.describe("Accessibility (axe) on every screen", () => {
         { name: "Admin create", path: "/admin/products/new" },
         { name: "Admin edit", path: `/admin/products/${product.id}/edit` },
         { name: "Admin orders", path: "/admin/orders" },
+        { name: "Admin stock", path: "/admin/stock" },
         { name: "Operations", path: "/admin/operations" },
         { name: "Security", path: "/admin/security" },
         { name: "Not found", path: "/does-not-exist" },
@@ -38,6 +39,12 @@ test.describe("Accessibility (axe) on every screen", () => {
         await expect(page.getByRole("main")).toBeVisible();
         await expectNoViolations(page, `${screen.name} (${scheme})`);
       }
+
+      // The adjustment dialog is a screen of its own.
+      await page.goto("/admin/stock");
+      await page.getByRole("button", { name: `Adjust stock for ${product.name}` }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await expectNoViolations(page, `Stock adjustment dialog (${scheme})`);
 
       await page.goto("/");
       await searchMarket(page, product.name);

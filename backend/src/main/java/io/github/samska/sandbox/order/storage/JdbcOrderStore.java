@@ -132,7 +132,7 @@ public class JdbcOrderStore implements OrderStore {
         try {
             inventory.consume(items.stream()
                     .map(item -> new StockLine(item.productId(), item.quantity()))
-                    .toList());
+                    .toList(), "Order " + String.format("SK-%06d", inserted.get()));
         } catch (InsufficientStockException exception) {
             throw new OrderOutOfStockException(exception.productId());
         }

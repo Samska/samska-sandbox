@@ -43,6 +43,8 @@ export interface ProductResponse {
   stock?: number;
   /** The Product's category; absent in responses from older servers. */
   category?: ProductCategory | null;
+  /** True when few units are left (above zero, within the store's low-stock threshold); SS-132. */
+  lowStock?: boolean;
 }
 
 export type CatalogApiErrorKind =
@@ -273,9 +275,11 @@ function isProductResponse(value: unknown): value is ProductResponse {
 
   const hasStock = keys.includes("stock");
   const hasCategory = keys.includes("category");
+  const hasLowStock = keys.includes("lowStock");
 
   return (
-    keys.length === 6 + (hasStock ? 1 : 0) + (hasCategory ? 1 : 0) &&
+    keys.length === 6 + (hasStock ? 1 : 0) + (hasCategory ? 1 : 0) + (hasLowStock ? 1 : 0) &&
+    (!hasLowStock || typeof product.lowStock === "boolean") &&
     (!hasStock || (Number.isInteger(product.stock) && (product.stock as number) >= 0)) &&
     (!hasCategory || product.category === null || isProductCategory(product.category)) &&
     keys.includes("id") &&

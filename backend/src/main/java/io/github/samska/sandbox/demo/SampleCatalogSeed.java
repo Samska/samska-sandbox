@@ -149,7 +149,7 @@ class SampleCatalogSeed implements ApplicationRunner {
             var product = products.createProduct(
                     sample.name(), sample.description(), new BigDecimal(sample.price()), sample.mediaKey(),
                     sample.category());
-            inventory.setOnHand(product.id().value(), sample.stock());
+            inventory.setOnHand(product.id().value(), sample.stock(), "Sample catalog");
             created++;
         }
         if (created > 0) {
