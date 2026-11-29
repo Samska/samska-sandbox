@@ -106,8 +106,6 @@ function findings(file: string): string[] {
   return found;
 }
 
-// Files still to be translated (SS-138 continues with the Admin screens); the list only shrinks.
-
 describe("user-facing text", () => {
   it("is never written directly in a component", () => {
     const report: string[] = [];
