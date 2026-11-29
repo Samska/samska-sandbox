@@ -74,3 +74,5 @@ The first accepted decision is [ADR 0001: Adopt a Modular Monolith for v0.1](000
 [ADR 0025: Discount Codes Are Priced And Redeemed On The Server](0025-discount-codes-are-priced-and-redeemed-on-the-server.md) records server-computed totals, rounding, the atomic redemption update, and why a cancelled Order does not return a use.
 
 [ADR 0026: The Audit Log Is Written By The Stores, In The Change's Transaction](0026-audit-log-is-written-by-the-stores-in-the-change-transaction.md) records the append-only audit table, atomic writes with each change, and what is kept out of entries.
+
+[ADR 0027: The Catalog CSV Is Checked As A Whole And Applied In One Transaction](0027-catalog-csv-is-checked-whole-and-applied-in-one-transaction.md) records the CSV format and limits, catalog numbers, preview and confirm without server state, and the reversible escape against CSV injection.

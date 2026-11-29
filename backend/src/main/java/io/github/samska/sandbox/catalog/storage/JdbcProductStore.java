@@ -153,6 +153,16 @@ public class JdbcProductStore implements ProductStore {
 
     @Override
     @Transactional(readOnly = true)
+    public Map<UUID, Long> catalogNumbers() {
+        var numbers = new HashMap<UUID, Long>();
+        jdbc.sql("SELECT product_id, position FROM products")
+                .query((rs, n) -> numbers.put(rs.getObject("product_id", UUID.class), rs.getLong("position")))
+                .list();
+        return numbers;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Collection<ProductSnapshot> findAll() {
         // Listing carries media IDs only; image bytes are loaded for a single Product on demand.
         var rows = jdbc.sql("SELECT " + SNAPSHOT_COLUMNS + """

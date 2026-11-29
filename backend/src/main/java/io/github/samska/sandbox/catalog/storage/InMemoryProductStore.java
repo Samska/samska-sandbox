@@ -38,6 +38,8 @@ public class InMemoryProductStore implements ProductStore {
     private final ReentrantLock lock = new ReentrantLock();
     private final Map<ProductId, StoredProduct> products = new LinkedHashMap<>();
     private final Map<ProductId, List<Variant>> variants = new java.util.HashMap<>();
+    private final Map<ProductId, Long> numbers = new java.util.HashMap<>();
+    private long nextNumber = 1;
     private long totalMediaBytes;
 
     public InMemoryProductStore(
@@ -52,6 +54,7 @@ public class InMemoryProductStore implements ProductStore {
             if (products.putIfAbsent(product.id(), new StoredProduct(product, List.of())) != null) {
                 throw new DuplicateProductIdException();
             }
+            numbers.put(product.id(), nextNumber++);
         } finally {
             lock.unlock();
         }
@@ -97,6 +100,18 @@ public class InMemoryProductStore implements ProductStore {
         try {
             var stored = products.get(id);
             return stored == null ? Optional.empty() : Optional.of(stored.toSnapshot());
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    @Override
+    public Map<UUID, Long> catalogNumbers() {
+        lock.lock();
+        try {
+            var result = new java.util.HashMap<UUID, Long>();
+            numbers.forEach((id, number) -> result.put(id.value(), number));
+            return result;
         } finally {
             lock.unlock();
         }

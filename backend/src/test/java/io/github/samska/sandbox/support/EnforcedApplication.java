@@ -130,6 +130,22 @@ public final class EnforcedApplication implements AutoCloseable {
             return send("DELETE", path, null, true);
         }
 
+        /** A POST with a raw body (for example a CSV file) and the session and XSRF cookies of this client. */
+        public Reply postRaw(String path, byte[] body, String contentType) throws Exception {
+            if (cookie("XSRF-TOKEN") == null) {
+                raw("GET", "/api/auth/me", null, false);
+            }
+            var builder = HttpRequest.newBuilder(base.resolve(path)).timeout(Duration.ofSeconds(10))
+                    .header("Content-Type", contentType);
+            var token = cookie("XSRF-TOKEN");
+            if (token != null) {
+                builder.header("X-XSRF-TOKEN", token);
+            }
+            builder.POST(HttpRequest.BodyPublishers.ofByteArray(body));
+            var response = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+            return new Reply(response.statusCode(), response.body(), response);
+        }
+
         public Reply send(String method, String path, String json) throws Exception {
             return send(method, path, json, true);
         }
