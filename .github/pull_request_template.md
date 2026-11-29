@@ -26,7 +26,7 @@ governance for the canonical protocol.
 
 ## Documentation impact
 
-<!-- README impact: Yes with sections, or No with a concise reason. -->
+<!-- State which documentation is affected and whether it is updated in this PR; the README is updated when the change affects it. -->
 
 ## Remaining risks
 

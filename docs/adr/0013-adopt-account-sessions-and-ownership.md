@@ -4,6 +4,7 @@
 - Date: 2026-11-27
 - Decision makers: Samska (human owner) with AI implementation support
 - Related: [SS-069 (#133)](https://github.com/Samska/samska-sandbox/issues/133), [ADR 0012](0012-adopt-release-plan-to-v1.md), [ADR 0001](0001-adopt-modular-monolith.md)
+- Learning notes: [SS-069](../learning/ss-069-accounts-and-sessions.md); [SS-095](../learning/ss-095-remove-self-sign-up.md)
 
 ## Context
 

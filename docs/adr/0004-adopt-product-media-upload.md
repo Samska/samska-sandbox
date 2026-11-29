@@ -5,6 +5,7 @@
 - Decision makers: Samska (human owner) with AI implementation support
 - Supersedes: the no-upload decision of [ADR 0003](0003-adopt-optional-product-media-reference.md)
 - Related: [SS-034](https://github.com/Samska/samska-sandbox/issues/57), [ADR 0001](0001-adopt-modular-monolith.md), [Architecture](../ARCHITECTURE.md), [Security](../SECURITY.md), [Testing](../TESTING.md), [Product](../PRODUCT.md)
+- Learning notes: [SS-034](../learning/ss-034-product-media-upload.md)
 
 ## Context
 

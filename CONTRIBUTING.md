@@ -18,6 +18,10 @@ Samska Sandbox is an educational engineering laboratory. Contributions should im
 - Record significant, durable architecture decisions as described in [the ADR guide](docs/adr/README.md).
 - Do not commit secrets or real data. Follow [security guidance](docs/SECURITY.md).
 
+## Pre-Commit Checks
+
+A committed hook in `.githooks/pre-commit` checks whitespace, refuses secret-like files (`.env`, keys) and likely secrets in added lines, and runs Prettier and ESLint on staged web files. Enable it once with `git config core.hooksPath .githooks`; `scripts/setup.sh` does this for you. CI stays the authority: the hook only catches problems earlier. `git commit --no-verify` bypasses it knowingly. Mark a deliberate synthetic example with `pragma: allowlist secret`.
+
 ## Pull Request Evidence
 
 A pull request should explain the requested scope, decisions made, security considerations, verification performed, documentation updates, and remaining risks or follow-up work. When applicable, complete and report Human Verification before commit or pull request creation as defined in [AI Engineering Governance](docs/AI-GOVERNANCE.md). AI-generated output requires the same human review and validation as manually written output.
@@ -53,6 +57,6 @@ Branch teardown:
 - local main == origin/main: yes
 ```
 
-For meaningful changes, report README maintenance according to [AI Engineering Governance](docs/AI-GOVERNANCE.md): `README impact: Yes` followed by updated sections, or `README impact: No` with a concise reason when relevant.
+When a change affects what the README describes (capabilities, stack, architecture, commands), update it in the same pull request.
 
 Repository rules, CI behavior, required-check status, and security controls are documented in [docs/GITHUB.md](docs/GITHUB.md).

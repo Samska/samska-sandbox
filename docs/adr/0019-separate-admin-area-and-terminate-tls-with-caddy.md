@@ -4,6 +4,7 @@
 - Date: 2026-11-27
 - Decision makers: Samska (human owner) with AI implementation support
 - Related: [SS-075 (#146)](https://github.com/Samska/samska-sandbox/issues/146), [ADR 0013](0013-adopt-account-sessions-and-ownership.md), [ADR 0018](0018-add-demo-mode-and-containers.md)
+- Learning notes: [SS-075](../learning/ss-075-admin-area-and-vps.md)
 
 ## Context
 

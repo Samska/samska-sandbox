@@ -4,6 +4,7 @@
 - Date: 2026-08-30
 - Decision makers: Project owner
 - Related: [Architecture](../ARCHITECTURE.md), [Architecture Principles](../architecture/principles.md), [Roadmap](../ROADMAP.md)
+- Learning notes: [SS-002](../learning/ss-002-architecture-principles.md); [SS-006](../learning/ss-006-java-backend-bootstrap.md); [SS-009](../learning/ss-009-product-domain.md); [SS-010](../learning/ss-010-catalog-api.md); [SS-029](../learning/ss-029-product-discovery.md); [SS-031](../learning/ss-031-product-storefront.md); [SS-032](../learning/ss-032-checkout.md); [SS-033](../learning/ss-033-admin-catalog.md)
 
 ## Context
 

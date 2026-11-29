@@ -8,8 +8,8 @@ Concise guidance for preparing, approving, and publishing a Samska Sandbox produ
 
 - Samska Sandbox uses Semantic Versioning at the product level. There is one product version; work-item (SS) identifiers and product versions are independent, and an identifier is allocated only when its Issue is created.
 - Releases are milestone-based rather than Issue-based, and Git tags use `vMAJOR.MINOR.PATCH`.
-- Versions below `1.0.0` were evolving, pre-stable product milestones (`v0.1.0 — First Order` was the first). `v1.0.0` is the first stable version, and the current release is `v1.1.0` until `v1.2.0` is published.
-- Build metadata is not the product release: the backend (`backend/pom.xml`) and the private frontend package (`web/package.json`) carry the product version number (`1.2.0` as of the v1.2.0 preparation), updated by hand when a release is prepared. The Git tag and the GitHub Release remain the evidence that a release exists.
+- Versions below `1.0.0` were evolving, pre-stable product milestones (`v0.1.0 — First Order` was the first). `v1.0.0` is the first stable version, and the current release is `v1.2.0` until `v1.2.1` is published.
+- Build metadata is not the product release: the backend (`backend/pom.xml`) and the private frontend package (`web/package.json`) carry the product version number (`1.2.1` as of the v1.2.1 preparation), updated by hand when a release is prepared. The Git tag and the GitHub Release remain the evidence that a release exists.
 - A release is prepared in a normal short-lived branch and pull request, and published only after separate owner approval. Preparation never creates a tag or a GitHub Release.
 
 ## Release Readiness
@@ -24,6 +24,11 @@ Concise guidance for preparing, approving, and publishing a Samska Sandbox produ
   - **Issues.** Every Issue delivered in the release is closed with a comment naming its pull request. Pull requests merged into `staging` do not trigger automatic closing, because `staging` is not the default branch, so this is done by hand when the release pull request is prepared.
   - **Version.** `backend/pom.xml` and `web/package.json` (with the two root entries of `web/package-lock.json`) are set to the release version in the preparation pull request, and the README and `docs/GITHUB.md` release references are updated.
   - **Dependabot.** Open Dependabot pull requests are triaged: safe updates are merged through `staging` ahead of the release, major or failing ones are closed with a reason or scheduled in their own Issue, and none is left open without a decision.
+  - **README and social preview.** The README (capabilities, stack, architecture diagram, screenshots, run and test commands) is checked against the release. If the version line or the screenshot changed, edit `docs/images/social-preview.html` and render `social-preview.png` (1280 by 640 pixels, under 1 MB) with `node scripts/render-social-preview.mjs`, then the owner uploads it under repository Settings, General, Social preview (GitHub has no API for it).
+
+## Yearly And Per-Release Reviews
+
+Each year, and after any release that changes who can do what or where data lives, review three things and record the date in each document: the [threat model](THREAT-MODEL.md) (its review log), the dependency-risk review in [Security](SECURITY.md#dependency-risk-review-ss-154), and [AI Engineering Governance](AI-GOVERNANCE.md). Findings that need code become Issues; findings that are documentation are fixed in the same pull request.
 
 ## Release Notes And Release Body
 

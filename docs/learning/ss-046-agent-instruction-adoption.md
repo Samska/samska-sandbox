@@ -1,6 +1,6 @@
 # SS-046 — Agent instruction adoption
 
-> **Superseded 2026-10-27.** The mandatory Orchestrator, role hierarchy, specialist catalogue, and Maestri adapter described here were removed as active requirements. This record remains historical evidence and learning material; the links below point to the preserved revision at `4ec11f8`. Current rules are in [AGENTS.md](../../AGENTS.md) and [AI Engineering Governance](../AI-GOVERNANCE.md#superseded-agent-role-instructions-2026-10-27). This note does not alter any Human Verification recorded in this or linked records; its original scope remains.
+> **Superseded 2026-10-27.** The mandatory Orchestrator, role hierarchy, specialist catalogue, and Maestri adapter described here were removed as active requirements. This record remains historical evidence and learning material; the links below point to the preserved revision at `4ec11f8`. Current rules are in [AGENTS.md](../../AGENTS.md) and [AI Engineering Governance](../releases/governance-history.md#superseded-agent-role-instructions-2026-10-27). This note does not alter any Human Verification recorded in this or linked records; its original scope remains.
 
 ## What you should learn
 

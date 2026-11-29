@@ -4,6 +4,7 @@
 - Date: 2026-11-27
 - Decision makers: Samska (human owner) with AI implementation support
 - Related: [SS-065 (#125)](https://github.com/Samska/samska-sandbox/issues/125), [ADR 0008](0008-adopt-postgresql-order-persistence.md), [ADR 0005](0005-adopt-payment-attempt-store-with-cart-revision.md), [Architecture](../ARCHITECTURE.md)
+- Learning notes: [SS-065](../learning/ss-065-cart-persistence.md)
 
 ## Context
 
