@@ -3,6 +3,7 @@ import AdminProductCreate from "./admin/AdminProductCreate";
 import AdminProductEdit from "./admin/AdminProductEdit";
 import AdminOrders, { adminOrdersPath } from "./admin/AdminOrders";
 import AdminProducts from "./admin/AdminProducts";
+import AdminStock, { adminStockPath } from "./admin/AdminStock";
 import AdminSecurity, { adminSecurityPath } from "./admin/AdminSecurity";
 import Catalog from "./catalog/Catalog";
 import AccountPage, { accountPath } from "./auth/AccountPage";
@@ -57,7 +58,7 @@ export default function App() {
       >
         Skip to main content
       </a>
-      <header className="sticky top-0 z-20 border-b-2 border-ink bg-canvas/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-20 border-b-2 border-ink bg-canvas/95 backdrop-blur-sm print:hidden">
         <div className="mx-auto flex min-h-[3.75rem] w-[min(100%-2.5rem,76rem)] flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1 sm:gap-x-6">
           <a
             className="inline-flex items-center gap-2.5 text-ink no-underline"
@@ -130,7 +131,7 @@ export default function App() {
       >
         {renderSurface(path, auth.state)}
       </main>
-      <footer className="border-t-2 border-ink bg-surface">
+      <footer className="border-t-2 border-ink bg-surface print:hidden">
         <div className="mx-auto flex w-[min(100%-2.5rem,76rem)] flex-wrap items-center justify-between gap-2 py-6 text-sm text-muted">
           <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-ink">
             Samska Store
@@ -157,7 +158,8 @@ function AdminShell({
   const inOperations = path === operationsPath;
   const inOrders = path === adminOrdersPath;
   const inSecurity = path === adminSecurityPath;
-  const inProducts = !inOperations && !inOrders && !inSecurity;
+  const inStock = path === adminStockPath;
+  const inProducts = !inOperations && !inOrders && !inSecurity && !inStock;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -167,7 +169,7 @@ function AdminShell({
       >
         Skip to main content
       </a>
-      <header className="sticky top-0 z-20 border-b-2 border-ink bg-ink text-canvas">
+      <header className="sticky top-0 z-20 border-b-2 border-ink bg-ink text-canvas print:hidden">
         <div className="mx-auto flex min-h-[3.75rem] w-[min(100%-2.5rem,76rem)] flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1 sm:gap-x-6">
           <a
             className="inline-flex items-center gap-2.5 text-canvas no-underline"
@@ -195,6 +197,13 @@ function AdminShell({
               aria-current={inOrders ? "page" : undefined}
             >
               Orders
+            </a>
+            <a
+              className={adminNavClassName(inStock)}
+              href={adminStockPath}
+              aria-current={inStock ? "page" : undefined}
+            >
+              Stock
             </a>
             <a
               className={adminNavClassName(inOperations)}
@@ -304,6 +313,7 @@ function renderSurface(path: string, auth: AuthState) {
     path.startsWith(`${adminProductsPath}/`) ||
     isOperationsPath ||
     path === adminSecurityPath ||
+    path === adminStockPath ||
     path === adminOrdersPath;
 
   if ((isCheckout || isAdminPath || isOrdersPath) && auth.status === "loading") {
@@ -364,6 +374,10 @@ function renderSurface(path: string, auth: AuthState) {
 
   if (path === adminOrdersPath) {
     return <AdminOrders />;
+  }
+
+  if (path === adminStockPath) {
+    return <AdminStock />;
   }
 
   if (path === adminProductsPath) {

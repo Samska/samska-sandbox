@@ -84,9 +84,9 @@ Gate: every item marked "Prototype" waits for owner approval of the v1.2 prototy
 | 1 | SS-127 | Design system page and prototypes for every v1.2 screen | Is the prototype | One round for the owner to approve |
 | 2 | SS-129 | Server-side pagination and search for Products and Orders | Yes | Merged into `staging` (PR #294) |
 | 3 | SS-128 | Market categories, search, sort and filters | Yes | Builds on SS-129; in review |
-| 4 | SS-130 | Shipping address and order notes at checkout | Yes | Address remembered for the single buyer; in review |
+| 4 | SS-130 | Shipping address and order notes at checkout | Yes | Address remembered for the single buyer; merged |
 | 5 | SS-131 | Printable order receipt | Yes | Print stylesheet only |
-| 6 | SS-132 | Low-stock indicator and Admin stock adjustments with history | Yes | History reused by variants |
+| 6 | SS-132 | Low-stock indicator and Admin stock adjustments with history | Yes | History reused by variants; in review |
 | 7 | SS-133 | Multiple images and gallery per Product | Yes | |
 | 8 | SS-135 | Product variants (size, colour) | Yes | After SS-132; likely an ADR |
 | 9 | SS-134 | Discount codes | Yes | Server-side totals; shown on the receipt |
