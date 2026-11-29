@@ -106,13 +106,13 @@ More detail is in [Architecture](docs/ARCHITECTURE.md) and the
 Requirements: Java 25, Node 24.20.0, and Docker for PostgreSQL.
 
 ```bash
-cp .env.example .env
-# set POSTGRES_PASSWORD in .env
-export POSTGRES_PASSWORD='the-same-disposable-value'
-docker compose up -d --wait
-cd web && npm ci --ignore-scripts && cd ..
+./scripts/setup.sh                 # checks tools, creates .env, starts PostgreSQL, installs web packages
+set -a; . ./.env; set +a
 ./scripts/dev.sh
 ```
+
+Or open the repository in the dev container (`.devcontainer/`), which runs the
+setup for you. `./scripts/reset-local-data.sh` empties the local database.
 
 The launcher starts the backend on port 8080 and Vite on port 5173. See
 [Local Development](docs/LOCAL-DEVELOPMENT.md) for the owner account, sample
