@@ -93,6 +93,10 @@ warning for the same reason.
 
 Coverage is measured for information only: there is no threshold and no check fails because of a number. The backend job's `./mvnw verify` runs JaCoCo (`prepare-agent` and `report`, in `backend/pom.xml`); the frontend job runs `npm test -- --coverage` (Vitest with the v8 provider, `@vitest/coverage-v8`, a development dependency used only to measure). `scripts/coverage-summary.py` writes a table of line and branch coverage per backend module and per web folder into each job's summary, and the full HTML reports are uploaded as the `backend-coverage` and `frontend-coverage` artifacts (7 days). Locally, `cd web && npm run test:coverage` writes `web/coverage/` and `./mvnw verify` writes `backend/target/site/jacoco/`. Read the numbers as a map of where tests are thin, not as a goal: the Testcontainers-backed tests count toward the backend figures in CI, so a local run without Docker shows less. A threshold would be a separate decision.
 
+## Cross-Browser Journey (SS-144)
+
+The browser suite runs on Chromium (`npm run test:e2e`). The main journey (browse, add to Cart, change the quantity, check out, place the Order, track it) and the Portuguese switch also run on Firefox and WebKit through `web/e2e/cross-browser.spec.ts`, in a separate CI job, `Browser E2E (Firefox and WebKit)` (`npm run test:e2e:engines`), so the Chromium job stays fast. Only that one file is assigned to the two extra engines in `web/playwright.config.ts`; the rest of the suite is not repeated on them. The spec uses plain clicks; keyboard and focus rules are checked on Chromium. Locally, install the engines with `npx playwright install firefox webkit` first.
+
 ## Accessibility Checks (SS-108)
 
 `web/e2e/accessibility.spec.ts` runs axe-core (WCAG 2.0 and 2.1 level A and
