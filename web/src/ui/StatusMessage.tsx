@@ -12,16 +12,19 @@ const toneClassName: Record<StatusTone, string> = {
 export default function StatusMessage({
   tone,
   children,
+  announce = true,
 }: {
   tone: StatusTone;
   children: ReactNode;
+  /** Set to false when a persistent live region around the message announces it instead. */
+  announce?: boolean;
 }) {
   const isError = tone === "error";
 
   return (
     <p
-      role={isError ? "alert" : "status"}
-      aria-live={isError ? undefined : "polite"}
+      role={announce ? (isError ? "alert" : "status") : undefined}
+      aria-live={announce && !isError ? "polite" : undefined}
       className={`rounded-sm border-[1.5px] px-4 py-3.5 font-bold ${toneClassName[tone]}`}
     >
       {children}

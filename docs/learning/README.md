@@ -96,6 +96,7 @@ Human engineering review remains required where the workflow calls for it. Engin
 | [ss-134-discount-codes.md](ss-134-discount-codes.md) | Server-computed totals, an atomic conditional update for a limited resource, and snapshotting charged amounts. |
 | [ss-136-catalog-csv.md](ss-136-catalog-csv.md) | CSV injection and reversible escaping, validate-all then one transaction, and stateless preview and confirm. |
 | [ss-140-web-performance.md](ss-140-web-performance.md) | Route-level code splitting, `srcset` and `<picture>`, and caching content-addressed URLs. |
+| [ss-137-accessibility-pass.md](ss-137-accessibility-pass.md) | What a manual accessibility pass finds that axe misses, and turning findings into regression checks. |
 | [ss-139-installable-pwa.md](ss-139-installable-pwa.md) | What makes a site installable, why a service worker should cache almost nothing, and basic authentication with manifests. |
 | [ss-146-audit-log.md](ss-146-audit-log.md) | Writing a record in the change's transaction, append-only by trigger, and data minimisation. |
 | [ss-094-remove-demo-reset.md](ss-094-remove-demo-reset.md) | Retiring a capability when its context changes, and nginx header inheritance. |

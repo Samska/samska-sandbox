@@ -486,7 +486,7 @@ export default function Catalog() {
             />
           )}
         </Suspense>
-        {cartNotice !== null ? <StatusMessage tone="success">{cartNotice}</StatusMessage> : null}
+        <CartNoticeRegion notice={cartNotice} />
         <CartDrawer
           isOpen={isCartOpen}
           onClose={closeCart}
@@ -540,7 +540,7 @@ export default function Catalog() {
           onSearchInputRef={registerSearchInput}
         />
       )}
-      {cartNotice !== null ? <StatusMessage tone="success">{cartNotice}</StatusMessage> : null}
+      <CartNoticeRegion notice={cartNotice} />
       <CartDrawer
         isOpen={isCartOpen}
         onClose={closeCart}
@@ -603,5 +603,19 @@ function CheckoutLoadingCard({
         Back to Market
       </Button>
     </section>
+  );
+}
+
+// The live region is always in the page, so a screen reader is already watching it when a notice appears;
+// a region that is created together with its text is announced unreliably.
+function CartNoticeRegion({ notice }: { notice: string | null }) {
+  return (
+    <div role="status" aria-live="polite">
+      {notice !== null ? (
+        <StatusMessage tone="success" announce={false}>
+          {notice}
+        </StatusMessage>
+      ) : null}
+    </div>
   );
 }
