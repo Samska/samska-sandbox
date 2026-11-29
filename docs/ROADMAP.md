@@ -95,13 +95,13 @@ Gate: every item marked "Prototype" waits for owner approval of the v1.2 prototy
 | 12 | SS-140 | Route-level code splitting and image optimization | No | merged into `staging`; first JavaScript 434.40 kB to 294.51 kB |
 | 13 | SS-139 | Installable PWA | Yes | merged into `staging` |
 | 14 | SS-137 | Full accessibility pass | No | merged into staging; checklist in docs/ACCESSIBILITY.md |
-| 15 | SS-138 | Portuguese (pt-BR) interface | Yes (switch) | in review; ADR 0028 |
-| Any | SS-141 | Retire the VPS/Caddy path, ADR index review, `security.txt` and CSP reporting | No | in review |
-| Any | SS-142 | Release workflow from a tag | No | in review |
-| Any | SS-147 | CodeQL results and how to run it | No | Carried from v1.1 |
+| 15 | SS-138 | Portuguese (pt-BR) interface | Yes (switch) | merged into `staging`; ADR 0028 |
+| Any | SS-141 | Retire the VPS/Caddy path, ADR index review, `security.txt` and CSP reporting | No | merged into `staging` |
+| Any | SS-142 | Release workflow from a tag | No | merged into `staging` |
+| Any | SS-147 | CodeQL results and how to run it | No | merged into `staging`; alert count owner-verified |
 | Any | SS-143 | Coverage reporting, information only | No | merged into staging |
-| Any | SS-144 | E2E main journey on Firefox and WebKit | No | in review |
-| Any | SS-145 | Faster CI | No | in review |
+| Any | SS-144 | E2E main journey on Firefox and WebKit | No | merged into `staging` |
+| Any | SS-145 | Faster CI | No | merged into `staging` |
 
 The design system page (originally a P1 Design item) is delivered inside SS-127 and kept beside the prototypes. The order is a proposal; the owner can reorder it.
 
