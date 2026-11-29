@@ -72,6 +72,8 @@ Exit criteria: the live store can be restored from a backup, is watched, and eve
 
 ### v1.2 — A Better Store (product and design)
 
+Status: published 2026-11-29 as v1.2.0; every item below is delivered.
+
 Exit criteria: browsing, buying and administering feel like a complete small store, on phone and desktop.
 
 Scope decided on 2026-11-28 by the owner: every candidate item is in, including the P3 items and the items first suggested for deferral (gallery, discount codes, variants, CSV, PWA), plus the P2 items left from v1.1. Because there is a single buyer, the commerce-rule items (discount codes, variants, CSV) are chosen for practice, not for need.
