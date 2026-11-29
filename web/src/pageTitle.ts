@@ -8,6 +8,7 @@ export function pageTitle(path: string): string {
 }
 
 function screenName(path: string): string | null {
+  if (path === "/case-study") return t("pageTitle.caseStudy");
   if (path === "/checkout") return t("pageTitle.checkout");
   if (path === "/account") return t("pageTitle.signIn");
   if (path === "/orders") return t("pageTitle.yourOrders");

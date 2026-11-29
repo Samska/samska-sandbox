@@ -34,6 +34,7 @@ test.describe("Accessibility (axe) on every screen", () => {
         { name: "Admin audit log", path: "/admin/audit-log" },
         { name: "Operations", path: "/admin/operations" },
         { name: "Security", path: "/admin/security" },
+        { name: "Case study", path: "/case-study" },
         { name: "Not found", path: "/does-not-exist" },
       ];
 
