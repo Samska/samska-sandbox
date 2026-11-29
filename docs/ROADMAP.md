@@ -86,8 +86,8 @@ Gate: every item marked "Prototype" waits for owner approval of the v1.2 prototy
 | 3 | SS-128 | Market categories, search, sort and filters | Yes | Builds on SS-129; in review |
 | 4 | SS-130 | Shipping address and order notes at checkout | Yes | Address remembered for the single buyer; merged |
 | 5 | SS-131 | Printable order receipt | Yes | Print stylesheet only; merged |
-| 6 | SS-132 | Low-stock indicator and Admin stock adjustments with history | Yes | History reused by variants; in review |
-| 7 | SS-133 | Multiple images and gallery per Product | Yes | |
+| 6 | SS-132 | Low-stock indicator and Admin stock adjustments with history | Yes | History reused by variants; merged |
+| 7 | SS-133 | Multiple images and gallery per Product | Yes | in review |
 | 8 | SS-135 | Product variants (size, colour) | Yes | After SS-132; likely an ADR |
 | 9 | SS-134 | Discount codes | Yes | Server-side totals; shown on the receipt |
 | 10 | SS-146 | Admin audit log | Yes | After the features it records |

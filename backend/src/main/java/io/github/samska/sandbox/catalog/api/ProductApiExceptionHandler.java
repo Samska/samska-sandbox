@@ -13,6 +13,8 @@ import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import io.github.samska.sandbox.catalog.InvalidProductException;
+import io.github.samska.sandbox.catalog.application.ImageLimitReachedException;
+import io.github.samska.sandbox.catalog.application.InvalidImageOrderException;
 import io.github.samska.sandbox.catalog.application.InvalidMediaException;
 import io.github.samska.sandbox.catalog.application.MediaCapacityExceededException;
 import io.github.samska.sandbox.catalog.application.MediaNotFoundException;
@@ -28,6 +30,7 @@ public class ProductApiExceptionHandler {
     @ExceptionHandler({
             InvalidProductException.class,
             InvalidMediaException.class,
+            InvalidImageOrderException.class,
             InvalidPageRequestException.class,
             HttpMessageNotReadableException.class,
             MethodArgumentTypeMismatchException.class,
@@ -57,6 +60,11 @@ public class ProductApiExceptionHandler {
     @ExceptionHandler(MediaCapacityExceededException.class)
     public ResponseEntity<MediaErrorResponse> handleMediaCapacityExceeded() {
         return ResponseEntity.status(413).body(MediaErrorResponse.storageCapacityExceeded());
+    }
+
+    @ExceptionHandler(ImageLimitReachedException.class)
+    public ResponseEntity<MediaErrorResponse> handleImageLimitReached() {
+        return ResponseEntity.status(409).body(MediaErrorResponse.imageLimitReached());
     }
 
     @ExceptionHandler(UnsupportedMediaTypeException.class)

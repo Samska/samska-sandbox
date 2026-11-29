@@ -214,8 +214,97 @@ class JdbcProductStoreTest extends OrderDatabaseTestSupport {
         }
     }
 
+    @Test
+    void keepsSeveralImagesInOrderAndListsTheirIdsWithoutBytes() {
+        var product = product("Gallery", "10.00", null);
+        store.save(product);
+        var first = tiny(1);
+        var second = tiny(2);
+        var third = tiny(3);
+        store.addImage(product.id(), first);
+        store.addImage(product.id(), second);
+        store.addImage(product.id(), third);
+
+        var detail = store.findById(product.id()).orElseThrow();
+        assertThat(detail.uploadedMediaId()).isEqualTo(first.id());
+        assertThat(detail.media().jpegBytes()).isEqualTo(first.jpegBytes());
+        assertThat(detail.imageIds()).containsExactly(first.id(), second.id(), third.id());
+        var listed = store.findPage(null, null, ProductSort.NAME, new io.github.samska.sandbox.paging.PageRequest(1, 10))
+                .items().get(0);
+        assertThat(listed.media()).isNull();
+        assertThat(listed.imageIds()).containsExactly(first.id(), second.id(), third.id());
+        assertThat(store.findImage(product.id(), second.id()).orElseThrow().jpegBytes())
+                .isEqualTo(second.jpegBytes());
+        assertThat(store.findImage(product.id(), UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void refusesTheSeventhImage() {
+        var product = product("Gallery", "10.00", null);
+        store.save(product);
+        for (int index = 1; index <= io.github.samska.sandbox.catalog.application.MediaLimits.MAX_IMAGES_PER_PRODUCT;
+                index++) {
+            jdbcTemplate.update(
+                    "INSERT INTO product_media (product_id, media_id, jpeg, byte_length, position) VALUES (?, ?, ?, 1, ?)",
+                    product.id().value(), UUID.randomUUID(), new byte[] {1}, index);
+        }
+
+        assertThat(store.addImage(product.id(), media(1)).result()).isEqualTo(MediaChangeResult.IMAGE_LIMIT_REACHED);
+    }
+
+    @Test
+    void reordersRemovesAndPromotesAtomically() {
+        var product = product("Gallery", "10.00", null);
+        store.save(product);
+        var first = tiny(1);
+        var second = tiny(2);
+        var third = tiny(3);
+        store.addImage(product.id(), first);
+        store.addImage(product.id(), second);
+        store.addImage(product.id(), third);
+
+        var reordered = store.reorderImages(product.id(), List.of(third.id(), first.id(), second.id()));
+        assertThat(reordered.snapshot().imageIds()).containsExactly(third.id(), first.id(), second.id());
+        assertThat(reordered.snapshot().uploadedMediaId()).isEqualTo(third.id());
+        assertThat(store.reorderImages(product.id(), List.of(third.id(), first.id())).result())
+                .isEqualTo(MediaChangeResult.INVALID_ORDER);
+        assertThat(store.reorderImages(ProductId.generate(), List.of()).result())
+                .isEqualTo(MediaChangeResult.PRODUCT_NOT_FOUND);
+
+        assertThat(store.removeImage(product.id(), third.id())).isEqualTo(MediaChangeResult.REMOVED);
+        var after = store.findById(product.id()).orElseThrow();
+        assertThat(after.imageIds()).containsExactly(first.id(), second.id());
+        assertThat(after.uploadedMediaId()).isEqualTo(first.id());
+        assertThat(jdbcTemplate.queryForList(
+                        "SELECT position FROM product_media WHERE product_id = ? ORDER BY position",
+                        Integer.class, product.id().value()))
+                .containsExactly(1, 2);
+        assertThat(store.removeImage(product.id(), third.id())).isEqualTo(MediaChangeResult.IMAGE_NOT_FOUND);
+    }
+
+    @Test
+    void replacingMediaChangesOnlyThePrimaryImage() {
+        var product = product("Gallery", "10.00", null);
+        store.save(product);
+        var first = tiny(1);
+        var second = tiny(2);
+        var replacement = tiny(3);
+        store.addImage(product.id(), first);
+        store.addImage(product.id(), second);
+
+        store.replaceMedia(product.id(), replacement);
+
+        assertThat(store.findById(product.id()).orElseThrow().imageIds())
+                .containsExactly(replacement.id(), second.id());
+    }
+
     private static Product product(String name, String price, String mediaKey) {
         return new Product(ProductId.generate(), name, "Synthetic description", new BigDecimal(price), mediaKey);
+    }
+
+    /** A few bytes, so several images fit in this test's small media budget. */
+    private static UploadedMedia tiny(int seed) {
+        return new UploadedMedia(UUID.randomUUID(), new byte[] {(byte) seed, 1, 2});
     }
 
     private static UploadedMedia media(int seed) {

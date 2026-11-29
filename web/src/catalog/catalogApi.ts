@@ -39,6 +39,8 @@ export interface ProductResponse {
   price: number;
   mediaKey: string | null;
   uploadedMediaId: string | null;
+  /** Every uploaded image in display order; the first is the primary (SS-133). Absent from older servers. */
+  imageIds?: string[];
   /** Units a customer can still buy; absent in responses from older servers. */
   stock?: number;
   /** The Product's category; absent in responses from older servers. */
@@ -102,6 +104,41 @@ export async function uploadProductMedia(id: string, file: File): Promise<Produc
     method: "PUT",
     body,
   });
+}
+
+/** The most images one Product may have; the server enforces it too. */
+export const maxProductImages = 6;
+
+/** Adds an image after the existing ones; the first image of a Product becomes its primary. */
+export async function addProductImage(id: string, file: File): Promise<ProductResponse> {
+  const body = new FormData();
+  body.append("file", file);
+
+  return requestProduct(`/api/products/${encodeURIComponent(id)}/images`, 201, {
+    method: "POST",
+    body,
+  });
+}
+
+/** Sets the order of the images; the first becomes the primary. */
+export async function reorderProductImages(
+  id: string,
+  imageIds: string[],
+): Promise<ProductResponse> {
+  return requestProduct(`/api/products/${encodeURIComponent(id)}/images/order`, 200, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ imageIds }),
+  });
+}
+
+/** Removes one image; when it was the primary, the next one takes its place. */
+export async function removeProductImage(id: string, imageId: string): Promise<ProductResponse> {
+  return requestProduct(
+    `/api/products/${encodeURIComponent(id)}/images/${encodeURIComponent(imageId)}`,
+    200,
+    { method: "DELETE" },
+  );
 }
 
 export async function removeProductMedia(id: string): Promise<void> {
@@ -276,9 +313,18 @@ function isProductResponse(value: unknown): value is ProductResponse {
   const hasStock = keys.includes("stock");
   const hasCategory = keys.includes("category");
   const hasLowStock = keys.includes("lowStock");
+  const hasImages = keys.includes("imageIds");
 
   return (
-    keys.length === 6 + (hasStock ? 1 : 0) + (hasCategory ? 1 : 0) + (hasLowStock ? 1 : 0) &&
+    keys.length ===
+      6 +
+        (hasStock ? 1 : 0) +
+        (hasCategory ? 1 : 0) +
+        (hasLowStock ? 1 : 0) +
+        (hasImages ? 1 : 0) &&
+    (!hasImages ||
+      (Array.isArray(product.imageIds) &&
+        product.imageIds.every((imageId) => typeof imageId === "string"))) &&
     (!hasLowStock || typeof product.lowStock === "boolean") &&
     (!hasStock || (Number.isInteger(product.stock) && (product.stock as number) >= 0)) &&
     (!hasCategory || product.category === null || isProductCategory(product.category)) &&
