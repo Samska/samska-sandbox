@@ -330,9 +330,15 @@ jobs:
         run: npm run build
 
   browser-e2e:
-    name: Browser E2E
+    name: Browser E2E (${{ matrix.shard }}/3)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    # The suite runs on one worker against one database, so it is split across three jobs (SS-145),
+    # each with its own PostgreSQL and backend. Every spec file creates its own data.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     permissions:
       contents: read
     steps:
@@ -373,7 +379,7 @@ jobs:
         working-directory: web
         env:
           POSTGRES_PASSWORD: ${{ github.run_id }}
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
 
       - name: Stop PostgreSQL
         if: ${{ always() }}
@@ -385,7 +391,7 @@ jobs:
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-diagnostics
+          name: playwright-diagnostics-${{ matrix.shard }}
           path: |
             web/playwright-report/
             web/test-results/

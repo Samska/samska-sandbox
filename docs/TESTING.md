@@ -101,6 +101,10 @@ The browser suite runs on Chromium (`npm run test:e2e`). The main journey (brows
 
 `CspReportApiTest` (a real application with sign-in enforced, needs Docker like the other API tests) covers a valid report without a session or CSRF header (204), an oversized one (413), malformed and unexpected bodies (400) and the per-address limit (429). `CspReportControllerTest` checks that the logged fields hold only the directive, the page path and the blocked origin. `web/src/securityTxt.test.ts` checks that `security.txt` has a contact and an expiry date in the future.
 
+## Pipeline Speed (SS-145)
+
+Measured on the 12 most recent successful pull request runs before the change, the whole `CI` workflow took a median of about 270 seconds, and the Chromium browser job (about 220 seconds of tests on one worker, plus about 60 seconds of set-up) was the longest path. The jobs were already independent and cached Maven and npm dependencies by lockfile, so those were left alone. The browser suite now runs as three shards (`Browser E2E (1/3)` to `(3/3)`, `--shard=N/3`), each with its own PostgreSQL and backend, which works because each spec file creates the data it needs. Nothing is removed from what is tested, and the Firefox and WebKit job is unchanged. Testcontainers reuse was considered and not adopted: it keeps containers alive between runs, which is helpful on a developer machine but not on a fresh CI runner, and it would make test isolation depend on leftover state. The cache keys include `pom.xml` and `package-lock.json`, so a dependency change always misses the cache.
+
 ## Accessibility Checks (SS-108)
 
 `web/e2e/accessibility.spec.ts` runs axe-core (WCAG 2.0 and 2.1 level A and
