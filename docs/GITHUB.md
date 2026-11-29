@@ -19,7 +19,8 @@ not necessarily change on the same date.
 | Branch-deletion protection | Enabled | Deletion of `main` is blocked. | API-verified 2026-09-19 |
 | Automatic merged-head branch deletion | Enabled | Merged pull request head branches are deleted automatically. | Owner/external verified 2026-09-19; not exposed by the agent GitHub read surface |
 | Bypass policy | Enabled | No bypass actors are permitted. | Owner-verified, API-unverified; recorded 2026-08-30 |
-| Squash merge | Enabled | Squash is the only allowed merge method for pull requests to `main`. | API-verified 2026-09-19 |
+| Squash merge | Enabled | Default method for task pull requests, including those into `staging`. | API-verified 2026-09-19 |
+| Merge commit | Enabled (SS-156) | Used only for the release pull request from `staging` into `main`, so the two branches share history. | Owner setting, 2026-11-29 |
 | Merge commits | Enabled | Merge commits are not allowed for pull requests to `main`. | API-verified 2026-09-19 |
 | Rebase merge | Enabled | Rebase merges are not allowed for pull requests to `main`. | API-verified 2026-09-19 |
 | Secret Protection / Secret Scanning | Enabled | Secret Scanning is enabled. | Owner-verified, API-unverified; recorded 2026-08-30 |

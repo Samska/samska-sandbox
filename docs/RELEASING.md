@@ -39,7 +39,7 @@ Each year, and after any release that changes who can do what or where data live
 
 ## Final Candidate Gate
 
-Performed after the authorized squash merge of the preparation pull request, before any tag exists:
+Performed after the authorized merge of the preparation pull request (merge commit method), before any tag exists:
 
 1. Record the full resulting `main` SHA.
 2. Verify tree equivalence to the approved pull request head (for example, `git diff --quiet <approved-head> <main-sha>` reports no differences) and record the result; stop on material divergence.
@@ -55,9 +55,20 @@ Documented for the approved release; publication follows the final candidate gat
 3. Create an annotated, immutable tag `vX.Y.Z` targeting that SHA, and push the tag.
 4. The `Release` workflow (SS-142) creates the GitHub Release for the pushed tag: a normal milestone release (not marked prerelease) whose title is the first line of `docs/releases/vX.Y.Z.md` and whose body is the rest of that file, source-only with GitHub-generated source archives, and no binary, package, or container assets. It fails, publishing nothing, if the notes file is missing or empty, if the release already exists, or if the text mentions an AI tool. Before the tag, the owner can run it from the Actions tab with `workflow_dispatch` (a dry run unless "publish" is ticked) to see the exact body; GitHub only offers that button once the workflow is on `main`, the first real dry run happened with the v1.2 release, where it exposed and fixed a checkout of a tag that did not exist yet (SS-142 learning record).
 5. Verify the tag, the release, and the rendered notes. A published tag is immutable: never move or reuse it. If a release is wrong, document the correction and publish a new version.
-6. Reconcile documentation after publication as described below.
+6. Fast-forward `staging` to `main` as described below.
+7. Reconcile documentation after publication as described below.
 
 The workflow uses only `GITHUB_TOKEN` with `contents: write`, pins its actions by commit SHA and attaches no artifact. No SBOM or artifact attestation exists or is planned by this guidance.
+
+## Keeping Staging Level With Main
+
+The release pull request from `staging` into `main` is merged with the **merge commit** method (the repository allows it besides squash). Task pull requests into `staging` stay squash, one clean commit each. Because the release merge keeps the `staging` commits, `main` and `staging` share history and GitHub does not report them as diverged. The merge commit itself exists only on `main`, so after the tag:
+
+1. `git fetch origin main staging`.
+2. `git merge-base --is-ancestor origin/staging origin/main` succeeds (otherwise stop: `staging` holds work that is not in `main`).
+3. `git push origin origin/main:refs/heads/staging`, a plain fast-forward with no force. Staging redeploys from it.
+
+`staging` is never deleted. Earlier releases were squash-merged, so the first release pull request after SS-156 is the one that reconciles the old divergence; no force-push is needed.
 
 ## Post-Publication Documentation Reconciliation
 
