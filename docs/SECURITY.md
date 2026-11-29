@@ -39,6 +39,18 @@ The administrator can turn on a second step: a 6-digit code from an authenticato
 - **Recovery codes.** Turning on shows eight single-use codes once. They are stored only as BCrypt hashes. Making new codes, and turning two-step off, each need a current code.
 - **No new server dependency.** TOTP uses the JDK only. The one new frontend dependency, `qrcode-generator` (no dependencies of its own), draws the QR code in the browser from the link the server just returned.
 
+## Dependency-Risk Review (SS-154)
+
+Reviewed 2026-11-29 (v1.2.0), and repeated yearly and when a release changes the dependency set (see [Releasing](RELEASING.md)).
+
+| Area | Evidence | Decision |
+| --- | --- | --- |
+| Web, npm | `npm audit` over all dependencies: 0 vulnerabilities. Three runtime dependencies (`react`, `react-dom`, `qrcode-generator`) and 22 development ones; versions are pinned and `package-lock.json` is committed; installs use `npm ci --ignore-scripts`. | Keep. `qrcode-generator` is a small single-purpose library with one maintainer and its last release in 2025; it only draws the two-step QR code in the browser. If it is abandoned or flagged, replace it with a short in-house encoder or show the secret as text only. |
+| Backend, Maven | Spring Boot 4.2.0 parent manages the runtime versions; direct runtime dependencies are Spring starters, the PostgreSQL driver and Flyway; test-only Testcontainers; build plugins JaCoCo and Spotless. Dependabot (weekly, grouped) and CodeQL watch it. | Keep. Upgrade the Spring Boot parent when Dependabot proposes it and CI is green. |
+| GitHub Actions | All `uses:` references are pinned by full commit SHA; Dependabot updates them weekly. | Keep. |
+| Container images | `eclipse-temurin:25` (build and run), `node:24.20.0-slim` (build), `nginxinc/nginx-unprivileged:1.31-alpine` (serve), `postgres:18-trixie` (local Compose). Dependabot watches the Dockerfiles. | Keep. Images use tags, not digests; pinning digests is deferred until an image change breaks a deploy. |
+| Hosting and CI vendors | Railway (runtime), GitHub (code, CI, backups), GitGuardian (secret scanning). | Keep. Each holds a credential that matters; see the [operations runbook](OPERATIONS.md) for rotation. |
+
 ## Pre-Commit Secret Scan (SS-153)
 
 `.githooks/pre-commit` runs `scripts/scan-secrets.sh` on the staged change before every commit. It blocks private-key headers, cloud and GitHub tokens, quoted `password`, `secret`, `token` or `api_key` assignments of 16 or more characters, and staged `.env`, `.pem`, `.key`, `.p12` and `.pfx` files. It reports the file and line, never the value. It is a guard for obvious mistakes, not a scanner of history: GitGuardian and GitHub secret scanning remain the authority, and `scripts/scan-secrets-test.sh` tests the guard in CI with synthetic values only.
