@@ -1,5 +1,5 @@
-# Web image: builds the single-page application and serves it with nginx. The same image runs behind Caddy
-# (Compose, WEB_ACCESS=none) and directly on Railway (WEB_ACCESS=private or none); see docs/DEPLOYMENT.md.
+# Web image: builds the single-page application and serves it with nginx. The image runs on Railway
+# (WEB_ACCESS=private or none) and locally; see docs/DEPLOYMENT.md.
 FROM node:24.20.0-slim AS build
 WORKDIR /build
 COPY package.json package-lock.json ./

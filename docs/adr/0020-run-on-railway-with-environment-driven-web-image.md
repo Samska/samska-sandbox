@@ -22,10 +22,10 @@ Backend and web are separate Railway services built from the existing Dockerfile
 
 ## Consequences
 
-- The same web image runs on Railway and under Compose; the VPS guide stays valid.
+- The same web image runs on Railway and locally. The VPS guide and the Compose stack that this ADR once kept valid were retired in SS-141, because they were never exercised in production.
 - nginx resolves the backend per request, so a redeployed backend is found again without restarting `web`.
 - The client-address ranges for Railway's edge are unconfirmed until the first deployment; if they differ, visitors would share one rate-limit bucket, which the guide tells the deployer to check.
 
 ## Validation
 
-`deploy/verify-web-config.sh` renders the real template and start-up script in the stock nginx image and checks the refusal without credentials, `401` without or with a wrong password, `200` with the right one, the proxied API path, the open health path and a custom `PORT`; it runs in CI. The backend was started with `PORT` set and answered its health check.
+`scripts/verify-web-config.sh` renders the real template and start-up script in the stock nginx image and checks the refusal without credentials, `401` without or with a wrong password, `200` with the right one, the proxied API path, the open health path and a custom `PORT`; it runs in CI. The backend was started with `PORT` set and answered its health check.

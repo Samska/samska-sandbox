@@ -64,7 +64,7 @@ jobs:
         run: docker compose config --quiet
 
       - name: Verify web image start-up configuration
-        run: deploy/verify-web-config.sh
+        run: scripts/verify-web-config.sh
 
       - name: Lint Markdown
         uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
