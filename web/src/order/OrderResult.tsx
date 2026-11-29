@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { formatAmount } from "../formatAmount";
 import Button from "../ui/Button";
+import { formatWhen } from "../orders/shipmentText";
 import ShipTo from "./ShipTo";
 import type { OrderResponse } from "./orderApi";
 
@@ -14,6 +15,8 @@ export default function OrderResult({
   onBackToCheckout: () => void;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  // The Order was placed a moment ago, so the receipt is dated when this screen first shows.
+  const [placedAt] = useState(() => new Date().toISOString());
   useEffect(() => {
     headingRef.current?.focus();
   }, []);
@@ -21,7 +24,7 @@ export default function OrderResult({
   return (
     <section
       aria-labelledby="order-result-heading"
-      className="mx-auto w-full max-w-[40rem] overflow-hidden rounded-sm border-[1.5px] border-ink bg-surface shadow-card"
+      className="mx-auto w-full max-w-[40rem] overflow-hidden rounded-sm border-[1.5px] border-ink bg-surface shadow-card print:border-0 print:shadow-none"
     >
       <div className="grid gap-2 px-5 pb-4 pt-5">
         <span className="-rotate-2 justify-self-start rounded-[4px] border-[2.5px] border-success px-2.5 py-0.5 font-black uppercase tracking-[0.08em] text-success [font-stretch:90%]">
@@ -42,8 +45,11 @@ export default function OrderResult({
           >
             {order.orderNumber}
           </p>
-          <CopyButton value={order.orderNumber} />
+          <span className="print:hidden">
+            <CopyButton value={order.orderNumber} />
+          </span>
         </div>
+        <p className="font-mono text-[0.78rem] text-muted">{formatWhen(placedAt)}</p>
       </div>
       <hr className="m-0 border-0 border-t-2 border-dashed border-ink" />
       <div className="grid gap-3 px-5 pb-5 pt-4">
@@ -68,7 +74,8 @@ export default function OrderResult({
         <p className="text-sm text-muted">
           This is a demo: nothing was charged. Your Cart was emptied.
         </p>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 print:hidden">
+          <Button onClick={() => window.print()}>Print receipt</Button>
           <a
             className="inline-flex min-h-11 items-center justify-center rounded-sm border-[1.5px] border-ink bg-brand px-4 font-mono text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-on-brand no-underline shadow-[0_3px_0_var(--color-ink)]"
             href={`/orders/${encodeURIComponent(order.orderId)}`}
