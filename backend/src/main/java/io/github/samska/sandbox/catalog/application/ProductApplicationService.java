@@ -108,7 +108,7 @@ public class ProductApplicationService implements ProductCatalog {
             case UPDATED -> change.snapshot();
             case PRODUCT_NOT_FOUND -> throw new ProductNotFoundException(id);
             case CAPACITY_EXCEEDED -> throw new MediaCapacityExceededException();
-            case REMOVED, NO_MEDIA -> throw new IllegalStateException(
+            default -> throw new IllegalStateException(
                     "Unexpected media replacement result: " + change.result());
         };
     }
@@ -120,7 +120,7 @@ public class ProductApplicationService implements ProductCatalog {
             case REMOVED, NO_MEDIA -> {
             }
             case PRODUCT_NOT_FOUND -> throw new ProductNotFoundException(id);
-            case UPDATED, CAPACITY_EXCEEDED -> throw new IllegalStateException(
+            default -> throw new IllegalStateException(
                     "Unexpected media removal result: " + result);
         }
     }

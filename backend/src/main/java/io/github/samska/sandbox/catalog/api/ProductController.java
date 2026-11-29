@@ -2,6 +2,7 @@ package io.github.samska.sandbox.catalog.api;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpHeaders;
@@ -55,7 +56,7 @@ public class ProductController {
                 request.category());
         var stock = request.stock() == null ? DEFAULT_STOCK : validStock(request.stock());
         inventory.setOnHand(product.id().value(), stock, "Product created");
-        var response = ProductResponse.from(product, null, stock, inventory.lowStockThreshold());
+        var response = ProductResponse.from(product, null, List.of(), stock, inventory.lowStockThreshold());
         var location = URI.create("/api/products/" + response.id());
 
         return ResponseEntity.created(location).body(response);
@@ -158,6 +159,7 @@ public class ProductController {
         return PageResponse.from(result.map(snapshot -> ProductResponse.from(
                 snapshot.product(),
                 snapshot.uploadedMediaId(),
+                snapshot.imageIds(),
                 available.getOrDefault(snapshot.product().id().value(), 0),
                 threshold)));
     }
@@ -171,8 +173,8 @@ public class ProductController {
 
     private ProductResponse response(ProductSnapshot snapshot) {
         return ProductResponse.from(
-                snapshot.product(), snapshot.uploadedMediaId(), inventory.available(snapshot.product().id().value()),
-                inventory.lowStockThreshold());
+                snapshot.product(), snapshot.uploadedMediaId(), snapshot.imageIds(),
+                inventory.available(snapshot.product().id().value()), inventory.lowStockThreshold());
     }
 
     private static byte[] readBytes(MultipartFile file) {
