@@ -24,6 +24,9 @@ public interface ProductStore {
 
     Collection<ProductSnapshot> findAll();
 
+    /** The catalog number of each Product: a number assigned once, in order of creation, and never reused. */
+    Map<UUID, Long> catalogNumbers();
+
     /**
      * One page of Products whose name contains {@code nameQuery} (any case) and whose category equals
      * {@code category}; null matches all. Ordered by {@code sort}.

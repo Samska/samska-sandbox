@@ -12,6 +12,10 @@ The address and note are free text from the browser, so the server validates the
 
 Administrator changes are recorded in an append-only table written in the change's transaction; a trigger rejects edits and deletes, and only an administrator can read it (`/api/admin/**`). Entries hold names, amounts and statuses, never e-mail addresses, shipping addresses, description text or secrets, because an entry cannot be corrected later. See [ADR 0026](adr/0026-audit-log-is-written-by-the-stores-in-the-change-transaction.md).
 
+## Catalog CSV (SS-136)
+
+The import is Admin only and treats the file as hostile: UTF-8 is enforced, size and row count are limited before rows are read, every cell is validated, and a file with any error applies nothing. Cells that a spreadsheet would run as a formula are prefixed on export and restored exactly on import, so a hostile product name stays plain text. See [ADR 0027](adr/0027-catalog-csv-is-checked-whole-and-applied-in-one-transaction.md).
+
 ## Growing Wait After Failed Sign-Ins (SS-116)
 
 Besides the per-minute limit, failed sign-ins from one client address earn a growing wait. The first four failures cost nothing; the fifth and each after it doubles the wait, from 1 minute up to 15. During the wait every sign-in from that address, even with the right password, answers `429` with `Retry-After` and the code `sign-in-wait`, and the sign-in screen says how long to wait. A wrong password (`401`) and a wrong second-step code (`422`) count as failures; the `401` that only asks for the code does not, because the password was right. A successful sign-in clears the count, and so does an hour without failures. The wait is per client address and never per account, so nobody can lock the administrator out. It is kept in memory in the process and restarting the server clears it.

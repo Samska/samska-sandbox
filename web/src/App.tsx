@@ -4,6 +4,7 @@ import AdminProductEdit from "./admin/AdminProductEdit";
 import AdminOrders, { adminOrdersPath } from "./admin/AdminOrders";
 import AdminProducts from "./admin/AdminProducts";
 import AdminStock, { adminStockPath } from "./admin/AdminStock";
+import AdminCatalogCsv, { adminCatalogCsvPath } from "./admin/AdminCatalogCsv";
 import AdminAuditLog, { adminAuditLogPath } from "./admin/AdminAuditLog";
 import AdminDiscountCodes, { adminDiscountCodesPath } from "./admin/AdminDiscountCodes";
 import AdminSecurity, { adminSecurityPath } from "./admin/AdminSecurity";
@@ -163,7 +164,9 @@ function AdminShell({
   const inStock = path === adminStockPath;
   const inCodes = path === adminDiscountCodesPath;
   const inAudit = path === adminAuditLogPath;
-  const inProducts = !inOperations && !inOrders && !inSecurity && !inStock && !inCodes && !inAudit;
+  const inCsv = path === adminCatalogCsvPath;
+  const inProducts =
+    !inOperations && !inOrders && !inSecurity && !inStock && !inCodes && !inAudit && !inCsv;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -215,6 +218,13 @@ function AdminShell({
               aria-current={inCodes ? "page" : undefined}
             >
               Codes
+            </a>
+            <a
+              className={adminNavClassName(inCsv)}
+              href={adminCatalogCsvPath}
+              aria-current={inCsv ? "page" : undefined}
+            >
+              CSV
             </a>
             <a
               className={adminNavClassName(inAudit)}
@@ -334,6 +344,7 @@ function renderSurface(path: string, auth: AuthState) {
     path === adminStockPath ||
     path === adminDiscountCodesPath ||
     path === adminAuditLogPath ||
+    path === adminCatalogCsvPath ||
     path === adminOrdersPath;
 
   if ((isCheckout || isAdminPath || isOrdersPath) && auth.status === "loading") {
@@ -398,6 +409,10 @@ function renderSurface(path: string, auth: AuthState) {
 
   if (path === adminStockPath) {
     return <AdminStock />;
+  }
+
+  if (path === adminCatalogCsvPath) {
+    return <AdminCatalogCsv />;
   }
 
   if (path === adminAuditLogPath) {
