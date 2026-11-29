@@ -46,6 +46,18 @@ public class JdbcOrderStore implements OrderStore {
     @Transactional
     public OrderResult create(UUID requestId, long cartRevision, ShippingAddress address, String note,
             CartSnapshotProvider cartSnapshotProvider) {
+        return place(requestId, cartRevision, address, note, cartSnapshotProvider);
+    }
+
+    // Overridden here, not left as the interface default, so the call goes through the transaction proxy.
+    @Override
+    @Transactional
+    public OrderResult create(UUID requestId, long cartRevision, CartSnapshotProvider cartSnapshotProvider) {
+        return place(requestId, cartRevision, null, null, cartSnapshotProvider);
+    }
+
+    private OrderResult place(UUID requestId, long cartRevision, ShippingAddress address, String note,
+            CartSnapshotProvider cartSnapshotProvider) {
         if (requestId == null) {
             throw new IllegalArgumentException("Request ID is required");
         }
