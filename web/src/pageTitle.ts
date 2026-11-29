@@ -15,6 +15,7 @@ function screenName(path: string): string | null {
   if (path === "/admin/products/new") return "New product";
   if (/^\/admin\/products\/[^/]+\/edit$/.test(path)) return "Edit product";
   if (path === "/admin/orders") return "Admin orders";
+  if (path === "/admin/stock") return "Admin stock";
   if (path === "/admin/operations") return "Operations";
   return null;
 }

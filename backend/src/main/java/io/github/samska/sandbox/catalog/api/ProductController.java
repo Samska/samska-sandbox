@@ -54,8 +54,8 @@ public class ProductController {
                 request.name(), request.description(), request.price(), request.mediaKey(),
                 request.category());
         var stock = request.stock() == null ? DEFAULT_STOCK : validStock(request.stock());
-        inventory.setOnHand(product.id().value(), stock);
-        var response = ProductResponse.from(product, null, stock);
+        inventory.setOnHand(product.id().value(), stock, "Product created");
+        var response = ProductResponse.from(product, null, stock, inventory.lowStockThreshold());
         var location = URI.create("/api/products/" + response.id());
 
         return ResponseEntity.created(location).body(response);
@@ -69,7 +69,7 @@ public class ProductController {
                 new ProductId(id), request.name(), request.description(), request.price(), request.mediaKey(),
                 request.category());
         if (request.stock() != null) {
-            inventory.setOnHand(id, validStock(request.stock()));
+            inventory.setOnHand(id, validStock(request.stock()), "Edited in the Product form");
         }
 
         return response(snapshot);
@@ -153,11 +153,13 @@ public class ProductController {
                 query, category, sort, PageRequest.of(page, size, DEFAULT_PAGE_SIZE));
         var available = inventory.available(
                 result.items().stream().map(snapshot -> snapshot.product().id().value()).toList());
+        var threshold = inventory.lowStockThreshold();
 
         return PageResponse.from(result.map(snapshot -> ProductResponse.from(
                 snapshot.product(),
                 snapshot.uploadedMediaId(),
-                available.getOrDefault(snapshot.product().id().value(), 0))));
+                available.getOrDefault(snapshot.product().id().value(), 0),
+                threshold)));
     }
 
     private static int validStock(int stock) {
@@ -169,7 +171,8 @@ public class ProductController {
 
     private ProductResponse response(ProductSnapshot snapshot) {
         return ProductResponse.from(
-                snapshot.product(), snapshot.uploadedMediaId(), inventory.available(snapshot.product().id().value()));
+                snapshot.product(), snapshot.uploadedMediaId(), inventory.available(snapshot.product().id().value()),
+                inventory.lowStockThreshold());
     }
 
     private static byte[] readBytes(MultipartFile file) {
