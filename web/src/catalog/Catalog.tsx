@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import {
   isProductCategory,
@@ -21,17 +21,19 @@ import {
 } from "../cart/cartApi";
 import CartDrawer from "../cart/CartDrawer";
 import CartTrigger from "../cart/CartTrigger";
-import CheckoutReview from "../checkout/CheckoutReview";
 import { createOrder, type OrderResponse } from "../order/orderApi";
 import type { ShippingAddress } from "../order/address";
 import { isUnconfirmedOrderError, orderErrorMessage } from "../order/messages";
-import OrderResult from "../order/OrderResult";
 import ProductBrowse from "./ProductBrowse";
 import ProductDetail from "./ProductDetail";
 import StatusMessage from "../ui/StatusMessage";
 import Button from "../ui/Button";
 import { catalogBrowseErrorMessage, cartErrorMessage, discountErrorMessage } from "./messages";
 import { checkoutPath, marketPath, navigateTo, usePath } from "../journey/routes";
+
+// Checkout and the order receipt are only needed after the visitor leaves the Market.
+const CheckoutReview = lazy(() => import("../checkout/CheckoutReview"));
+const OrderResult = lazy(() => import("../order/OrderResult"));
 
 /** The server returns eight Products a page unless asked otherwise; used until the first reply. */
 const defaultPageSize = 8;
@@ -453,35 +455,37 @@ export default function Catalog() {
   if (isCheckoutPath) {
     return (
       <div className="grid gap-6">
-        {placedOrder !== null ? (
-          <OrderResult
-            order={placedOrder}
-            onBackToMarket={handleBackToMarket}
-            onBackToCheckout={handleBackToCheckout}
-          />
-        ) : cart !== null ? (
-          <CheckoutReview
-            cart={cart}
-            onBack={handleBackToMarket}
-            onUpdateQuantity={handleUpdateQuantity}
-            onRemoveItem={handleRemoveItem}
-            onApplyDiscount={handleApplyDiscount}
-            onRemoveDiscount={handleRemoveDiscount}
-            isPending={cartPending}
-            error={cartError}
-            onRetry={() => void refreshCart()}
-            orderPending={orderPending}
-            orderError={orderError}
-            onPlaceOrder={handlePlaceOrder}
-          />
-        ) : (
-          <CheckoutLoadingCard
-            isPending={cartPending}
-            error={cartError}
-            onRetry={() => void refreshCart()}
-            onBackToMarket={handleBackToMarket}
-          />
-        )}
+        <Suspense fallback={<StatusMessage tone="pending">Loading checkout...</StatusMessage>}>
+          {placedOrder !== null ? (
+            <OrderResult
+              order={placedOrder}
+              onBackToMarket={handleBackToMarket}
+              onBackToCheckout={handleBackToCheckout}
+            />
+          ) : cart !== null ? (
+            <CheckoutReview
+              cart={cart}
+              onBack={handleBackToMarket}
+              onUpdateQuantity={handleUpdateQuantity}
+              onRemoveItem={handleRemoveItem}
+              onApplyDiscount={handleApplyDiscount}
+              onRemoveDiscount={handleRemoveDiscount}
+              isPending={cartPending}
+              error={cartError}
+              onRetry={() => void refreshCart()}
+              orderPending={orderPending}
+              orderError={orderError}
+              onPlaceOrder={handlePlaceOrder}
+            />
+          ) : (
+            <CheckoutLoadingCard
+              isPending={cartPending}
+              error={cartError}
+              onRetry={() => void refreshCart()}
+              onBackToMarket={handleBackToMarket}
+            />
+          )}
+        </Suspense>
         {cartNotice !== null ? <StatusMessage tone="success">{cartNotice}</StatusMessage> : null}
         <CartDrawer
           isOpen={isCartOpen}

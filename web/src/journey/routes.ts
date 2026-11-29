@@ -2,6 +2,15 @@ import { useSyncExternalStore } from "react";
 
 export const marketPath = "/";
 export const checkoutPath = "/checkout";
+export const adminDiscountCodesPath = "/admin/discount-codes";
+export const adminSecurityPath = "/admin/security";
+export const adminAuditLogPath = "/admin/audit-log";
+export const adminCatalogCsvPath = "/admin/catalog-csv";
+export const adminStockPath = "/admin/stock";
+export const adminOrdersPath = "/admin/orders";
+export const accountPath = "/account";
+export const ordersPath = "/orders";
+export const operationsPath = "/admin/operations";
 
 export function normalizedPath(): string {
   return window.location.pathname.replace(/\/+$/, "") || marketPath;

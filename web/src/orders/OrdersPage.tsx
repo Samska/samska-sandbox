@@ -14,8 +14,7 @@ import {
 } from "./ordersApi";
 import { formatWhen, statusLabel } from "./shipmentText";
 import StatusPill from "./StatusPill";
-
-export const ordersPath = "/orders";
+import { ordersPath } from "../journey/routes";
 
 type Load =
   | { state: "loading" }

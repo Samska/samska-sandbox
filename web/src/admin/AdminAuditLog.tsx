@@ -11,8 +11,6 @@ import {
   type AuditKind,
 } from "./auditApi";
 
-export const adminAuditLogPath = "/admin/audit-log";
-
 type Load =
   | { state: "loading" }
   | { state: "error"; forbidden: boolean }

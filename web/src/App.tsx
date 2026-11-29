@@ -1,26 +1,41 @@
-import { useEffect, type ReactNode } from "react";
-import AdminProductCreate from "./admin/AdminProductCreate";
-import AdminProductEdit from "./admin/AdminProductEdit";
-import AdminOrders, { adminOrdersPath } from "./admin/AdminOrders";
-import AdminProducts from "./admin/AdminProducts";
-import AdminStock, { adminStockPath } from "./admin/AdminStock";
-import AdminCatalogCsv, { adminCatalogCsvPath } from "./admin/AdminCatalogCsv";
-import AdminAuditLog, { adminAuditLogPath } from "./admin/AdminAuditLog";
-import AdminDiscountCodes, { adminDiscountCodesPath } from "./admin/AdminDiscountCodes";
-import AdminSecurity, { adminSecurityPath } from "./admin/AdminSecurity";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import Catalog from "./catalog/Catalog";
-import AccountPage, { accountPath } from "./auth/AccountPage";
 import { useAuth, type AuthState } from "./auth/AuthContext";
 import Button from "./ui/Button";
 import StatusMessage from "./ui/StatusMessage";
 import HeaderMenu from "./ui/HeaderMenu";
 import ThemeToggle from "./theme/ThemeToggle";
 import { pageTitle } from "./pageTitle";
-import OperationsPage, { operationsPath } from "./operations/OperationsPage";
-import OrdersPage, { ordersPath } from "./orders/OrdersPage";
-import TrackingPage from "./orders/TrackingPage";
 import NotFound from "./NotFound";
-import { checkoutPath, marketPath, usePath } from "./journey/routes";
+import {
+  accountPath,
+  adminAuditLogPath,
+  adminCatalogCsvPath,
+  adminDiscountCodesPath,
+  adminOrdersPath,
+  adminSecurityPath,
+  adminStockPath,
+  checkoutPath,
+  marketPath,
+  operationsPath,
+  ordersPath,
+  usePath,
+} from "./journey/routes";
+
+// Everything but the Market loads on demand, so the first visit downloads only what it shows.
+const AccountPage = lazy(() => import("./auth/AccountPage"));
+const AdminAuditLog = lazy(() => import("./admin/AdminAuditLog"));
+const AdminCatalogCsv = lazy(() => import("./admin/AdminCatalogCsv"));
+const AdminDiscountCodes = lazy(() => import("./admin/AdminDiscountCodes"));
+const AdminOrders = lazy(() => import("./admin/AdminOrders"));
+const AdminProductCreate = lazy(() => import("./admin/AdminProductCreate"));
+const AdminProductEdit = lazy(() => import("./admin/AdminProductEdit"));
+const AdminProducts = lazy(() => import("./admin/AdminProducts"));
+const AdminSecurity = lazy(() => import("./admin/AdminSecurity"));
+const AdminStock = lazy(() => import("./admin/AdminStock"));
+const OperationsPage = lazy(() => import("./operations/OperationsPage"));
+const OrdersPage = lazy(() => import("./orders/OrdersPage"));
+const TrackingPage = lazy(() => import("./orders/TrackingPage"));
 
 const adminProductsPath = "/admin/products";
 const adminProductNewPath = "/admin/products/new";
@@ -48,7 +63,9 @@ export default function App() {
   if (inAdminArea && canAdminister) {
     return (
       <AdminShell path={path} auth={auth.state} onSignOut={auth.signOut}>
-        {renderSurface(path, auth.state)}
+        <Suspense fallback={<StatusMessage tone="pending">Loading...</StatusMessage>}>
+          {renderSurface(path, auth.state)}
+        </Suspense>
       </AdminShell>
     );
   }
@@ -132,7 +149,9 @@ export default function App() {
         id="main-content"
         tabIndex={-1}
       >
-        {renderSurface(path, auth.state)}
+        <Suspense fallback={<StatusMessage tone="pending">Loading...</StatusMessage>}>
+          {renderSurface(path, auth.state)}
+        </Suspense>
       </main>
       <footer className="border-t-2 border-ink bg-surface print:hidden">
         <div className="mx-auto flex w-[min(100%-2.5rem,76rem)] flex-wrap items-center justify-between gap-2 py-6 text-sm text-muted">

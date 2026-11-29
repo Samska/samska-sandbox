@@ -11,8 +11,6 @@ import {
   type ImportPreview,
 } from "./catalogCsvApi";
 
-export const adminCatalogCsvPath = "/admin/catalog-csv";
-
 type Step =
   | { name: "start" }
   | { name: "working"; text: string }

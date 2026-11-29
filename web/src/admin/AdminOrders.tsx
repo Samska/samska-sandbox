@@ -15,8 +15,6 @@ import Pager from "../ui/Pager";
 import StatusMessage from "../ui/StatusMessage";
 import useDebounced from "../useDebounced";
 
-export const adminOrdersPath = "/admin/orders";
-
 type Load =
   | { state: "loading" }
   | { state: "error"; kind: "forbidden" | "bad-request" | "other" }

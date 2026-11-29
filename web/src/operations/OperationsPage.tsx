@@ -4,8 +4,6 @@ import StatusMessage from "../ui/StatusMessage";
 import { formatWhen } from "../orders/shipmentText";
 import { getOperations, OperationsApiError, type OperationsSnapshot } from "./operationsApi";
 
-export const operationsPath = "/admin/operations";
-
 type Load =
   | { state: "loading" }
   | { state: "error"; forbidden: boolean }

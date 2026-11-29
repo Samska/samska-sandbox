@@ -13,8 +13,6 @@ import {
   type DiscountKind,
 } from "./discountApi";
 
-export const adminDiscountCodesPath = "/admin/discount-codes";
-
 type Load = { state: "loading" } | { state: "error" } | { state: "ready"; codes: DiscountCode[] };
 type Draft = {
   code: string;

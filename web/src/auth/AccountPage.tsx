@@ -6,8 +6,6 @@ import { navigateTo } from "../journey/routes";
 import { AuthApiError, signIn } from "./authApi";
 import { useAuth } from "./AuthContext";
 
-export const accountPath = "/account";
-
 const errorMessages = {
   invalid: "Check the details: use a valid email and a password.",
   credentials: "The email or password is not right.",

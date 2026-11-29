@@ -18,8 +18,6 @@ import {
   type StockMovement,
 } from "./stockApi";
 
-export const adminStockPath = "/admin/stock";
-
 type Load =
   | { state: "loading" }
   | { state: "error" }

@@ -27,6 +27,7 @@ import io.github.samska.sandbox.catalog.ProductId;
 import io.github.samska.sandbox.catalog.Variant;
 import io.github.samska.sandbox.catalog.application.VariantDraft;
 import io.github.samska.sandbox.catalog.application.InvalidMediaException;
+import io.github.samska.sandbox.catalog.application.MediaResizer;
 import io.github.samska.sandbox.catalog.application.ProductApplicationService;
 import io.github.samska.sandbox.catalog.application.ProductSnapshot;
 import io.github.samska.sandbox.coordination.CatalogCartCoordinator;
@@ -44,14 +45,17 @@ public class ProductController {
     private final ProductApplicationService productApplicationService;
     private final CatalogCartCoordinator catalogCartCoordinator;
     private final Inventory inventory;
+    private final MediaResizer mediaResizer;
 
     public ProductController(
             ProductApplicationService productApplicationService,
             CatalogCartCoordinator catalogCartCoordinator,
-            Inventory inventory) {
+            Inventory inventory,
+            MediaResizer mediaResizer) {
         this.productApplicationService = productApplicationService;
         this.catalogCartCoordinator = catalogCartCoordinator;
         this.inventory = inventory;
+        this.mediaResizer = mediaResizer;
     }
 
     @PostMapping
@@ -145,14 +149,17 @@ public class ProductController {
     @GetMapping("/{id}/media/{mediaId}")
     public ResponseEntity<byte[]> getProductMedia(
             @PathVariable("id") UUID id,
-            @PathVariable("mediaId") UUID mediaId) {
+            @PathVariable("mediaId") UUID mediaId,
+            @RequestParam(name = "w", required = false) Integer width) {
         var media = productApplicationService.getMedia(new ProductId(id), mediaId);
+        // A replaced image gets a new ID, so one ID never changes content and may be cached for good.
+        var bytes = width == null ? media.jpegBytes() : mediaResizer.resize(media.jpegBytes(), width);
 
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_JPEG)
                 .header("X-Content-Type-Options", "nosniff")
-                .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                .body(media.jpegBytes());
+                .header(HttpHeaders.CACHE_CONTROL, "public, max-age=31536000, immutable")
+                .body(bytes);
     }
 
     @GetMapping("/{id}")
