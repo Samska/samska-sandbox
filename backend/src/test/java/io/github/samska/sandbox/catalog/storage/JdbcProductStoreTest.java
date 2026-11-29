@@ -218,9 +218,9 @@ class JdbcProductStoreTest extends OrderDatabaseTestSupport {
     void keepsSeveralImagesInOrderAndListsTheirIdsWithoutBytes() {
         var product = product("Gallery", "10.00", null);
         store.save(product);
-        var first = media(1);
-        var second = media(2);
-        var third = media(3);
+        var first = tiny(1);
+        var second = tiny(2);
+        var third = tiny(3);
         store.addImage(product.id(), first);
         store.addImage(product.id(), second);
         store.addImage(product.id(), third);
@@ -256,9 +256,9 @@ class JdbcProductStoreTest extends OrderDatabaseTestSupport {
     void reordersRemovesAndPromotesAtomically() {
         var product = product("Gallery", "10.00", null);
         store.save(product);
-        var first = media(1);
-        var second = media(2);
-        var third = media(3);
+        var first = tiny(1);
+        var second = tiny(2);
+        var third = tiny(3);
         store.addImage(product.id(), first);
         store.addImage(product.id(), second);
         store.addImage(product.id(), third);
@@ -286,9 +286,9 @@ class JdbcProductStoreTest extends OrderDatabaseTestSupport {
     void replacingMediaChangesOnlyThePrimaryImage() {
         var product = product("Gallery", "10.00", null);
         store.save(product);
-        var first = media(1);
-        var second = media(2);
-        var replacement = media(3);
+        var first = tiny(1);
+        var second = tiny(2);
+        var replacement = tiny(3);
         store.addImage(product.id(), first);
         store.addImage(product.id(), second);
 
@@ -300,6 +300,11 @@ class JdbcProductStoreTest extends OrderDatabaseTestSupport {
 
     private static Product product(String name, String price, String mediaKey) {
         return new Product(ProductId.generate(), name, "Synthetic description", new BigDecimal(price), mediaKey);
+    }
+
+    /** A few bytes, so several images fit in this test's small media budget. */
+    private static UploadedMedia tiny(int seed) {
+        return new UploadedMedia(UUID.randomUUID(), new byte[] {(byte) seed, 1, 2});
     }
 
     private static UploadedMedia media(int seed) {
