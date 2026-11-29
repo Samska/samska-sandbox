@@ -44,7 +44,7 @@ test.describe("Product variants in a real browser", () => {
     await expect(page.getByText(`${name} added to your Cart.`)).toBeVisible();
 
     await page.goto("/checkout");
-    await expect(page.getByText("L / Navy")).toBeVisible();
+    await expect(page.getByText("L / Navy", { exact: true })).toBeVisible();
     await fillCheckoutAddress(page);
     await page.getByRole("button", { name: "Place order" }).click();
     await expect(page.getByRole("heading", { name: "Order created", level: 1 })).toBeVisible();
