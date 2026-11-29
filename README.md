@@ -35,26 +35,32 @@ _Captured from the real web app with example catalog data._
 ## What It Does
 
 - **Market.** Browse a fixed example catalog of 18 products with original
-  "Bench" illustrations, search by name, open a product, and see stock states
-  such as "2 left" and "Sold out".
-- **Cart and Checkout.** A Cart drawer and an editable Checkout with a single
-  "Place order" step. A repeated request returns the same Order, so a retry
-  after an unconfirmed response never places two.
+  "Bench" illustrations, filter by category, search, sort, page through the
+  list, open a product with its image gallery, size and colour variants, and
+  see stock states such as "2 left" and "Sold out".
+- **Cart and Checkout.** A Cart drawer, discount codes and an editable
+  Checkout with a remembered delivery address and a single "Place order" step.
+  A repeated request returns the same Order, so a retry after an unconfirmed
+  response never places two. A printable receipt follows.
 - **Orders.** Order history and tracking. The owner sets each Order's status
   by hand in Admin.
-- **Admin.** A separate area for products (create, edit, delete, image upload,
-  stock) and orders, plus an Operations screen with request metrics.
-- **Light and dark.** An Auto, Light and Dark theme switch, responsive from
-  390 px up, with keyboard and focus handling covered by tests.
+- **Admin.** A separate area for products (create, edit, delete, images,
+  variants, stock with history), discount codes, catalog import and export as
+  CSV, orders, an audit log, optional two-step sign-in and an Operations screen
+  with request metrics.
+- **English and Portuguese.** An EN and PT-BR interface switch.
+- **Light, dark and installable.** An Auto, Light and Dark theme switch,
+  responsive from 390 px up, installable as an app, with keyboard and focus
+  handling covered by tests.
 
 ## Tech Stack
 
 | Area | Technology |
 | --- | --- |
-| Backend | Java 25, Spring Boot 4.1, Maven Wrapper, JDBC, Flyway |
+| Backend | Java 25, Spring Boot 4.2, Maven Wrapper, JDBC, Flyway |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS v4 (no router or state library) |
 | Database | PostgreSQL 18 |
-| Testing | JUnit, Spring MockMvc, Testcontainers, Vitest, React Testing Library, Playwright (Chromium) |
+| Testing | JUnit, Spring MockMvc, Testcontainers, Vitest, React Testing Library, Playwright (Chromium, Firefox, WebKit), axe accessibility checks |
 | Delivery | Docker images, nginx, Railway, GitHub Actions |
 | Security | CodeQL, GitGuardian, secret scanning, rate limiting, security headers, CSRF protection |
 
@@ -74,6 +80,8 @@ flowchart LR
         Inventory[Inventory<br/>stock]
         Shipping[Order status<br/>events and tracking]
         Account[Account and security<br/>sessions, roles]
+        Discount[Discount codes]
+        Audit[Audit log]
         Ops[Operations<br/>metrics]
     end
     API --> Monolith

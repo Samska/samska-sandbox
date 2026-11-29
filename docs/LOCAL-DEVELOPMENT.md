@@ -79,6 +79,19 @@ The launcher creates separate owned process groups for Maven/Spring Boot and npm
 
 Use `Ctrl+C` in the launcher terminal to stop both processes. Stopping Spring Boot keeps all data in PostgreSQL.
 
+## One-Command Setup, Dev Container and Data Reset (SS-152)
+
+From a fresh clone, `scripts/setup.sh` checks the tools (git, Java, Node, npm, Docker with Compose), creates a local `.env` with a random database password when none exists (mode 600, never printed, never overwritten), starts PostgreSQL and waits for it to be healthy, and runs `npm ci --ignore-scripts` in `web/`. It is safe to run again. It then prints the command that starts the application:
+
+```bash
+./scripts/setup.sh
+set -a; . ./.env; set +a; ./scripts/dev.sh
+```
+
+`scripts/reset-local-data.sh` deletes ALL local database data (Products, Orders, accounts, uploaded media) by removing this repository's Compose container and volume, then starts an empty PostgreSQL; the backend recreates the schema and sample data when it starts. It asks you to type `reset` unless `--yes` is given, needs the local `.env`, and only runs `docker compose` in this repository, so it cannot reach a hosted database.
+
+The `.devcontainer/` folder describes a development container (Ubuntu with Java 25, Node 24.20.0 and Docker-in-Docker so PostgreSQL runs inside the container, ports 5173 and 8080 forwarded) that runs `scripts/setup.sh` after it is created. Open the repository in a dev container from VS Code or GitHub Codespaces, then start the application as above. `scripts/local-scripts-test.sh` tests both scripts with a stub `docker` and runs in CI.
+
 ## PostgreSQL Setup
 
 Start PostgreSQL before the backend. From the repository root, create an ignored local configuration file:
