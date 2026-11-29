@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Pre-commit checks (SS-153): whitespace and EditorConfig basics, secrets, and
+# Prettier and ESLint on staged web files. CI runs the same authority checks;
+# this only catches problems earlier. Enable with: git config core.hooksPath .githooks
+# (scripts/setup.sh does it). Bypass knowingly with: git commit --no-verify
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+echo "pre-commit: whitespace"
+git diff --cached --check || { echo "Fix the whitespace problems above (trailing spaces, conflict markers)." >&2; exit 1; }
+
+blocked="$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)(\.env(\..*)?|.*\.(pem|key|p12|pfx))$' | grep -v -E '\.env\..*example$|(^|/)\.env\.example$' || true)"
+if [[ -n "$blocked" ]]; then
+  printf 'pre-commit: refusing to commit secret-like files:\n%s\n' "$blocked" >&2
+  exit 1
+fi
+
+echo "pre-commit: secrets"
+scripts/scan-secrets.sh
+
+web_files="$(git diff --cached --name-only --diff-filter=ACMR -- 'web/*' | sed 's|^web/||' | grep -E '\.(ts|tsx|js|jsx|mjs|json|css|html|md)$' || true)"
+if [[ -n "$web_files" ]]; then
+  if [[ -x web/node_modules/.bin/prettier ]]; then
+    echo "pre-commit: prettier"
+    # shellcheck disable=SC2086
+    (cd web && ../web/node_modules/.bin/prettier --check $web_files) || { echo "Run: cd web && npm run format" >&2; exit 1; }
+    lint_files="$(echo "$web_files" | grep -E '\.(ts|tsx|js|jsx|mjs)$' || true)"
+    if [[ -n "$lint_files" ]]; then
+      echo "pre-commit: eslint"
+      # shellcheck disable=SC2086
+      (cd web && node_modules/.bin/eslint $lint_files)
+    fi
+  else
+    echo "pre-commit: web dependencies not installed; skipping prettier and eslint (run scripts/setup.sh)"
+  fi
+fi
+echo "pre-commit: ok"
