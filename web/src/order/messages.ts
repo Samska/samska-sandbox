@@ -1,21 +1,24 @@
+import { t } from "../i18n/i18n";
 import { OrderApiError } from "./orderApi";
 
-export const unconfirmedOrderMessage =
-  "We couldn't confirm whether your Order was placed. Try Place order again; it will not be placed twice.";
+/** Read at use time, so it follows the language. */
+export function unconfirmedOrderMessage(): string {
+  return t("orderMessages.unconfirmed");
+}
 
 export function orderErrorMessage(error: unknown): string {
-  if (!(error instanceof OrderApiError)) return unconfirmedOrderMessage;
+  if (!(error instanceof OrderApiError)) return unconfirmedOrderMessage();
   switch (error.kind) {
     case "cart-changed":
-      return "Your Cart changed since you reviewed it. The latest Cart is shown; review it and place the order again.";
+      return t("orderMessages.cartChanged");
     case "out-of-stock":
-      return "An item in your Cart is no longer available in that quantity. No Order was placed. Review your Cart and try again.";
+      return t("orderMessages.outOfStock");
     case "discount-rejected":
-      return "Your discount code can no longer be used. No Order was placed. Review your Cart and try again.";
+      return t("orderMessages.discountRejected");
     case "bad-request":
-      return "The Order request was rejected. No Order was placed.";
+      return t("orderMessages.badRequest");
     default:
-      return unconfirmedOrderMessage;
+      return unconfirmedOrderMessage();
   }
 }
 

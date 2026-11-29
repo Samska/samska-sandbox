@@ -2,6 +2,8 @@ import { useEffect, useState, type KeyboardEvent } from "react";
 import { lineKey, type CartItemResponse } from "./cartApi";
 import { formatAmount } from "../formatAmount";
 import Button from "../ui/Button";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 export default function CartItemRow({
   item,
@@ -14,6 +16,7 @@ export default function CartItemRow({
   onUpdateQuantity: (productId: string, quantity: number, variantId?: string) => Promise<void>;
   onRemoveItem: (productId: string, variantId?: string) => Promise<void>;
 }) {
+  useLanguage();
   const [quantity, setQuantity] = useState(String(item.quantity));
   const [validationError, setValidationError] = useState<string | null>(null);
   const quantityInputId = `cart-quantity-${lineKey(item)}`;
@@ -25,7 +28,7 @@ export default function CartItemRow({
 
   function commitQuantity(nextQuantity: number) {
     if (!Number.isInteger(nextQuantity) || nextQuantity < 1) {
-      setValidationError("Enter a quantity of one or greater.");
+      setValidationError(t("cartItemRow.quantityMin"));
       return;
     }
 
@@ -63,7 +66,9 @@ export default function CartItemRow({
         <div className="grid gap-0.5">
           <h3 className="font-bold leading-snug text-ink">{item.name}</h3>
           {item.variant ? <p className="text-sm text-muted">{item.variant}</p> : null}
-          <p className="text-sm text-muted">{formatAmount(item.unitPrice)} each</p>
+          <p className="text-sm text-muted">
+            {t("cartItemRow.each", { price: formatAmount(item.unitPrice) })}
+          </p>
         </div>
         <Button
           variant="danger"
@@ -74,15 +79,19 @@ export default function CartItemRow({
               : onRemoveItem(item.productId, item.variantId))
           }
           disabled={isPending}
-          aria-label={`Remove ${item.name}${item.variant ? `, ${item.variant}` : ""}`}
+          aria-label={
+            item.variant
+              ? t("cartItemRow.removeVariant", { name: item.name, variant: item.variant })
+              : t("cartItemRow.removeName", { name: item.name })
+          }
         >
-          Remove
+          {t("cartItemRow.remove")}
         </Button>
       </div>
       <div className="flex items-center justify-between gap-3">
         <div className="grid gap-1">
           <label className="sr-only" htmlFor={quantityInputId}>
-            Quantity for {item.name}
+            {t("cartItemRow.quantityFor", { name: item.name })}
             {item.variant ? `, ${item.variant}` : ""}
           </label>
           <div className="inline-flex items-center overflow-hidden rounded-sm border-[1.5px] border-ink">
@@ -91,7 +100,7 @@ export default function CartItemRow({
               className="grid h-10 w-10 place-items-center text-lg font-bold text-ink hover:bg-count-surface"
               onClick={() => commitQuantity(item.quantity - 1)}
               disabled={isPending || item.quantity <= 1}
-              aria-label={`Decrease quantity for ${item.name}`}
+              aria-label={t("cartItemRow.decrease", { name: item.name })}
             >
               &#8722;
             </button>
@@ -115,7 +124,7 @@ export default function CartItemRow({
               className="grid h-10 w-10 place-items-center text-lg font-bold text-ink hover:bg-count-surface"
               onClick={() => commitQuantity(item.quantity + 1)}
               disabled={isPending}
-              aria-label={`Increase quantity for ${item.name}`}
+              aria-label={t("cartItemRow.increase", { name: item.name })}
             >
               +
             </button>
@@ -123,7 +132,7 @@ export default function CartItemRow({
         </div>
         <div className="grid justify-items-end gap-0.5">
           <span className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-muted">
-            Subtotal
+            {t("cartItemRow.subtotal")}
           </span>
           <span className="text-base font-extrabold text-ink">
             {formatAmount(item.lineSubtotal)}

@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { ProductResponse } from "./catalogApi";
 import { productMediaImage, productMediaSource, type MediaImage } from "./mediaCatalog";
 import { productArt, type ProductArtTone } from "./productArt";
+import { useLanguage } from "../i18n/useLanguage";
+import { t } from "../i18n/i18n";
 
 const stageClassName = [
   "bg-media-teal",
@@ -58,6 +60,7 @@ export default function ProductMedia({
   variant: ProductMediaVariant;
   sourceOverride?: string | null;
 }) {
+  useLanguage();
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const source =
     sourceOverride !== undefined ? (sourceOverride ?? undefined) : productMediaSource(product);
@@ -104,7 +107,7 @@ export default function ProductMedia({
       >
         {showMarks ? (
           <span className="absolute left-3 top-3 z-10 rounded-[3px] border-[1.5px] border-ink bg-surface px-1.5 font-mono text-[0.7rem] text-ink">
-            No. {catalogNumber(product.id)}
+            {t("productMedia.number", { number: catalogNumber(product.id) })}
           </span>
         ) : null}
         <svg
@@ -125,7 +128,7 @@ export default function ProductMedia({
     >
       {showMarks ? (
         <span className="absolute left-3 top-3 rounded-[3px] border-[1.5px] border-ink bg-surface px-1.5 font-mono text-[0.7rem] text-ink">
-          No. {catalogNumber(product.id)}
+          {t("productMedia.number", { number: catalogNumber(product.id) })}
         </span>
       ) : null}
       <span

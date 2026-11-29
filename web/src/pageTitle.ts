@@ -1,24 +1,25 @@
-const site = "Samska Store";
+import { t } from "./i18n/i18n";
 
 /** The browser tab title for a path, so tabs and history entries say which screen they are. */
 export function pageTitle(path: string): string {
   const name = screenName(path);
+  const site = t("pageTitle.site");
   return name === null ? site : `${name} · ${site}`;
 }
 
 function screenName(path: string): string | null {
-  if (path === "/checkout") return "Checkout";
-  if (path === "/account") return "Sign in";
-  if (path === "/orders") return "Your orders";
-  if (/^\/orders\/[^/]+$/.test(path)) return "Order tracking";
-  if (path === "/admin/products") return "Admin products";
-  if (path === "/admin/products/new") return "New product";
-  if (/^\/admin\/products\/[^/]+\/edit$/.test(path)) return "Edit product";
-  if (path === "/admin/orders") return "Admin orders";
-  if (path === "/admin/stock") return "Admin stock";
-  if (path === "/admin/discount-codes") return "Discount codes";
-  if (path === "/admin/catalog-csv") return "Catalog CSV";
-  if (path === "/admin/audit-log") return "Audit log";
-  if (path === "/admin/operations") return "Operations";
+  if (path === "/checkout") return t("pageTitle.checkout");
+  if (path === "/account") return t("pageTitle.signIn");
+  if (path === "/orders") return t("pageTitle.yourOrders");
+  if (/^\/orders\/[^/]+$/.test(path)) return t("pageTitle.orderTracking");
+  if (path === "/admin/products") return t("pageTitle.adminProducts");
+  if (path === "/admin/products/new") return t("pageTitle.newProduct");
+  if (/^\/admin\/products\/[^/]+\/edit$/.test(path)) return t("pageTitle.editProduct");
+  if (path === "/admin/orders") return t("pageTitle.adminOrders");
+  if (path === "/admin/stock") return t("pageTitle.adminStock");
+  if (path === "/admin/discount-codes") return t("pageTitle.discountCodes");
+  if (path === "/admin/catalog-csv") return t("pageTitle.catalogCsv");
+  if (path === "/admin/audit-log") return t("pageTitle.auditLog");
+  if (path === "/admin/operations") return t("pageTitle.operations");
   return null;
 }

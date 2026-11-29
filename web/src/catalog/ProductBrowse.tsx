@@ -14,6 +14,8 @@ import StatusMessage from "../ui/StatusMessage";
 import FormField from "../ui/FormField";
 import { formatAmount } from "../formatAmount";
 import Pager from "../ui/Pager";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 export default function ProductBrowse({
   products,
@@ -67,6 +69,7 @@ export default function ProductBrowse({
   onSearchTermChange: (value: string) => void;
   onSearchInputRef: (node: HTMLInputElement | null) => void;
 }) {
+  useLanguage();
   const trimmedTerm = searchTerm.trim();
   const searching = trimmedTerm.length > 0;
   const filtering = searching || category !== "";
@@ -103,21 +106,25 @@ export default function ProductBrowse({
     >
       <div className="grid gap-1.5">
         <p className="font-mono text-[0.75rem] font-medium uppercase tracking-[0.14em] text-muted">
-          Catalog
+          {t("productBrowse.catalog")}
         </p>
         <h1 id="product-browse-heading" className="text-[clamp(2.5rem,7vw,5rem)] text-ink">
-          Products
+          {t("productBrowse.products")}
         </h1>
-        <p className="text-muted">Browse available products for your next order.</p>
+        <p className="text-muted">{t("productBrowse.browseAvailableProductsFor")}</p>
       </div>
       {showSearch ? (
         <div className="grid gap-3 min-[36rem]:grid-cols-[minmax(0,24rem)_auto] min-[36rem]:items-end">
-          <FormField id="market-search" label="Search Products by name" error={null}>
+          <FormField
+            id="market-search"
+            label={t("productBrowse.searchProductsByName")}
+            error={null}
+          >
             {(control) => (
               <input
                 {...control}
                 type="search"
-                placeholder="Search by name"
+                placeholder={t("productBrowse.searchByName")}
                 value={searchTerm}
                 onChange={(event) => onSearchTermChange(event.target.value)}
                 ref={registerSearchInput}
@@ -126,14 +133,18 @@ export default function ProductBrowse({
           </FormField>
           {searchTerm.length > 0 ? (
             <Button variant="secondary" className="justify-self-start" onClick={handleClearSearch}>
-              Clear search
+              {t("productBrowse.clearSearch")}
             </Button>
           ) : null}
         </div>
       ) : null}
       {showSearch ? (
         <div className="grid gap-3">
-          <div role="group" aria-label="Filter by category" className="flex flex-wrap gap-2">
+          <div
+            role="group"
+            aria-label={t("productBrowse.filterByCategory")}
+            className="flex flex-wrap gap-2"
+          >
             {(["", ...productCategories] as const).map((value) => (
               <button
                 key={value || "all"}
@@ -147,7 +158,7 @@ export default function ProductBrowse({
             ))}
           </div>
           <div className="max-w-[16rem]">
-            <FormField id="market-sort" label="Sort by" error={null}>
+            <FormField id="market-sort" label={t("productBrowse.sortBy")} error={null}>
               {(control) => (
                 <select
                   {...control}
@@ -169,38 +180,39 @@ export default function ProductBrowse({
         {countBadge}
         {cartTrigger}
       </div>
-      {isPending ? <StatusMessage tone="neutral">Loading Products...</StatusMessage> : null}
+      {isPending ? (
+        <StatusMessage tone="neutral">{t("productBrowse.loadingProducts")}</StatusMessage>
+      ) : null}
       {error !== null ? (
         <div className="grid gap-3">
           <StatusMessage tone="error">{error}</StatusMessage>
           <Button onClick={onRetry} disabled={isPending}>
-            Retry Products
+            {t("productBrowse.retryProducts")}
           </Button>
         </div>
       ) : null}
       {!isPending && error === null && total === 0 && !filtering && !searchable ? (
         <div className="grid gap-2 rounded-sm border-[1.5px] border-dashed border-ink bg-surface p-6">
-          <p className="font-bold text-ink">No Products are available yet.</p>
-          <p className="text-muted">
-            Create a synthetic Product in Admin to start a First Order journey. New Products will
-            appear here once they exist.
-          </p>
+          <p className="font-bold text-ink">{t("productBrowse.noProductsAreAvailable")}</p>
+          <p className="text-muted">{t("productBrowse.createASyntheticProduct")}</p>
           <a
             className="w-fit font-bold text-brand-dark underline decoration-brand decoration-2 underline-offset-4"
             href="/admin/products/new"
           >
-            Create a synthetic Product
+            {t("productBrowse.createASyntheticProduct2")}
           </a>
         </div>
       ) : null}
       {!isPending && error === null && total === 0 && (filtering || searchable) ? (
         <div className="grid justify-items-start gap-2 rounded-sm border-[1.5px] border-dashed border-ink bg-surface p-6">
           <p className="font-bold text-ink">
-            {searching ? `No Products match "${trimmedTerm}".` : "No Products match these filters."}
+            {searching
+              ? t("productBrowse.noMatchTerm", { term: trimmedTerm })
+              : t("productBrowse.noMatchFilters")}
           </p>
-          <p className="text-muted">Try another search or clear the filters.</p>
+          <p className="text-muted">{t("productBrowse.tryAnotherSearchOr")}</p>
           <Button variant="secondary" onClick={onClearFilters}>
-            Clear filters
+            {t("productBrowse.clearFilters")}
           </Button>
         </div>
       ) : null}
@@ -232,10 +244,10 @@ export default function ProductBrowse({
                   variant="secondary"
                   size="sm"
                   onClick={() => onSelect(product)}
-                  aria-label={`View details for ${product.name}`}
+                  aria-label={t("productBrowse.viewDetailsFor", { name: product.name })}
                   ref={(node) => onViewDetailsRef(product.id, node)}
                 >
-                  Details
+                  {t("productBrowse.details")}
                 </Button>
                 <Button
                   size="sm"
@@ -244,13 +256,12 @@ export default function ProductBrowse({
                     (product.variants?.length ?? 0) > 0 ? onSelect(product) : void onAdd(product)
                   }
                   disabled={isCartPending || isSoldOut(product)}
-                  aria-label={`${isSoldOut(product) ? "Sold out" : (product.variants?.length ?? 0) > 0 ? "Choose options" : "Add to Cart"}: ${product.name}`}
+                  aria-label={t("productBrowse.actionFor", {
+                    action: addActionLabel(product),
+                    name: product.name,
+                  })}
                 >
-                  {isSoldOut(product)
-                    ? "Sold out"
-                    : (product.variants?.length ?? 0) > 0
-                      ? "Choose options"
-                      : "Add to Cart"}
+                  {addActionLabel(product)}
                 </Button>
               </div>
             </li>
@@ -263,9 +274,16 @@ export default function ProductBrowse({
           size={pageSize}
           total={total}
           onPageChange={onPageChange}
-          label="Products pagination"
+          label={t("productBrowse.productsPagination")}
         />
       ) : null}
     </section>
   );
+}
+
+function addActionLabel(product: ProductResponse): string {
+  if (isSoldOut(product)) return t("productBrowse.soldOut");
+  return (product.variants?.length ?? 0) > 0
+    ? t("productBrowse.chooseOptions")
+    : t("productBrowse.addToCart");
 }

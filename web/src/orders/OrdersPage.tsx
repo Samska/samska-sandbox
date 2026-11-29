@@ -15,6 +15,8 @@ import {
 import { formatWhen, statusLabel } from "./shipmentText";
 import StatusPill from "./StatusPill";
 import { ordersPath } from "../journey/routes";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 type Load =
   | { state: "loading" }
@@ -23,6 +25,7 @@ type Load =
 type Filter = ShipmentStatus | "ALL";
 
 export default function OrdersPage() {
+  useLanguage();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [filter, setFilter] = useState<Filter>("ALL");
   const [page, setPage] = useState(1);
@@ -71,23 +74,23 @@ export default function OrdersPage() {
     <section className="grid gap-5">
       <div>
         <p className="font-mono text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-muted">
-          Account
+          {t("ordersPage.account")}
         </p>
         <h1
           ref={headingRef}
           tabIndex={-1}
           className="text-[clamp(2rem,5vw,3.25rem)] font-black uppercase leading-none"
         >
-          Your orders
+          {t("ordersPage.yourOrders")}
         </h1>
       </div>
       <div className="max-w-sm">
-        <FormField id="order-search" label="Search by order number" error={null}>
+        <FormField id="order-search" label={t("ordersPage.searchByOrderNumber")} error={null}>
           {(control) => (
             <input
               {...control}
               type="search"
-              placeholder="SK-000128"
+              placeholder={t("ordersPage.sk000128")}
               value={searchTerm}
               onChange={(event) => {
                 setSearchTerm(event.target.value);
@@ -97,7 +100,11 @@ export default function OrdersPage() {
           )}
         </FormField>
       </div>
-      <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
+      <div
+        role="group"
+        aria-label={t("ordersPage.filterByStatus")}
+        className="flex flex-wrap gap-2"
+      >
         {(["ALL", ...shipmentStatuses] as Filter[]).map((value) => (
           <button
             key={value}
@@ -114,19 +121,17 @@ export default function OrdersPage() {
         ))}
       </div>
       {load.state === "loading" ? (
-        <StatusMessage tone="pending">Loading your orders...</StatusMessage>
+        <StatusMessage tone="pending">{t("ordersPage.loadingYourOrders")}</StatusMessage>
       ) : null}
       {load.state === "error" ? (
         <StatusMessage tone="error">
-          {load.badQuery
-            ? "Enter an order number such as SK-000128."
-            : "Your orders could not be loaded. Reload the page to try again."}
+          {load.badQuery ? t("ordersPage.badQuery") : t("ordersPage.loadFailed")}
         </StatusMessage>
       ) : null}
       {load.state === "ready" && load.orders.length === 0 ? (
         <div className="grid justify-items-start gap-3 rounded-sm border-[1.5px] border-dashed border-ink px-5 py-8">
           <h2 className="text-2xl font-black uppercase">
-            {filtering ? "No orders match" : "No orders yet"}
+            {filtering ? t("ordersPage.noMatch") : t("ordersPage.noneYet")}
           </h2>
           {filtering ? (
             <Button
@@ -136,13 +141,13 @@ export default function OrdersPage() {
                 setPage(1);
               }}
             >
-              Clear filters
+              {t("ordersPage.clearFilters")}
             </Button>
           ) : (
             <>
-              <p className="text-muted">Orders you place appear here.</p>
+              <p className="text-muted">{t("ordersPage.ordersYouPlaceAppear")}</p>
               <a className="font-bold underline" href="/">
-                Browse catalog
+                {t("ordersPage.browseCatalog")}
               </a>
             </>
           )}
@@ -154,13 +159,16 @@ export default function OrdersPage() {
             aria-hidden="true"
             className="hidden grid-cols-[minmax(9rem,1.1fr)_1.4fr_11rem_7rem_5.5rem] gap-3 px-4 font-mono text-[0.7rem] uppercase tracking-[0.1em] text-muted min-[48rem]:grid"
           >
-            <span>Order</span>
-            <span>Placed</span>
-            <span>Status</span>
-            <span className="text-right">Total</span>
+            <span>{t("ordersPage.order")}</span>
+            <span>{t("ordersPage.placed")}</span>
+            <span>{t("ordersPage.status")}</span>
+            <span className="text-right">{t("ordersPage.total")}</span>
             <span />
           </div>
-          <ul aria-label="Your orders, newest first" className="m-0 grid list-none gap-2.5 p-0">
+          <ul
+            aria-label={t("ordersPage.yourOrdersNewestFirst")}
+            className="m-0 grid list-none gap-2.5 p-0"
+          >
             {load.orders.map((order) => (
               <li
                 key={order.orderId}
@@ -181,9 +189,9 @@ export default function OrdersPage() {
                   <a
                     className="inline-flex min-h-10 items-center justify-center rounded-sm border-[1.5px] border-ink bg-surface px-3 font-mono text-[0.75rem] font-semibold uppercase tracking-[0.06em] no-underline hover:bg-ink hover:text-canvas min-[48rem]:order-5"
                     href={`${ordersPath}/${encodeURIComponent(order.orderId)}`}
-                    aria-label={`Track order ${order.orderNumber}`}
+                    aria-label={t("ordersPage.trackOrder", { number: order.orderNumber })}
                   >
-                    Track
+                    {t("ordersPage.track")}
                   </a>
                 </span>
               </li>
@@ -197,7 +205,7 @@ export default function OrdersPage() {
           size={load.size}
           total={load.total}
           onPageChange={setPage}
-          label="Orders pagination"
+          label={t("ordersPage.ordersPagination")}
         />
       ) : null}
     </section>

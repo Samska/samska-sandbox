@@ -5,6 +5,8 @@ import StatusMessage from "../ui/StatusMessage";
 import { getShipment, OrdersApiError, type Shipment } from "./ordersApi";
 import { formatWhen, statusHeadline, stepLabel } from "./shipmentText";
 import StatusPill from "./StatusPill";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 type Load =
   | { state: "loading" }
@@ -13,6 +15,7 @@ type Load =
   | { state: "ready"; shipment: Shipment };
 
 export default function TrackingPage({ orderId }: { orderId: string }) {
+  useLanguage();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [checking, setChecking] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -47,18 +50,18 @@ export default function TrackingPage({ orderId }: { orderId: string }) {
   }, [load.state]);
 
   if (load.state === "loading") {
-    return <StatusMessage tone="pending">Loading tracking...</StatusMessage>;
+    return <StatusMessage tone="pending">{t("trackingPage.loadingTracking")}</StatusMessage>;
   }
 
   if (load.state === "missing") {
     return (
       <section className="grid gap-3">
         <h1 ref={headingRef} tabIndex={-1} className="text-4xl font-black uppercase">
-          Order not found
+          {t("trackingPage.orderNotFound")}
         </h1>
-        <p>This order does not exist for your account.</p>
+        <p>{t("trackingPage.thisOrderDoesNot")}</p>
         <a className="font-bold underline" href="/orders">
-          Back to your orders
+          {t("trackingPage.backToYourOrders")}
         </a>
       </section>
     );
@@ -68,11 +71,11 @@ export default function TrackingPage({ orderId }: { orderId: string }) {
     return (
       <section className="grid gap-3">
         <h1 ref={headingRef} tabIndex={-1} className="text-4xl font-black uppercase">
-          Tracking unavailable
+          {t("trackingPage.trackingUnavailable")}
         </h1>
-        <StatusMessage tone="error">Tracking could not be loaded.</StatusMessage>
+        <StatusMessage tone="error">{t("trackingPage.trackingCouldNotBe")}</StatusMessage>
         <div>
-          <Button onClick={refresh}>Try again</Button>
+          <Button onClick={refresh}>{t("trackingPage.tryAgain")}</Button>
         </div>
       </section>
     );
@@ -85,7 +88,7 @@ export default function TrackingPage({ orderId }: { orderId: string }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-mono text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-muted">
-            Order {ready.orderNumber}
+            {t("trackingPage.orderNumber", { number: ready.orderNumber })}
           </p>
           <h1
             ref={headingRef}
@@ -98,8 +101,8 @@ export default function TrackingPage({ orderId }: { orderId: string }) {
         <StatusPill status={ready.status} />
       </div>
       <section className="grid max-w-xl content-start gap-4 rounded-sm border-[1.5px] border-ink bg-surface p-5">
-        <h2 className="text-2xl font-black uppercase">Progress</h2>
-        <ol aria-label="Order history" className="m-0 grid list-none gap-3 p-0">
+        <h2 className="text-2xl font-black uppercase">{t("trackingPage.progress")}</h2>
+        <ol aria-label={t("trackingPage.orderHistory")} className="m-0 grid list-none gap-3 p-0">
           {ready.steps.map((step, index) => (
             <li
               key={`${step.code}-${index}`}
@@ -130,14 +133,14 @@ export default function TrackingPage({ orderId }: { orderId: string }) {
             </li>
           ))}
         </ol>
-        <p className="text-sm text-muted">The store updates this when each step happens.</p>
+        <p className="text-sm text-muted">{t("trackingPage.theStoreUpdatesThis")}</p>
         <ShipTo address={ready.shippingAddress} note={ready.note} headingLevel="h3" />
         <div className="flex flex-wrap gap-3">
           <Button variant="secondary" size="sm" onClick={refresh} disabled={checking}>
-            {checking ? "Checking..." : "Check again"}
+            {checking ? t("trackingPage.checking") : t("trackingPage.checkAgain")}
           </Button>
           <a className="inline-flex min-h-10 items-center font-bold underline" href="/orders">
-            All orders
+            {t("trackingPage.allOrders")}
           </a>
         </div>
       </section>

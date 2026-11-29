@@ -6,6 +6,8 @@ import {
   type AddressField,
   type ShippingAddress,
 } from "../order/address";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 const fields: { field: AddressField; autoComplete: string }[] = [
   { field: "fullName", autoComplete: "name" },
@@ -34,13 +36,14 @@ export default function ShippingForm({
   onAddressChange: (address: ShippingAddress) => void;
   onNoteChange: (note: string) => void;
 }) {
+  useLanguage();
   return (
     <fieldset className="m-0 grid min-w-0 gap-3 border-0 p-0">
-      <legend className="mb-1 text-lg font-bold leading-[1.15] text-ink">Shipping address</legend>
+      <legend className="mb-1 text-lg font-bold leading-[1.15] text-ink">
+        {t("shippingForm.shippingAddress")}
+      </legend>
       <p className="m-0 text-sm text-muted">
-        {remembered
-          ? "Remembered from your last order. Change it any time."
-          : "Use a made-up address. Nothing is shipped."}
+        {remembered ? t("shippingForm.remembered") : t("shippingForm.madeUp")}
       </p>
       <div className="grid gap-3 min-[40rem]:grid-cols-2">
         {fields.map(({ field, autoComplete }) => (
@@ -64,7 +67,11 @@ export default function ShippingForm({
           </FormField>
         ))}
       </div>
-      <FormField id="checkout-note" label="Order note (optional)" error={errors.note ?? null}>
+      <FormField
+        id="checkout-note"
+        label={t("shippingForm.orderNoteOptional")}
+        error={errors.note ?? null}
+      >
         {(control) => (
           <textarea
             {...control}
@@ -76,7 +83,9 @@ export default function ShippingForm({
           />
         )}
       </FormField>
-      <p className="m-0 text-sm text-muted">Up to {noteMaxLength} characters.</p>
+      <p className="m-0 text-sm text-muted">
+        {t("shippingForm.upToCharacters", { count: noteMaxLength })}
+      </p>
     </fieldset>
   );
 }
