@@ -44,6 +44,11 @@ class DiscountOrderTest {
         return JsonPath.read(reply.body(), "$.id");
     }
 
+    private static int used(String list, String code) {
+        java.util.List<Integer> found = JsonPath.read(list, "$[?(@.code=='" + code + "')].used");
+        return found.get(0);
+    }
+
     private static String newCode() {
         return "T" + UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase();
     }
@@ -87,7 +92,7 @@ class DiscountOrderTest {
         var cart = shopper.get("/api/cart").body();
         assertThat((Object) JsonPath.read(cart, "$.discountCode")).isNull();
         var list = admin.get("/api/admin/discount-codes").body();
-        assertThat((int) JsonPath.read(list, "$[?(@.code=='" + code + "')].used[0]")).isEqualTo(1);
+        assertThat(used(list, code)).isEqualTo(1);
     }
 
     @Test
@@ -108,7 +113,7 @@ class DiscountOrderTest {
         assertThat(rejected.status()).isEqualTo(409);
         assertThat((String) JsonPath.read(rejected.body(), "$.code")).isEqualTo("discount-used-up");
         var list = admin.get("/api/admin/discount-codes").body();
-        assertThat((int) JsonPath.read(list, "$[?(@.code=='" + code + "')].used[0]")).isEqualTo(1);
+        assertThat(used(list, code)).isEqualTo(1);
     }
 
     @Test
@@ -125,7 +130,7 @@ class DiscountOrderTest {
                 .isEqualTo(200);
 
         var list = admin.get("/api/admin/discount-codes").body();
-        assertThat((int) JsonPath.read(list, "$[?(@.code=='" + code + "')].used[0]")).isEqualTo(1);
+        assertThat(used(list, code)).isEqualTo(1);
     }
 
     @Test
