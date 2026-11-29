@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.github.samska.sandbox.cart.application.CartApplicationService;
@@ -35,18 +36,21 @@ public class CartController {
 
     @PostMapping("/items")
     public CartResponse addItem(@RequestBody AddCartItemRequest request) {
-        return CartResponse.from(catalogCartCoordinator.addItem(request.productId(), request.quantity()));
+        return CartResponse.from(catalogCartCoordinator.addItem(request.productId(), request.variantId(), request.quantity()));
     }
 
     @PatchMapping("/items/{productId}")
     public CartResponse updateQuantity(
             @PathVariable UUID productId,
+            @RequestParam(name = "variantId", required = false) UUID variantId,
             @RequestBody UpdateCartItemRequest request) {
-        return CartResponse.from(cartApplicationService.updateQuantity(productId, request.quantity()));
+        return CartResponse.from(cartApplicationService.updateQuantity(productId, variantId, request.quantity()));
     }
 
     @DeleteMapping("/items/{productId}")
-    public CartResponse removeItem(@PathVariable UUID productId) {
-        return CartResponse.from(cartApplicationService.removeItem(productId));
+    public CartResponse removeItem(
+            @PathVariable UUID productId,
+            @RequestParam(name = "variantId", required = false) UUID variantId) {
+        return CartResponse.from(cartApplicationService.removeItem(productId, variantId));
     }
 }

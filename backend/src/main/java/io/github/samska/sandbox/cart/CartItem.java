@@ -2,7 +2,13 @@ package io.github.samska.sandbox.cart;
 
 import java.math.BigDecimal;
 
-public record CartItem(ProductReference product, String name, BigDecimal unitPrice, Quantity quantity) {
+/** {@code variantLabel} names the chosen variant (such as "M / Signal"); null for a Product without variants. */
+public record CartItem(
+        ProductReference product, String name, BigDecimal unitPrice, Quantity quantity, String variantLabel) {
+
+    public CartItem(ProductReference product, String name, BigDecimal unitPrice, Quantity quantity) {
+        this(product, name, unitPrice, quantity, null);
+    }
 
     public CartItem {
         if (product == null) {
@@ -20,7 +26,7 @@ public record CartItem(ProductReference product, String name, BigDecimal unitPri
     }
 
     public CartItem withQuantity(Quantity newQuantity) {
-        return new CartItem(product, name, unitPrice, newQuantity);
+        return new CartItem(product, name, unitPrice, newQuantity, variantLabel);
     }
 
     public CartItem addQuantity(Quantity additionalQuantity) {

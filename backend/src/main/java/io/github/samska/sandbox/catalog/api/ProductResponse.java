@@ -13,10 +13,17 @@ import io.github.samska.sandbox.catalog.Product;
  */
 public record ProductResponse(
         UUID id, String name, String description, BigDecimal price, String mediaKey, UUID uploadedMediaId,
-        int stock, String category, boolean lowStock, List<UUID> imageIds) {
+        int stock, String category, boolean lowStock, List<UUID> imageIds, List<VariantResponse> variants) {
 
     public static ProductResponse from(
             Product product, UUID uploadedMediaId, List<UUID> imageIds, int stock, int lowStockThreshold) {
+        return from(product, uploadedMediaId, imageIds, stock, lowStockThreshold, List.of());
+    }
+
+    /** For a Product with variants, {@code stock} is the sum over its variants. */
+    public static ProductResponse from(
+            Product product, UUID uploadedMediaId, List<UUID> imageIds, int stock, int lowStockThreshold,
+            List<VariantResponse> variants) {
         return new ProductResponse(
                 product.id().value(),
                 product.name(),
@@ -27,6 +34,7 @@ public record ProductResponse(
                 stock,
                 product.category(),
                 stock > 0 && stock <= lowStockThreshold,
-                imageIds);
+                imageIds,
+                variants);
     }
 }

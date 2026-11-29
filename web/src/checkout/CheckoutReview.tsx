@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { CartResponse } from "../cart/cartApi";
+import { lineKey, type CartResponse } from "../cart/cartApi";
 import CartItemRow from "../cart/CartItemRow";
 import { formatAmount } from "../formatAmount";
 import Button from "../ui/Button";
@@ -37,8 +37,8 @@ export default function CheckoutReview({
 }: {
   cart: CartResponse;
   onBack: () => void;
-  onUpdateQuantity: (productId: string, quantity: number) => Promise<void>;
-  onRemoveItem: (productId: string) => Promise<void>;
+  onUpdateQuantity: (productId: string, quantity: number, variantId?: string) => Promise<void>;
+  onRemoveItem: (productId: string, variantId?: string) => Promise<void>;
   isPending: boolean;
   error: string | null;
   onRetry: () => void;
@@ -122,7 +122,7 @@ export default function CheckoutReview({
 
     mutationIntentRef.current = null;
 
-    const itemStillExists = cart.items.some((item) => item.productId === intent.productId);
+    const itemStillExists = cart.items.some((item) => lineKey(item) === intent.productId);
 
     if (intent.kind === "remove" && !itemStillExists) {
       if (cart.items.length === 0) {
@@ -149,7 +149,7 @@ export default function CheckoutReview({
     return {
       kind,
       productId,
-      order: cart.items.map((item) => item.productId),
+      order: cart.items.map((item) => lineKey(item)),
       control:
         activeElement instanceof HTMLElement && sectionRef.current?.contains(activeElement)
           ? activeElement
@@ -158,16 +158,19 @@ export default function CheckoutReview({
     };
   }
 
-  function handleUpdateQuantity(productId: string, quantity: number) {
-    mutationIntentRef.current = captureIntent("quantity", productId);
+  // The intent tracks a line by its key, which is the variant's ID when the line has one.
+  function handleUpdateQuantity(productId: string, quantity: number, variantId?: string) {
+    mutationIntentRef.current = captureIntent("quantity", variantId ?? productId);
 
-    return onUpdateQuantity(productId, quantity);
+    return variantId === undefined
+      ? onUpdateQuantity(productId, quantity)
+      : onUpdateQuantity(productId, quantity, variantId);
   }
 
-  function handleRemoveItem(productId: string) {
-    mutationIntentRef.current = captureIntent("remove", productId);
+  function handleRemoveItem(productId: string, variantId?: string) {
+    mutationIntentRef.current = captureIntent("remove", variantId ?? productId);
 
-    return onRemoveItem(productId);
+    return variantId === undefined ? onRemoveItem(productId) : onRemoveItem(productId, variantId);
   }
 
   return (
@@ -233,7 +236,7 @@ export default function CheckoutReview({
             >
               {cart.items.map((item) => (
                 <CartItemRow
-                  key={item.productId}
+                  key={lineKey(item)}
                   item={item}
                   isPending={controlsDisabled}
                   onUpdateQuantity={handleUpdateQuantity}

@@ -25,9 +25,13 @@ public class CatalogCartCoordinator {
     }
 
     public Cart addItem(UUID productId, Integer quantity) {
+        return addItem(productId, null, quantity);
+    }
+
+    public Cart addItem(UUID productId, UUID variantId, Integer quantity) {
         lock.lock();
         try {
-            return cartApplicationService.addItem(productId, quantity);
+            return cartApplicationService.addItem(productId, variantId, quantity);
         } finally {
             lock.unlock();
         }

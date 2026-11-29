@@ -15,6 +15,14 @@ import ProductFields, {
 } from "./ProductFields";
 import ProductGallerySection from "./ProductGallerySection";
 import ProductImageSection from "./ProductImageSection";
+import ProductVariantsSection from "./ProductVariantsSection";
+import {
+  rowsFrom,
+  rowsToRequest,
+  validateRows,
+  type VariantRow,
+  type VariantRowError,
+} from "./variantRows";
 import useFilePreview from "./useFilePreview";
 import Button from "../ui/Button";
 import StatusMessage from "../ui/StatusMessage";
@@ -36,6 +44,8 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
     description: "",
     price: "",
   });
+  const [variantRows, setVariantRows] = useState<VariantRow[]>([]);
+  const [variantError, setVariantError] = useState<VariantRowError | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const previewUrl = useFilePreview(selectedFile);
   const [removalStaged, setRemovalStaged] = useState(false);
@@ -52,6 +62,21 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
   useEffect(() => {
     void loadProduct();
   }, [productId]);
+
+  // Rows follow the saved variants; a change that leaves them alone (such as a gallery edit) keeps unsaved rows.
+  const savedVariants = JSON.stringify(product?.variants ?? []);
+  useEffect(() => {
+    setVariantRows(rowsFrom(product?.variants));
+    setVariantError(null);
+  }, [savedVariants]);
+
+  useEffect(() => {
+    if (variantError !== null) {
+      const row = variantRows.find((candidate) => candidate.key === variantError.key);
+      const suffix = variantError.field === "priceDelta" ? "delta" : variantError.field;
+      document.getElementById(`admin-variant-${row?.key}-${suffix}`)?.focus();
+    }
+  }, [variantError]);
 
   useEffect(() => {
     if (fieldError !== null) {
@@ -143,6 +168,14 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
       return;
     }
 
+    const problem =
+      product.variants === undefined ? null : validateRows(variantRows, Number(submitted.price));
+    setVariantError(problem);
+
+    if (problem !== null) {
+      return;
+    }
+
     setFieldError(null);
 
     if (pendingMedia !== null && fieldsMatch(product, submitted)) {
@@ -172,6 +205,7 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
         price: Number(submitted.price),
         mediaKey: product.mediaKey,
         category: categoryToSend(submitted),
+        ...(product.variants === undefined ? {} : { variants: rowsToRequest(variantRows) }),
         ...(stockToSend(submitted) === undefined ? {} : { stock: stockToSend(submitted) }),
       });
     } catch (caughtError) {
@@ -466,6 +500,14 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
             disabled={isSaving}
           />
         </div>
+        {product.variants !== undefined ? (
+          <ProductVariantsSection
+            rows={variantRows}
+            onChange={setVariantRows}
+            error={variantError}
+            disabled={isSaving}
+          />
+        ) : null}
         <ProductImageSection
           idPrefix="admin-edit"
           mode="edit"

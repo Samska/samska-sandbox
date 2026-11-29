@@ -57,7 +57,7 @@ export default function AdminStock() {
     Promise.all([listAllProducts(), getLowStockThreshold()]).then(
       ([products, threshold]) => {
         if (active) {
-          setLoad({ state: "ready", products, threshold });
+          setLoad({ state: "ready", products: products.flatMap(stockItems), threshold });
         }
       },
       () => {
@@ -278,6 +278,27 @@ export default function AdminStock() {
       ) : null}
     </section>
   );
+}
+
+/**
+ * A Product with variants keeps no stock of its own: each variant is listed (and adjusted, and has its history)
+ * as its own row, under the variant's ID. A Product without variants is one row.
+ */
+function stockItems(product: ProductResponse): ProductResponse[] {
+  const variants = product.variants ?? [];
+
+  if (variants.length === 0) {
+    return [product];
+  }
+
+  return variants.map((variant) => ({
+    ...product,
+    id: variant.id,
+    name: `${product.name} · ${variant.size} / ${variant.colour}`,
+    stock: variant.stock,
+    lowStock: variant.lowStock,
+    variants: [],
+  }));
 }
 
 function withStock(product: ProductResponse, stock: number, threshold: number): ProductResponse {

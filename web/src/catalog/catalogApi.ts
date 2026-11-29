@@ -23,6 +23,26 @@ export function isProductSort(value: unknown): value is ProductSort {
   return productSorts.some((sort) => sort === value);
 }
 
+/** One size and colour of a Product (SS-135). {@code price} already includes the {@code priceDelta}. */
+export interface VariantResponse {
+  id: string;
+  size: string;
+  colour: string;
+  priceDelta: number;
+  price: number;
+  stock: number;
+  lowStock: boolean;
+}
+
+/** A variant as the Product form submits it: no {@code id} for a new one; the stock is its units on hand. */
+export interface VariantRequest {
+  id?: string;
+  size: string;
+  colour: string;
+  priceDelta: number;
+  stock: number;
+}
+
 export interface CreateProductRequest {
   name: string;
   description: string;
@@ -30,6 +50,8 @@ export interface CreateProductRequest {
   mediaKey: string | null;
   stock?: number;
   category?: ProductCategory | null;
+  /** Omitted leaves the variants as they are; a list (even an empty one) replaces them all. */
+  variants?: VariantRequest[];
 }
 
 export interface ProductResponse {
@@ -47,6 +69,8 @@ export interface ProductResponse {
   category?: ProductCategory | null;
   /** True when few units are left (above zero, within the store's low-stock threshold); SS-132. */
   lowStock?: boolean;
+  /** The variants to choose from, empty for a Product without any (SS-135). Absent from older servers. */
+  variants?: VariantResponse[];
 }
 
 export type CatalogApiErrorKind =
@@ -302,6 +326,27 @@ function errorKindFor(status: number): CatalogApiErrorKind {
   return "server";
 }
 
+function isVariantResponse(value: unknown): value is VariantResponse {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  const variant = value as Record<string, unknown>;
+
+  return (
+    Object.keys(variant).length === 7 &&
+    typeof variant.lowStock === "boolean" &&
+    typeof variant.id === "string" &&
+    typeof variant.size === "string" &&
+    typeof variant.colour === "string" &&
+    typeof variant.priceDelta === "number" &&
+    typeof variant.price === "number" &&
+    Number.isFinite(variant.price) &&
+    Number.isInteger(variant.stock) &&
+    (variant.stock as number) >= 0
+  );
+}
+
 function isProductResponse(value: unknown): value is ProductResponse {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return false;
@@ -314,6 +359,7 @@ function isProductResponse(value: unknown): value is ProductResponse {
   const hasCategory = keys.includes("category");
   const hasLowStock = keys.includes("lowStock");
   const hasImages = keys.includes("imageIds");
+  const hasVariants = keys.includes("variants");
 
   return (
     keys.length ===
@@ -321,7 +367,10 @@ function isProductResponse(value: unknown): value is ProductResponse {
         (hasStock ? 1 : 0) +
         (hasCategory ? 1 : 0) +
         (hasLowStock ? 1 : 0) +
-        (hasImages ? 1 : 0) &&
+        (hasImages ? 1 : 0) +
+        (hasVariants ? 1 : 0) &&
+    (!hasVariants ||
+      (Array.isArray(product.variants) && product.variants.every(isVariantResponse))) &&
     (!hasImages ||
       (Array.isArray(product.imageIds) &&
         product.imageIds.every((imageId) => typeof imageId === "string"))) &&

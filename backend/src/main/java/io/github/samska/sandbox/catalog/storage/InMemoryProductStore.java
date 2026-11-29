@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 
 import io.github.samska.sandbox.catalog.Product;
 import io.github.samska.sandbox.catalog.ProductId;
+import io.github.samska.sandbox.catalog.Variant;
 import io.github.samska.sandbox.catalog.application.DuplicateProductIdException;
 import io.github.samska.sandbox.catalog.application.MediaChange;
 import io.github.samska.sandbox.catalog.application.MediaChangeResult;
@@ -36,6 +37,7 @@ public class InMemoryProductStore implements ProductStore {
     private final long maxTotalMediaBytes;
     private final ReentrantLock lock = new ReentrantLock();
     private final Map<ProductId, StoredProduct> products = new LinkedHashMap<>();
+    private final Map<ProductId, List<Variant>> variants = new java.util.HashMap<>();
     private long totalMediaBytes;
 
     public InMemoryProductStore(
@@ -81,6 +83,7 @@ public class InMemoryProductStore implements ProductStore {
                 return false;
             }
 
+            variants.remove(id);
             totalMediaBytes -= removed.mediaByteLength();
             return true;
         } finally {
@@ -300,6 +303,47 @@ public class InMemoryProductStore implements ProductStore {
             return new ProductSnapshot(
                     product, primary == null ? null : primary.id(), primary,
                     images.stream().map(UploadedMedia::id).toList());
+        }
+    }
+
+    @Override
+    public List<Variant> variantsOf(ProductId id) {
+        lock.lock();
+        try {
+            return variants.getOrDefault(id, List.of());
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    @Override
+    public Map<UUID, List<Variant>> variantsOf(Collection<UUID> productIds) {
+        lock.lock();
+        try {
+            var result = new LinkedHashMap<UUID, List<Variant>>();
+            for (var productId : productIds) {
+                var found = variants.get(new ProductId(productId));
+                if (found != null && !found.isEmpty()) {
+                    result.put(productId, found);
+                }
+            }
+            return result;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    @Override
+    public void replaceVariants(ProductId id, List<Variant> replacement) {
+        lock.lock();
+        try {
+            if (replacement.isEmpty()) {
+                variants.remove(id);
+            } else {
+                variants.put(id, List.copyOf(replacement));
+            }
+        } finally {
+            lock.unlock();
         }
     }
 }

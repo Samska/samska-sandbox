@@ -1,5 +1,5 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
-import type { CartItemResponse } from "./cartApi";
+import { lineKey, type CartItemResponse } from "./cartApi";
 import { formatAmount } from "../formatAmount";
 import Button from "../ui/Button";
 
@@ -11,12 +11,12 @@ export default function CartItemRow({
 }: {
   item: CartItemResponse;
   isPending: boolean;
-  onUpdateQuantity: (productId: string, quantity: number) => Promise<void>;
-  onRemoveItem: (productId: string) => Promise<void>;
+  onUpdateQuantity: (productId: string, quantity: number, variantId?: string) => Promise<void>;
+  onRemoveItem: (productId: string, variantId?: string) => Promise<void>;
 }) {
   const [quantity, setQuantity] = useState(String(item.quantity));
   const [validationError, setValidationError] = useState<string | null>(null);
-  const quantityInputId = `cart-quantity-${item.productId}`;
+  const quantityInputId = `cart-quantity-${lineKey(item)}`;
   const quantityErrorId = `${quantityInputId}-error`;
 
   useEffect(() => {
@@ -36,7 +36,9 @@ export default function CartItemRow({
       return;
     }
 
-    void onUpdateQuantity(item.productId, nextQuantity);
+    void (!item.variantId
+      ? onUpdateQuantity(item.productId, nextQuantity)
+      : onUpdateQuantity(item.productId, nextQuantity, item.variantId));
   }
 
   function handleQuantityKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -53,21 +55,26 @@ export default function CartItemRow({
 
   return (
     <li
-      data-cart-item={item.productId}
+      data-cart-item={lineKey(item)}
       tabIndex={-1}
       className="grid gap-3 rounded-sm border-[1.5px] border-ink bg-surface p-3.5"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="grid gap-0.5">
           <h3 className="font-bold leading-snug text-ink">{item.name}</h3>
+          {item.variant ? <p className="text-sm text-muted">{item.variant}</p> : null}
           <p className="text-sm text-muted">{formatAmount(item.unitPrice)} each</p>
         </div>
         <Button
           variant="danger"
           size="sm"
-          onClick={() => void onRemoveItem(item.productId)}
+          onClick={() =>
+            void (!item.variantId
+              ? onRemoveItem(item.productId)
+              : onRemoveItem(item.productId, item.variantId))
+          }
           disabled={isPending}
-          aria-label={`Remove ${item.name}`}
+          aria-label={`Remove ${item.name}${item.variant ? `, ${item.variant}` : ""}`}
         >
           Remove
         </Button>
@@ -76,6 +83,7 @@ export default function CartItemRow({
         <div className="grid gap-1">
           <label className="sr-only" htmlFor={quantityInputId}>
             Quantity for {item.name}
+            {item.variant ? `, ${item.variant}` : ""}
           </label>
           <div className="inline-flex items-center overflow-hidden rounded-sm border-[1.5px] border-ink">
             <button

@@ -92,6 +92,7 @@ Human engineering review remains required where the workflow calls for it. Engin
 | [ss-131-printable-receipt.md](ss-131-printable-receipt.md) | Print stylesheets, forcing a light print theme, and testing print media in Playwright. |
 | [ss-132-stock-history.md](ss-132-stock-history.md) | Writing history in the same transaction, row locks, and histories without foreign keys. |
 | [ss-133-product-gallery.md](ss-133-product-gallery.md) | Growing one image into many compatibly, deferred unique constraints, and validating a whole list. |
+| [ss-135-product-variants.md](ss-135-product-variants.md) | Adding a dimension by reusing ID-keyed stock, line identity with a nullable column, and updating a list by ID. |
 | [ss-094-remove-demo-reset.md](ss-094-remove-demo-reset.md) | Retiring a capability when its context changes, and nginx header inheritance. |
 | [ss-081-demo-sample-products.md](ss-081-demo-sample-products.md) | Idempotent seeding of demo data and why it must not overwrite existing data. |
 | [ss-080-web-dns-resolver.md](ss-080-web-dns-resolver.md) | Why the web image must use the platform's DNS resolver, and how it was verified. |

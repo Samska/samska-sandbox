@@ -61,17 +61,20 @@ public class JdbcCartStore implements CartStore {
                 .orElse(0L);
 
         List<CartItem> items = jdbc.sql("""
-                        SELECT product_id, name, unit_price, quantity
+                        SELECT product_id, variant_id, variant_label, name, unit_price, quantity
                         FROM cart_items
                         WHERE owner_id = :ownerId
                         ORDER BY line_number
                         """)
                 .param("ownerId", currentAccount.id())
                 .query((resultSet, rowNumber) -> new CartItem(
-                        new ProductReference(resultSet.getObject("product_id", java.util.UUID.class)),
+                        new ProductReference(
+                                resultSet.getObject("product_id", java.util.UUID.class),
+                                resultSet.getObject("variant_id", java.util.UUID.class)),
                         resultSet.getString("name"),
                         resultSet.getBigDecimal("unit_price"),
-                        new Quantity(resultSet.getInt("quantity"))))
+                        new Quantity(resultSet.getInt("quantity")),
+                        resultSet.getString("variant_label")))
                 .list();
 
         return Cart.restore(items, revision);
@@ -85,12 +88,14 @@ public class JdbcCartStore implements CartStore {
         int lineNumber = 1;
         for (var item : items) {
             jdbc.sql("""
-                            INSERT INTO cart_items (owner_id, line_number, product_id, name, unit_price, quantity)
-                            VALUES (:ownerId, :lineNumber, :productId, :name, :unitPrice, :quantity)
+                            INSERT INTO cart_items (owner_id, line_number, product_id, variant_id, variant_label, name, unit_price, quantity)
+                            VALUES (:ownerId, :lineNumber, :productId, :variantId, :variantLabel, :name, :unitPrice, :quantity)
                             """)
                     .param("ownerId", currentAccount.id())
                     .param("lineNumber", lineNumber)
                     .param("productId", item.product().value())
+                    .param("variantId", item.product().variantId(), java.sql.Types.OTHER)
+                    .param("variantLabel", item.variantLabel(), java.sql.Types.VARCHAR)
                     .param("name", item.name())
                     .param("unitPrice", item.unitPrice())
                     .param("quantity", item.quantity().value())

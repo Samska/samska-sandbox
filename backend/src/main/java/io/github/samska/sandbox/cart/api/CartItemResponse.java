@@ -10,7 +10,9 @@ public record CartItemResponse(
         String name,
         int quantity,
         BigDecimal unitPrice,
-        BigDecimal lineSubtotal) {
+        BigDecimal lineSubtotal,
+        UUID variantId,
+        String variant) {
 
     public static CartItemResponse from(CartItem item) {
         return new CartItemResponse(
@@ -18,6 +20,8 @@ public record CartItemResponse(
                 item.name(),
                 item.quantity().value(),
                 item.unitPrice(),
-                item.lineSubtotal());
+                item.lineSubtotal(),
+                item.product().variantId(),
+                item.variantLabel());
     }
 }

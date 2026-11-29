@@ -6,6 +6,8 @@ export interface OrderItemResponse {
   unitPrice: number;
   quantity: number;
   lineSubtotal: number;
+  /** The chosen variant, such as "M / Signal" (SS-135); null or absent for a Product without variants. */
+  variant?: string | null;
 }
 
 export interface OrderResponse {
@@ -136,7 +138,8 @@ function isItem(value: unknown): value is OrderItemResponse {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const item = value as Record<string, unknown>;
   return (
-    Object.keys(item).length === 5 &&
+    Object.keys(item).length === ("variant" in item ? 6 : 5) &&
+    (item.variant === undefined || item.variant === null || typeof item.variant === "string") &&
     typeof item.productId === "string" &&
     typeof item.name === "string" &&
     item.name.length > 0 &&

@@ -206,4 +206,41 @@ describe("CartPanel", () => {
 
     expect(screen.queryByRole("button", { name: "Checkout" })).not.toBeInTheDocument();
   });
+
+  it("names the variant on its line and reports it when the line changes", () => {
+    const onUpdateQuantity = vi.fn(() => Promise.resolve());
+    const onRemoveItem = vi.fn(() => Promise.resolve());
+    const withVariant: CartResponse = {
+      items: [
+        {
+          productId: "p1",
+          variantId: "v1",
+          variant: "L / Navy",
+          name: "Field Tee",
+          quantity: 1,
+          unitPrice: 22,
+          lineSubtotal: 22,
+        },
+      ],
+      total: 22,
+      revision: 2,
+    };
+    render(
+      <CartPanel
+        cart={withVariant}
+        isPending={false}
+        error={null}
+        onRetry={vi.fn()}
+        onUpdateQuantity={onUpdateQuantity}
+        onRemoveItem={onRemoveItem}
+      />,
+    );
+
+    expect(screen.getByText("L / Navy")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Quantity/), { target: { value: "2" } });
+    fireEvent.keyDown(screen.getByLabelText(/Quantity/), { key: "Enter" });
+    expect(onUpdateQuantity).toHaveBeenCalledWith("p1", 2, "v1");
+    fireEvent.click(screen.getByRole("button", { name: "Remove Field Tee, L / Navy" }));
+    expect(onRemoveItem).toHaveBeenCalledWith("p1", "v1");
+  });
 });

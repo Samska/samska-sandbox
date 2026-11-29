@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import StockBadge, { isSoldOut } from "./StockBadge";
-import type { ProductResponse } from "./catalogApi";
+import type { ProductResponse, VariantResponse } from "./catalogApi";
 import ProductMedia from "./ProductMedia";
 import { productImageSource } from "./mediaCatalog";
 import Button from "../ui/Button";
@@ -16,13 +16,26 @@ export default function ProductDetail({
   product: ProductResponse;
   isCartPending: boolean;
   onBack: () => void;
-  onAdd: (product: ProductResponse) => Promise<void>;
+  onAdd: (product: ProductResponse, variantId?: string) => Promise<void>;
   cartTrigger: ReactNode;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const images = product.imageIds ?? [];
   const [selected, setSelected] = useState(0);
   const shown = Math.min(selected, Math.max(images.length - 1, 0));
+  const variants = product.variants ?? [];
+  const sizes = [...new Set(variants.map((variant) => variant.size))];
+  const colours = [...new Set(variants.map((variant) => variant.colour))];
+  const [size, setSize] = useState<string | null>(null);
+  const [colour, setColour] = useState<string | null>(null);
+  const [choiceError, setChoiceError] = useState<string | null>(null);
+  const chosen = variants.find((variant) => variant.size === size && variant.colour === colour);
+  // What the buyer sees follows the chosen variant: its price and its stock.
+  const shownProduct: ProductResponse =
+    chosen === undefined
+      ? product
+      : { ...product, price: chosen.price, stock: chosen.stock, lowStock: chosen.lowStock };
+  const soldOut = isSoldOut(shownProduct);
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -95,22 +108,128 @@ export default function ProductDetail({
               Price
             </span>
             <span className="font-mono text-3xl font-semibold text-ink">
-              {formatAmount(product.price)}
+              {formatAmount(shownProduct.price)}
             </span>
           </div>
+          {variants.length > 0 ? (
+            <div className="grid gap-3">
+              <OptionGroup
+                label="Size"
+                options={sizes}
+                selected={size}
+                isUnavailable={(option) => unavailable(variants, "size", option, colour)}
+                onChoose={(option) => {
+                  setSize(option);
+                  setChoiceError(null);
+                }}
+              />
+              <OptionGroup
+                label="Colour"
+                options={colours}
+                selected={colour}
+                isUnavailable={(option) => unavailable(variants, "colour", option, size)}
+                onChoose={(option) => {
+                  setColour(option);
+                  setChoiceError(null);
+                }}
+              />
+              {choiceError !== null ? (
+                <p role="alert" className="m-0 text-sm font-semibold text-danger">
+                  {choiceError}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           <div>
-            <StockBadge product={product} />
+            <StockBadge product={shownProduct} />
           </div>
           <Button
             className="w-full"
-            onClick={() => void onAdd(product)}
-            disabled={isCartPending || isSoldOut(product)}
-            aria-label={`${isSoldOut(product) ? "Sold out" : "Add to Cart"}: ${product.name}`}
+            onClick={() => {
+              if (variants.length === 0) {
+                void onAdd(product);
+              } else if (chosen === undefined) {
+                setChoiceError(
+                  size !== null && colour !== null
+                    ? "That size and colour is not offered."
+                    : "Choose a size and a colour.",
+                );
+              } else {
+                void onAdd(product, chosen.id);
+              }
+            }}
+            disabled={isCartPending || soldOut}
+            aria-label={`${soldOut ? "Sold out" : "Add to Cart"}: ${product.name}`}
           >
-            {isSoldOut(product) ? "Sold out" : "Add to Cart"}
+            {soldOut ? "Sold out" : "Add to Cart"}
           </Button>
         </div>
       </div>
     </section>
+  );
+}
+
+/** True when no variant with this option (and the other chosen option, if any) has stock. */
+function unavailable(
+  variants: VariantResponse[],
+  field: "size" | "colour",
+  option: string,
+  other: string | null,
+): boolean {
+  const otherField = field === "size" ? "colour" : "size";
+
+  return !variants.some(
+    (variant) =>
+      variant[field] === option &&
+      (other === null || variant[otherField] === other) &&
+      variant.stock > 0,
+  );
+}
+
+/** Toggle buttons for one option of a variant; an option nobody has in stock is disabled and says so. */
+function OptionGroup({
+  label,
+  options,
+  selected,
+  isUnavailable,
+  onChoose,
+}: {
+  label: string;
+  options: string[];
+  selected: string | null;
+  isUnavailable: (option: string) => boolean;
+  onChoose: (option: string) => void;
+}) {
+  const labelId = `variant-${label.toLowerCase()}`;
+
+  return (
+    <div className="grid gap-1.5">
+      <span
+        id={labelId}
+        className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-muted"
+      >
+        {label}
+      </span>
+      <div role="group" aria-labelledby={labelId} className="flex flex-wrap gap-2">
+        {options.map((option) => {
+          const out = isUnavailable(option);
+
+          return (
+            <Button
+              key={option}
+              size="sm"
+              variant="secondary"
+              aria-pressed={selected === option}
+              disabled={out}
+              aria-label={out ? `${option} – sold out` : option}
+              className={out ? "line-through" : undefined}
+              onClick={() => onChoose(option)}
+            >
+              {option}
+            </Button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

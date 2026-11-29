@@ -5,6 +5,14 @@ export interface CartItemResponse {
   quantity: number;
   unitPrice: number;
   lineSubtotal: number;
+  /** The chosen variant (SS-135), or null for a Product without variants. */
+  variantId?: string | null;
+  variant?: string | null;
+}
+
+/** A Cart line's identity: a variant ID is unique, so it stands for the line when there is one. */
+export function lineKey(item: Pick<CartItemResponse, "productId" | "variantId">): string {
+  return item.variantId ?? item.productId;
 }
 
 export interface CartResponse {
@@ -31,24 +39,43 @@ export async function getCart(): Promise<CartResponse> {
   return requestCart("/api/cart", 200);
 }
 
-export async function addCartItem(productId: string, quantity: number): Promise<CartResponse> {
+export async function addCartItem(
+  productId: string,
+  quantity: number,
+  variantId?: string,
+): Promise<CartResponse> {
   return requestCart("/api/cart/items", 200, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ productId, quantity }),
+    body: JSON.stringify(
+      variantId === undefined ? { productId, quantity } : { productId, quantity, variantId },
+    ),
   });
 }
 
-export async function updateCartItem(productId: string, quantity: number): Promise<CartResponse> {
-  return requestCart(`/api/cart/items/${encodeURIComponent(productId)}`, 200, {
+function itemPath(productId: string, variantId: string | null | undefined): string {
+  const path = `/api/cart/items/${encodeURIComponent(productId)}`;
+
+  return variantId ? `${path}?variantId=${encodeURIComponent(variantId)}` : path;
+}
+
+export async function updateCartItem(
+  productId: string,
+  quantity: number,
+  variantId?: string | null,
+): Promise<CartResponse> {
+  return requestCart(itemPath(productId, variantId), 200, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ quantity }),
   });
 }
 
-export async function removeCartItem(productId: string): Promise<CartResponse> {
-  return requestCart(`/api/cart/items/${encodeURIComponent(productId)}`, 200, {
+export async function removeCartItem(
+  productId: string,
+  variantId?: string | null,
+): Promise<CartResponse> {
+  return requestCart(itemPath(productId, variantId), 200, {
     method: "DELETE",
   });
 }
@@ -144,13 +171,17 @@ function isCartItemResponse(value: unknown): value is CartItemResponse {
   const keys = Object.keys(item);
 
   return (
-    keys.length === 5 &&
+    keys.length === 5 + (keys.includes("variantId") ? 1 : 0) + (keys.includes("variant") ? 1 : 0) &&
     keys.includes("productId") &&
     keys.includes("name") &&
     keys.includes("quantity") &&
     keys.includes("unitPrice") &&
     keys.includes("lineSubtotal") &&
     typeof item.productId === "string" &&
+    (item.variantId === undefined ||
+      item.variantId === null ||
+      typeof item.variantId === "string") &&
+    (item.variant === undefined || item.variant === null || typeof item.variant === "string") &&
     typeof item.name === "string" &&
     isInteger(item.quantity) &&
     item.quantity >= 1 &&

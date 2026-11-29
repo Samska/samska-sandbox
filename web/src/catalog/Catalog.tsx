@@ -301,7 +301,7 @@ export default function Catalog() {
     navigateTo(checkoutPath);
   }
 
-  async function handleAddToCart(product: ProductResponse) {
+  async function handleAddToCart(product: ProductResponse, variantId?: string) {
     if (anonymous) {
       navigateTo("/account");
       return;
@@ -314,7 +314,7 @@ export default function Catalog() {
     setOrderError(null);
 
     try {
-      setCart(await addCartItem(product.id, 1));
+      setCart(await addCartItem(product.id, 1, variantId));
       setCartNotice(`${product.name} added to your Cart.`);
     } catch (caughtError) {
       setCartError(cartErrorMessage(caughtError));
@@ -323,7 +323,7 @@ export default function Catalog() {
     }
   }
 
-  async function handleUpdateQuantity(productId: string, quantity: number) {
+  async function handleUpdateQuantity(productId: string, quantity: number, variantId?: string) {
     cartSeqRef.current += 1;
     setCartPending(true);
     setCartError(null);
@@ -331,7 +331,7 @@ export default function Catalog() {
     setOrderError(null);
 
     try {
-      setCart(await updateCartItem(productId, quantity));
+      setCart(await updateCartItem(productId, quantity, variantId));
       setCartNotice("Cart updated.");
     } catch (caughtError) {
       setCartError(cartErrorMessage(caughtError));
@@ -340,7 +340,7 @@ export default function Catalog() {
     }
   }
 
-  async function handleRemoveItem(productId: string) {
+  async function handleRemoveItem(productId: string, variantId?: string) {
     cartSeqRef.current += 1;
     setCartPending(true);
     setCartError(null);
@@ -348,7 +348,7 @@ export default function Catalog() {
     setOrderError(null);
 
     try {
-      setCart(await removeCartItem(productId));
+      setCart(await removeCartItem(productId, variantId));
       setCartNotice("Item removed from your Cart.");
     } catch (caughtError) {
       setCartError(cartErrorMessage(caughtError));
