@@ -154,7 +154,7 @@ export default function AdminDiscountCodes() {
                   onClick={() => setDraft(draftOf(code))}
                   aria-label={t("adminDiscountCodes.edit", { code: code.code })}
                 >
-                  {t("adminDiscountCodes.edit")}
+                  {t("adminDiscountCodes.editShort")}
                 </Button>
                 <Button
                   variant="secondary"

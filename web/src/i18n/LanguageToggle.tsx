@@ -23,7 +23,7 @@ export default function LanguageToggle({ inverted = false }: { inverted?: boolea
           type="button"
           lang={option}
           aria-pressed={current === option}
-          aria-label={fullName[option]}
+          aria-label={`${shortName[option]} – ${fullName[option]}`}
           onClick={() => setLanguage(option)}
           className={`min-h-11 flex-1 px-2.5 min-[40rem]:min-h-9 min-[40rem]:flex-none font-mono text-[0.7rem] font-semibold uppercase tracking-[0.06em] ${current === option ? pressed : idle}`}
         >

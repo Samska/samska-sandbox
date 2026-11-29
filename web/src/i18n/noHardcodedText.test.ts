@@ -107,13 +107,11 @@ function findings(file: string): string[] {
 }
 
 // Files still to be translated (SS-138 continues with the Admin screens); the list only shrinks.
-const pending: RegExp[] = [];
 
 describe("user-facing text", () => {
   it("is never written directly in a component", () => {
     const report: string[] = [];
     for (const file of sourceFiles(sourceRoot)) {
-      if (pending.some((pattern) => pattern.test(file))) continue;
       for (const item of findings(file))
         report.push(`${file.replace(`${sourceRoot}/`, "")}:${item}`);
     }

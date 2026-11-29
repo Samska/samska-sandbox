@@ -101,6 +101,21 @@ class JdbcProductStoreTest extends OrderDatabaseTestSupport {
         assertThat(store.findPage(null, "Bags", ProductSort.NAME, firstPage).total()).isZero();
     }
 
+    @Test
+    void nameSearchIgnoresCaseAndAccents() {
+        var accented = new Product(ProductId.generate(), "Caneca de Café Açaí", "Synthetic", new BigDecimal("8.00"), null, "Kitchen");
+        var plain = new Product(ProductId.generate(), "Caneca simples", "Synthetic", new BigDecimal("7.00"), null, "Kitchen");
+        store.save(accented);
+        store.save(plain);
+        var firstPage = new io.github.samska.sandbox.paging.PageRequest(1, 10);
+
+        assertThat(names(store.findPage("cafe acai", null, ProductSort.NAME, firstPage).items()))
+                .containsExactly("Caneca de Café Açaí");
+        assertThat(names(store.findPage("CAFÉ", null, ProductSort.NAME, firstPage).items()))
+                .containsExactly("Caneca de Café Açaí");
+        assertThat(store.findPage("caneca", null, ProductSort.NAME, firstPage).total()).isEqualTo(2);
+    }
+
     private static java.util.List<String> names(java.util.List<ProductSnapshot> snapshots) {
         return snapshots.stream().map(snapshot -> snapshot.product().name()).toList();
     }

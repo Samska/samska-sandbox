@@ -94,8 +94,8 @@ Gate: every item marked "Prototype" waits for owner approval of the v1.2 prototy
 | 11 | SS-136 | Catalog import and export (CSV) | Yes | merged into `staging`; ADR 0027 |
 | 12 | SS-140 | Route-level code splitting and image optimization | No | merged into `staging`; first JavaScript 434.40 kB to 294.51 kB |
 | 13 | SS-139 | Installable PWA | Yes | merged into `staging` |
-| 14 | SS-137 | Full accessibility pass | No | in review; checklist in docs/ACCESSIBILITY.md |
-| 15 | SS-138 | Portuguese (pt-BR) interface | Yes (switch) | Last UI item so strings are stable |
+| 14 | SS-137 | Full accessibility pass | No | merged into staging; checklist in docs/ACCESSIBILITY.md |
+| 15 | SS-138 | Portuguese (pt-BR) interface | Yes (switch) | in review; ADR 0028 |
 | Any | SS-141 | Retire the VPS/Caddy path, ADR index review, `security.txt` and CSP reporting | No | Carried from v1.1 |
 | Any | SS-142 | Release workflow from a tag | No | Carried from v1.1 |
 | Any | SS-147 | CodeQL results and how to run it | No | Carried from v1.1 |

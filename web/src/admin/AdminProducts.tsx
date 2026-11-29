@@ -245,7 +245,7 @@ export default function AdminProducts() {
                       href={`/admin/products/${encodeURIComponent(product.id)}/edit`}
                       aria-label={t("adminProducts.edit", { name: product.name })}
                     >
-                      {t("adminProducts.edit")}
+                      {t("adminProducts.editShort")}
                     </a>
                     <Button
                       id={`admin-delete-${product.id}`}
@@ -255,7 +255,7 @@ export default function AdminProducts() {
                       disabled={isBusy}
                       aria-label={t("adminProducts.delete", { name: product.name })}
                     >
-                      {t("adminProducts.delete")}
+                      {t("adminProducts.deleteShort")}
                     </Button>
                   </div>
                 </div>

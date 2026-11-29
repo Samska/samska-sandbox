@@ -151,7 +151,7 @@ export default function ProductGallerySection({
                     onClick={() => move(index, 0)}
                     aria-label={t("productGallerySection.makePrimary", { n: index + 1 })}
                   >
-                    {t("productGallerySection.makePrimary")}
+                    {t("productGallerySection.makePrimaryShort")}
                   </Button>
                 ) : null}
                 <Button

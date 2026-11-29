@@ -85,6 +85,10 @@ warning for the same reason.
 
 `scripts/backup-database-test.sh` runs in the `Backup script` CI job against a throwaway PostgreSQL 18 and covers: a good backup is age-encrypted, decrypts with its key and restores to identical row counts; a wrong key cannot decrypt it; a private key given as the recipient is refused; an unreachable source, a non-empty verification database and a source without migration history each fail and leave no output file. The scheduled run against production is not a test: its restore check and a failure email are the control. The restore drill with the real private key is a Human Verification step ([Operations Runbook](OPERATIONS.md#automatic-daily-backup)).
 
+## Interface Language Checks (SS-138)
+
+`web/src/i18n/i18n.test.tsx` checks that both catalogs have the same keys and placeholders, that every plural message has both forms, that no Portuguese text was left equal to the English one by accident, and the language choice, the toggle and `<html lang>`. `noHardcodedText.test.ts` scans every source file for user-facing English that bypasses the catalog. `web/e2e/language.spec.ts` follows a real browser through the switch, a saved choice, a Portuguese browser, the accent-insensitive search, a full Order in Portuguese, and axe plus a 390 px layout check on every screen in Portuguese. Server-side accent search is covered by `ProductPagingApiTest` and `JdbcProductStoreTest`. The wording of the Portuguese text is for the owner to review.
+
 ## Accessibility Checks (SS-108)
 
 `web/e2e/accessibility.spec.ts` runs axe-core (WCAG 2.0 and 2.1 level A and

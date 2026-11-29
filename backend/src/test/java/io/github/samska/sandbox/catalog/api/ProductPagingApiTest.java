@@ -12,6 +12,7 @@ import org.springframework.web.context.WebApplicationContext;
 import io.github.samska.sandbox.support.NoDatabaseTest;
 
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -77,6 +78,22 @@ class ProductPagingApiTest {
         mockMvc.perform(get("/api/products").param("q", "%"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1));
+    }
+
+    @Test
+    void searchIgnoresAccentsInBothDirections() throws Exception {
+        var body = mockMvc.perform(get("/api/products").param("q", "acentuada"))
+                .andReturn().getResponse().getContentAsString();
+        if ((int) com.jayway.jsonpath.JsonPath.read(body, "$.items.length()") == 0) {
+            create("Caneca Acentuada de Café");
+        }
+
+        mockMvc.perform(get("/api/products").param("q", "cafe"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].name", hasItem("Caneca Acentuada de Café")));
+        mockMvc.perform(get("/api/products").param("q", "ACENTUÁDA DE CAFÉ"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].name", hasItem("Caneca Acentuada de Café")));
     }
 
     @Test
