@@ -13,6 +13,7 @@ import ProductFields, {
   type ProductFieldError,
   type ProductFieldValues,
 } from "./ProductFields";
+import ProductGallerySection from "./ProductGallerySection";
 import ProductImageSection from "./ProductImageSection";
 import useFilePreview from "./useFilePreview";
 import Button from "../ui/Button";
@@ -509,6 +510,7 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
           </a>
         </div>
       </form>
+      {product !== null ? <ProductGallerySection product={product} onChange={setProduct} /> : null}
     </section>
   );
 }

@@ -125,12 +125,52 @@ public class ProductApplicationService implements ProductCatalog {
         }
     }
 
-    public UploadedMedia getMedia(ProductId id, UUID mediaId) {
-        var media = getSnapshot(id).media();
-        if (media == null || !media.id().equals(mediaId)) {
-            throw new MediaNotFoundException();
+    /** Adds an image after the existing ones; the first image of a Product becomes its primary. */
+    public ProductSnapshot addImage(ProductId id, byte[] content) {
+        var normalized = productMediaNormalizer.normalizeJpeg(content);
+        var change = productStore.addImage(id, new UploadedMedia(UUID.randomUUID(), normalized));
+
+        return switch (change.result()) {
+            case UPDATED -> change.snapshot();
+            case PRODUCT_NOT_FOUND -> throw new ProductNotFoundException(id);
+            case CAPACITY_EXCEEDED -> throw new MediaCapacityExceededException();
+            case IMAGE_LIMIT_REACHED -> throw new ImageLimitReachedException();
+            default -> throw new IllegalStateException("Unexpected image result: " + change.result());
+        };
+    }
+
+    /** Removes one image; when it was the primary, the next one is promoted. */
+    public ProductSnapshot removeImage(ProductId id, UUID mediaId) {
+        var result = productStore.removeImage(id, mediaId);
+
+        switch (result) {
+            case REMOVED -> {
+            }
+            case PRODUCT_NOT_FOUND -> throw new ProductNotFoundException(id);
+            case IMAGE_NOT_FOUND -> throw new MediaNotFoundException();
+            default -> throw new IllegalStateException("Unexpected image removal result: " + result);
         }
-        return media;
+        return getSnapshot(id);
+    }
+
+    /** Sets the display order of the images; the first one is the primary. */
+    public ProductSnapshot reorderImages(ProductId id, List<UUID> order) {
+        if (order == null || order.stream().anyMatch(java.util.Objects::isNull)) {
+            throw new InvalidImageOrderException();
+        }
+        var change = productStore.reorderImages(id, order);
+
+        return switch (change.result()) {
+            case UPDATED -> change.snapshot();
+            case PRODUCT_NOT_FOUND -> throw new ProductNotFoundException(id);
+            case INVALID_ORDER -> throw new InvalidImageOrderException();
+            default -> throw new IllegalStateException("Unexpected reorder result: " + change.result());
+        };
+    }
+
+    public UploadedMedia getMedia(ProductId id, UUID mediaId) {
+        getSnapshot(id);
+        return productStore.findImage(id, mediaId).orElseThrow(MediaNotFoundException::new);
     }
 
     @Override

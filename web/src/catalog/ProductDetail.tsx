@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import StockBadge, { isSoldOut } from "./StockBadge";
 import type { ProductResponse } from "./catalogApi";
 import ProductMedia from "./ProductMedia";
+import { productImageSource } from "./mediaCatalog";
 import Button from "../ui/Button";
 import { formatAmount } from "../formatAmount";
 
@@ -19,6 +20,9 @@ export default function ProductDetail({
   cartTrigger: ReactNode;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const images = product.imageIds ?? [];
+  const [selected, setSelected] = useState(0);
+  const shown = Math.min(selected, Math.max(images.length - 1, 0));
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -39,7 +43,36 @@ export default function ProductDetail({
       <div className="grid items-start gap-6 px-5 pb-6 min-[52rem]:grid-cols-[minmax(0,1.35fr)_minmax(16rem,1fr)]">
         <div className="grid gap-4">
           <div className="grid gap-4">
-            <ProductMedia product={product} variant="detail" />
+            <ProductMedia
+              product={product}
+              variant="detail"
+              sourceOverride={
+                images.length > 1 ? productImageSource(product.id, images[shown]) : undefined
+              }
+            />
+            {images.length > 1 ? (
+              <div role="group" aria-label="Product images" className="flex flex-wrap gap-2">
+                {images.map((imageId, index) => (
+                  <button
+                    key={imageId}
+                    type="button"
+                    aria-label={`Show image ${index + 1} of ${images.length}`}
+                    aria-pressed={index === shown}
+                    onClick={() => setSelected(index)}
+                    className="h-16 w-16 overflow-hidden rounded-sm border-[1.5px] border-ink bg-surface-muted p-0 aria-pressed:outline aria-pressed:outline-[3px] aria-pressed:outline-offset-2 aria-pressed:outline-brand"
+                  >
+                    <img
+                      src={productImageSource(product.id, imageId)}
+                      alt=""
+                      width={64}
+                      height={64}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <div className="grid gap-1.5">
               <p className="font-mono text-[0.75rem] font-medium uppercase tracking-[0.14em] text-muted">
                 Product

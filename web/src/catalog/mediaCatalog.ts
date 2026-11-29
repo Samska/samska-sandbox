@@ -15,6 +15,11 @@ export function curatedMediaSource(mediaKey: string | null): string | undefined 
   return mediaSourceByKey[mediaKey];
 }
 
+/** The URL of one uploaded image of a Product. */
+export function productImageSource(productId: string, imageId: string): string {
+  return `/api/products/${encodeURIComponent(productId)}/media/${encodeURIComponent(imageId)}`;
+}
+
 export function productMediaSource(
   product: Pick<ProductResponse, "id" | "mediaKey" | "uploadedMediaId">,
 ): string | undefined {

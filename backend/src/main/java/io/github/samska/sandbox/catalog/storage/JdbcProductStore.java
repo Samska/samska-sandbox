@@ -1,6 +1,10 @@
 package io.github.samska.sandbox.catalog.storage;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,6 +16,7 @@ import io.github.samska.sandbox.catalog.ProductId;
 import io.github.samska.sandbox.catalog.application.DuplicateProductIdException;
 import io.github.samska.sandbox.catalog.application.MediaChange;
 import io.github.samska.sandbox.catalog.application.MediaChangeResult;
+import io.github.samska.sandbox.catalog.application.MediaLimits;
 import io.github.samska.sandbox.catalog.application.ProductSnapshot;
 import io.github.samska.sandbox.catalog.application.ProductSort;
 import io.github.samska.sandbox.catalog.application.ProductStore;
@@ -87,7 +92,7 @@ public class JdbcProductStore implements ProductStore {
     @Transactional(readOnly = true)
     public Optional<ProductSnapshot> findById(ProductId id) {
         return jdbc.sql("SELECT " + SNAPSHOT_COLUMNS + """
-                        FROM products p LEFT JOIN product_media m ON m.product_id = p.product_id
+                        FROM products p LEFT JOIN product_media m ON m.product_id = p.product_id AND m.position = 1
                         WHERE p.product_id = :id
                         """)
                 .param("id", id.value())
@@ -100,15 +105,13 @@ public class JdbcProductStore implements ProductStore {
     @Transactional(readOnly = true)
     public Collection<ProductSnapshot> findAll() {
         // Listing carries media IDs only; image bytes are loaded for a single Product on demand.
-        return jdbc.sql("SELECT " + SNAPSHOT_COLUMNS + """
-                        FROM products p LEFT JOIN product_media m ON m.product_id = p.product_id
+        var rows = jdbc.sql("SELECT " + SNAPSHOT_COLUMNS + """
+                        FROM products p LEFT JOIN product_media m ON m.product_id = p.product_id AND m.position = 1
                         ORDER BY p.position
                         """)
                 .query((resultSet, rowNumber) -> row(resultSet))
-                .list()
-                .stream()
-                .map(row -> new ProductSnapshot(row.product(), row.mediaId(), null))
-                .toList();
+                .list();
+        return withImageIds(rows);
     }
 
     @Override
@@ -127,7 +130,7 @@ public class JdbcProductStore implements ProductStore {
                 .single();
         // Listing carries media IDs only; image bytes are loaded for a single Product on demand.
         var items = jdbc.sql("SELECT " + SNAPSHOT_COLUMNS + """
-                        FROM products p LEFT JOIN product_media m ON m.product_id = p.product_id
+                        FROM products p LEFT JOIN product_media m ON m.product_id = p.product_id AND m.position = 1
                         WHERE (CAST(:pattern AS text) IS NULL OR p.name ILIKE :pattern ESCAPE '\\')
                           AND (CAST(:category AS text) IS NULL OR p.category = :category)
                         ORDER BY\s""" + orderBy(sort) + "\n" + """
@@ -138,11 +141,8 @@ public class JdbcProductStore implements ProductStore {
                 .param("limit", request.size())
                 .param("offset", request.offset())
                 .query((resultSet, rowNumber) -> row(resultSet))
-                .list()
-                .stream()
-                .map(row -> new ProductSnapshot(row.product(), row.mediaId(), null))
-                .toList();
-        return new Page<>(items, request.page(), request.size(), total);
+                .list();
+        return new Page<>(withImageIds(items), request.page(), request.size(), total);
     }
 
     /** A fixed ORDER BY fragment per sort; the user's value is never concatenated into SQL. */
@@ -168,34 +168,28 @@ public class JdbcProductStore implements ProductStore {
             return MediaChange.productNotFound();
         }
 
-        long otherBytes = jdbc.sql("SELECT COALESCE(SUM(byte_length), 0) FROM product_media WHERE product_id <> :id")
+        var primary = jdbc.sql("SELECT media_id FROM product_media WHERE product_id = :id AND position = 1")
                 .param("id", id.value())
+                .query(UUID.class)
+                .optional();
+        long otherBytes = jdbc.sql("""
+                        SELECT COALESCE(SUM(byte_length), 0) FROM product_media
+                        WHERE media_id IS DISTINCT FROM CAST(:primary AS uuid)
+                        """)
+                .param("primary", primary.orElse(null), java.sql.Types.OTHER)
                 .query(Long.class)
                 .single();
         if (otherBytes + media.byteLength() > maxTotalMediaBytes) {
             return MediaChange.capacityExceeded();
         }
 
-        jdbc.sql("""
-                        INSERT INTO product_media (product_id, media_id, jpeg, byte_length)
-                        VALUES (:id, :mediaId, :jpeg, :byteLength)
-                        ON CONFLICT (product_id) DO UPDATE
-                        SET media_id = EXCLUDED.media_id, jpeg = EXCLUDED.jpeg, byte_length = EXCLUDED.byte_length
-                        """)
-                .param("id", id.value())
-                .param("mediaId", media.id())
-                .param("jpeg", media.jpegBytes())
-                .param("byteLength", media.byteLength())
-                .update();
-
-        var row = jdbc.sql("SELECT " + SNAPSHOT_COLUMNS + """
-                        FROM products p LEFT JOIN product_media m ON m.product_id = p.product_id
-                        WHERE p.product_id = :id
-                        """)
-                .param("id", id.value())
-                .query((resultSet, rowNumber) -> row(resultSet))
-                .single();
-        return MediaChange.updated(new ProductSnapshot(row.product(), media));
+        if (primary.isPresent()) {
+            jdbc.sql("DELETE FROM product_media WHERE media_id = :mediaId")
+                    .param("mediaId", primary.get())
+                    .update();
+        }
+        insertImage(id, media, 1);
+        return MediaChange.updated(snapshotOf(id));
     }
 
     @Override
@@ -205,10 +199,159 @@ public class JdbcProductStore implements ProductStore {
             return MediaChangeResult.PRODUCT_NOT_FOUND;
         }
 
-        int removed = jdbc.sql("DELETE FROM product_media WHERE product_id = :id")
+        var primary = jdbc.sql("SELECT media_id FROM product_media WHERE product_id = :id AND position = 1")
                 .param("id", id.value())
+                .query(UUID.class)
+                .optional();
+        if (primary.isEmpty()) {
+            return MediaChangeResult.NO_MEDIA;
+        }
+        deleteImage(id, primary.get());
+        return MediaChangeResult.REMOVED;
+    }
+
+    @Override
+    @Transactional
+    public MediaChange addImage(ProductId id, UploadedMedia media) {
+        lockMediaBudget();
+        if (!productExists(id)) {
+            return MediaChange.productNotFound();
+        }
+
+        int count = jdbc.sql("SELECT COUNT(*) FROM product_media WHERE product_id = :id")
+                .param("id", id.value())
+                .query(Integer.class)
+                .single();
+        if (count >= MediaLimits.MAX_IMAGES_PER_PRODUCT) {
+            return MediaChange.imageLimitReached();
+        }
+        long total = jdbc.sql("SELECT COALESCE(SUM(byte_length), 0) FROM product_media")
+                .query(Long.class)
+                .single();
+        if (total + media.byteLength() > maxTotalMediaBytes) {
+            return MediaChange.capacityExceeded();
+        }
+
+        insertImage(id, media, count + 1);
+        return MediaChange.updated(snapshotOf(id));
+    }
+
+    @Override
+    @Transactional
+    public MediaChangeResult removeImage(ProductId id, UUID mediaId) {
+        if (!productExists(id)) {
+            return MediaChangeResult.PRODUCT_NOT_FOUND;
+        }
+
+        var exists = jdbc.sql("SELECT 1 FROM product_media WHERE product_id = :id AND media_id = :mediaId")
+                .param("id", id.value())
+                .param("mediaId", mediaId)
+                .query(Integer.class)
+                .optional()
+                .isPresent();
+        if (!exists) {
+            return MediaChangeResult.IMAGE_NOT_FOUND;
+        }
+        deleteImage(id, mediaId);
+        return MediaChangeResult.REMOVED;
+    }
+
+    @Override
+    @Transactional
+    public MediaChange reorderImages(ProductId id, List<UUID> order) {
+        if (!productExists(id)) {
+            return MediaChange.productNotFound();
+        }
+
+        var current = imageIdsOf(id);
+        if (order.size() != current.size() || !new HashSet<>(order).equals(new HashSet<>(current))) {
+            return MediaChange.invalidOrder();
+        }
+        // The unique position constraint is deferred, so the positions can be rewritten in any order.
+        for (int index = 0; index < order.size(); index++) {
+            jdbc.sql("UPDATE product_media SET position = :position WHERE media_id = :mediaId")
+                    .param("position", index + 1)
+                    .param("mediaId", order.get(index))
+                    .update();
+        }
+        return MediaChange.updated(snapshotOf(id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UploadedMedia> findImage(ProductId id, UUID mediaId) {
+        return jdbc.sql("SELECT media_id, jpeg FROM product_media WHERE product_id = :id AND media_id = :mediaId")
+                .param("id", id.value())
+                .param("mediaId", mediaId)
+                .query((resultSet, rowNumber) -> new UploadedMedia(
+                        resultSet.getObject("media_id", UUID.class), resultSet.getBytes("jpeg")))
+                .optional();
+    }
+
+    private void insertImage(ProductId id, UploadedMedia media, int position) {
+        jdbc.sql("""
+                        INSERT INTO product_media (product_id, media_id, jpeg, byte_length, position)
+                        VALUES (:id, :mediaId, :jpeg, :byteLength, :position)
+                        """)
+                .param("id", id.value())
+                .param("mediaId", media.id())
+                .param("jpeg", media.jpegBytes())
+                .param("byteLength", media.byteLength())
+                .param("position", position)
                 .update();
-        return removed == 0 ? MediaChangeResult.NO_MEDIA : MediaChangeResult.REMOVED;
+    }
+
+    /** Deletes one image and closes the gap, so the next image becomes primary when the first goes. */
+    private void deleteImage(ProductId id, UUID mediaId) {
+        jdbc.sql("DELETE FROM product_media WHERE media_id = :mediaId")
+                .param("mediaId", mediaId)
+                .update();
+        var remaining = imageIdsOf(id);
+        for (int index = 0; index < remaining.size(); index++) {
+            jdbc.sql("UPDATE product_media SET position = :position WHERE media_id = :mediaId")
+                    .param("position", index + 1)
+                    .param("mediaId", remaining.get(index))
+                    .update();
+        }
+    }
+
+    private List<UUID> imageIdsOf(ProductId id) {
+        return jdbc.sql("SELECT media_id FROM product_media WHERE product_id = :id ORDER BY position")
+                .param("id", id.value())
+                .query(UUID.class)
+                .list();
+    }
+
+    /** The Product with its primary image bytes and all image IDs, as the API returns it after a change. */
+    private ProductSnapshot snapshotOf(ProductId id) {
+        var row = jdbc.sql("SELECT " + SNAPSHOT_COLUMNS + """
+                        FROM products p LEFT JOIN product_media m ON m.product_id = p.product_id AND m.position = 1
+                        WHERE p.product_id = :id
+                        """)
+                .param("id", id.value())
+                .query((resultSet, rowNumber) -> row(resultSet))
+                .single();
+        return withMediaBytes(row);
+    }
+
+    /** Adds every Product's ordered image IDs to a listing, in one query. */
+    private List<ProductSnapshot> withImageIds(List<Row> rows) {
+        var ids = rows.stream().map(row -> row.product().id().value()).toList();
+        var images = new HashMap<UUID, List<UUID>>();
+        if (!ids.isEmpty()) {
+            jdbc.sql("SELECT product_id, media_id FROM product_media WHERE product_id IN (:ids) ORDER BY position")
+                    .param("ids", ids)
+                    .query((resultSet, rowNumber) -> {
+                        images.computeIfAbsent(resultSet.getObject("product_id", UUID.class), key -> new ArrayList<>())
+                                .add(resultSet.getObject("media_id", UUID.class));
+                        return null;
+                    })
+                    .list();
+        }
+        return rows.stream()
+                .map(row -> new ProductSnapshot(
+                        row.product(), row.mediaId(), null, images.getOrDefault(row.product().id().value(), List.of())))
+                .toList();
     }
 
     private void lockMediaBudget() {
@@ -231,12 +374,12 @@ public class JdbcProductStore implements ProductStore {
             return new ProductSnapshot(row.product(), null, null);
         }
 
-        var media = jdbc.sql("SELECT media_id, jpeg FROM product_media WHERE product_id = :id")
-                .param("id", row.product().id().value())
+        var media = jdbc.sql("SELECT media_id, jpeg FROM product_media WHERE media_id = :mediaId")
+                .param("mediaId", row.mediaId())
                 .query((resultSet, rowNumber) -> new UploadedMedia(
                         resultSet.getObject("media_id", UUID.class), resultSet.getBytes("jpeg")))
                 .single();
-        return new ProductSnapshot(row.product(), media);
+        return new ProductSnapshot(row.product(), media.id(), media, imageIdsOf(row.product().id()));
     }
 
     private static Row row(java.sql.ResultSet resultSet) throws java.sql.SQLException {

@@ -99,6 +99,29 @@ public class ProductController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping(path = "/{id}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ProductResponse> addProductImage(
+            @PathVariable("id") UUID id,
+            @RequestParam("file") MultipartFile file) {
+        var snapshot = productApplicationService.addImage(new ProductId(id), readBytes(file));
+
+        return ResponseEntity.status(201).body(response(snapshot));
+    }
+
+    @PutMapping("/{id}/images/order")
+    public ProductResponse reorderProductImages(
+            @PathVariable("id") UUID id,
+            @RequestBody ImageOrderRequest request) {
+        return response(productApplicationService.reorderImages(new ProductId(id), request.imageIds()));
+    }
+
+    @DeleteMapping("/{id}/images/{mediaId}")
+    public ProductResponse removeProductImage(
+            @PathVariable("id") UUID id,
+            @PathVariable("mediaId") UUID mediaId) {
+        return response(productApplicationService.removeImage(new ProductId(id), mediaId));
+    }
+
     @GetMapping("/{id}/media/{mediaId}")
     public ResponseEntity<byte[]> getProductMedia(
             @PathVariable("id") UUID id,
