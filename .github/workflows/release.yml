@@ -41,7 +41,9 @@ jobs:
       - name: Check out the tagged commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'push' && github.sha || format('refs/tags/{0}', inputs.tag) }}
+          # A manual run reads the notes from the branch it was started on, so a dry run works before
+          # the tag exists; a pushed tag checks out the tagged commit.
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Build the release body from the notes file

@@ -232,11 +232,11 @@ function pwa(st){ if(st==="offline")return `<div class="phone"><div class="notic
  return `<div class="phone"><div style="display:flex;gap:10px;align-items:center"><div style="width:56px;height:56px;border:2px solid var(--ink);border-radius:12px;display:grid;place-items:center;background:var(--ground)">${LOGO.replace("<svg","<svg width='36' height='36'")}</div><div><b>Samska Store</b><p class="muted mono" style="font-size:.72rem">store.samska.dev</p></div></div><p class="muted">Standalone window, Bench icon, ground-colour splash.</p></div>
  <div class="spec"><b>SS-139 install.</b> The banner at the top of the page is the install affordance (shown only when the browser says the app is installable). "Install" triggers the browser prompt; "Not now" hides it for 30 days. Icon: the Bench mark on the ground colour, 192 and 512 px, with a maskable variant. Use the button below to see the banner.</div><div><button class="btn" id="showinst">${t("installbtn")} banner</button></div>`}
 const VIEWS={market,detail,cart,checkout,order,orders,pwa};
-function render(){ if(!SCREENS[route[0]])route=["market","default"]; if(!SCREENS[route[0]].includes(route[1]))route[1]=SCREENS[route[0]][0];
+function render(){ if(!Object.hasOwn(SCREENS,route[0]))route=["market","default"]; if(!SCREENS[route[0]].includes(route[1]))route[1]=SCREENS[route[0]][0];
  header();
  $("proto").innerHTML=Object.keys(SCREENS).map(s=>`<button data-s="${s}" aria-pressed="${route[0]===s}">${s}</button>`).join("")+`<i>|</i><button data-th="system">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button>`;
  $("states").innerHTML=`<span class="lbl" style="font-size:.64rem">state</span>`+SCREENS[route[0]].map(s=>`<button data-st="${s}" aria-pressed="${route[1]===s}">${s}</button>`).join("");
- $("main").innerHTML=VIEWS[route[0]](route[1]);
+ $("main").innerHTML=VIEWS[Object.keys(VIEWS).find(k=>k===route[0])](route[1]);
  $("proto").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{route.fresh=true;go(b.dataset.s)});
  $("proto").querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>theme(b.dataset.th));
  $("states").querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>go(route[0],b.dataset.st));
