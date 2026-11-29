@@ -188,15 +188,6 @@ export default function CaseStudyPage() {
               <text x="465" y="42">
                 {t("caseStudy.diagram.backend")}
               </text>
-              {modules.map((name, index) => (
-                <text
-                  key={name}
-                  x={index % 2 === 0 ? 415 : 515}
-                  y={78 + Math.floor(index / 2) * 44}
-                >
-                  {name}
-                </text>
-              ))}
               <text x="465" y="214">
                 {t("caseStudy.diagram.ports")}
               </text>
@@ -212,6 +203,17 @@ export default function CaseStudyPage() {
               <text x="360" y="294">
                 {t("caseStudy.diagram.railway")}
               </text>
+            </g>
+            <g className="fill-on-brand" textAnchor="middle">
+              {modules.map((name, index) => (
+                <text
+                  key={name}
+                  x={index % 2 === 0 ? 415 : 515}
+                  y={78 + Math.floor(index / 2) * 44}
+                >
+                  {name}
+                </text>
+              ))}
             </g>
           </svg>
         </figure>
