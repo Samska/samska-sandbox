@@ -62,4 +62,3 @@ See [the roadmap](ROADMAP.md) for planned work and [AI governance](AI-GOVERNANCE
 ## Case-Study Page (SS-148)
 
 A public page at `/case-study`, linked from the footer, tells the story of the project for readers such as recruiters: goals, an architecture diagram, six key ADRs with links, four screenshots and what was learned. It is static, available in English and Portuguese, follows the theme and needs no sign-in. The text lives in the message catalogs under `caseStudy.*`; screenshots are in `web/public/case-study/`. When a release changes the numbers or the architecture, update the page with the release (see [Releasing](RELEASING.md)).
-
