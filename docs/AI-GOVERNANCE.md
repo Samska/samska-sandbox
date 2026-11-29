@@ -33,12 +33,6 @@ Authority originates with the human owner. Instructions, plans, role description
 - GitHub metadata changes, including Issue state, Project fields, labels, assignees, and handoff status, are allowed only within the authorization that covers them. A Build authorization does not automatically authorize changing Project fields or closing an Issue.
 - When two authoritative sources conflict and no recorded resolution exists, stop and escalate with both citations. Do not blend them or resolve the conflict silently.
 
-### Temporary agent lifecycle
-
-The owner's standing authorization recorded in [Issue #90](https://github.com/Samska/samska-sandbox/issues/90) permits dismissal of an agent explicitly classified as temporary from the active workspace as part of task closure, once its assigned work is complete, necessary evidence and handoff are retained outside the live terminal, and it has no pending work or shared-resource responsibility. The authorization covers dismissal only. It does not authorize deleting sessions, histories, exports, files, branches, worktrees, role presets, or generated role directories, interrupting active work, or removing persistent agents. Idle status alone does not establish that an agent is temporary. Stop if the supported dismissal operation cannot preserve these records.
-
-The Maestri procedure formerly used to carry out a dismissal is historical. A future tool-specific procedure may implement the same authorization only within these conditions and limits.
-
 ## Planning and Scope Discipline
 
 - Before substantial changes, identify the requested outcome, acceptance criteria, affected modules, security implications, verification approach, and documentation updates, then provide a concise plan.
@@ -58,10 +52,6 @@ Since 2026-11-27, the design of a feature must be ready before the feature is bu
 - Design approval does not authorize merge of application changes.
 - Later implementation is compared with the approved prototype in the browser, including responsive behavior and accessibility verification, and deviations are recorded in the pull request.
 - This workflow grants no authorization for automated enforcement, new tooling, services, or dependencies. Any such addition requires separately scoped owner authorization.
-
-### Superseded design gate (2026-11-27)
-
-The previous wording required only a relevant visual review before implementation and did not require a prototype to be ready first. It is preserved at commit `d70fddd51e350b521fcf46df367f07e7f4abd40f`.
 
 ## Independent Review
 
@@ -265,18 +255,14 @@ Every setup-affecting change must also review whether the repository [local-deve
 
 Every meaningful change should leave durable evidence in the repository: code and tests where applicable, updated documentation, ADRs for significant decisions, and a reviewable change description. Human review remains required regardless of whether a change was authored manually or with AI assistance. AI assistance is successful only when the human can understand and approve the important decisions it supported.
 
-## Superseded Approval Gates (2026-11-27)
+## Superseded Rules And History
 
-On 2026-11-27 the owner decided that Build and pull request creation no longer need separate explicit authorization, and that the owner reviews the open pull request and authorizes its merge. The previous wording, which required explicit Build authorization and separate pull request creation authorization, is preserved at commit `1425873a22e5227384617bd95eba0f2721bbdea5`. Merge authorization, required Human Verification before the pull request, and the stop conditions are unchanged.
+Earlier wording, kept verbatim in the [governance rule history](releases/governance-history.md), is not active: the design gate before 2026-11-27, the explicit Build and pull request approvals replaced on 2026-11-27, the mandatory Orchestrator and role hierarchy replaced on 2026-10-27, and the temporary-agent dismissal procedure. The owner's standing authorization in [Issue #90](https://github.com/Samska/samska-sandbox/issues/90) to dismiss an agent explicitly classified as temporary, once its work is complete and its evidence retained, remains in force within the conditions and limits recorded in that history; it covers dismissal only. The agent role files at commit `4ec11f8f7397806b7920e99f707693babb989467` are evidence, not instructions.
 
-## Superseded Agent Role Instructions (2026-10-27)
+## Review Of This Document
 
-The mandatory Orchestrator, role hierarchy, specialist catalogue, and Maestri adapter formerly under `docs/agents/` were superseded as active requirements on 2026-10-27. The portable requirements they carried are now in this document and in [AGENTS.md](../AGENTS.md). The historical instruction files are preserved at commit `4ec11f8f7397806b7920e99f707693babb989467`:
+Review this document each year and after each release (see [Releasing](RELEASING.md#yearly-and-per-release-reviews)). The test for a rule is whether it still pays for itself: it prevents a mistake that has happened or could plausibly happen, and following it costs less than the mistake. Trim or fold rules that fail the test; never weaken a gate without a recorded owner decision.
 
-- [Agent instructions index](https://github.com/Samska/samska-sandbox/blob/4ec11f8f7397806b7920e99f707693babb989467/docs/agents/README.md)
-- [Shared instructions](https://github.com/Samska/samska-sandbox/blob/4ec11f8f7397806b7920e99f707693babb989467/docs/agents/shared-instructions.md)
-- [Orchestrator](https://github.com/Samska/samska-sandbox/blob/4ec11f8f7397806b7920e99f707693babb989467/docs/agents/orchestrator.md)
-- [Role files](https://github.com/Samska/samska-sandbox/tree/4ec11f8f7397806b7920e99f707693babb989467/docs/agents/roles)
-- [Maestri adapter](https://github.com/Samska/samska-sandbox/blob/4ec11f8f7397806b7920e99f707693babb989467/docs/agents/tool-integration/maestri.md)
-
-The historical files are evidence and learning material, not active instructions. Deleting the Maestri adapter does not revoke the owner's standing authorization recorded in Issue #90. That authorization remains in force with the conditions and limits stated in [Temporary agent lifecycle](#temporary-agent-lifecycle); it covers dismissal only and never authorizes deleting sessions, histories, exports, files, branches, worktrees, role presets, generated role directories, or other preserved state. This supersession authorizes no cleanup.
+| Date | Release | Outcome |
+| --- | --- | --- |
+| 2026-11-29 | v1.2.0 | SS-151: moved superseded sections to the rule history and condensed them to one paragraph; no gate changed. Proposed for the owner's decision, not applied: merge the remote-only and default-branch-only Human Verification exceptions into one short rule (both are narrow; the owner decides whether they still earn their space), and drop the requirement to report `README impact` on every change when the pull request template already asks for it. |

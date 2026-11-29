@@ -4,6 +4,7 @@
 - Date: 2026-10-26
 - Decision makers: Samska (human owner) with AI implementation support
 - Related: [SS-049 (#95)](https://github.com/Samska/samska-sandbox/issues/95), [ADR 0006](0006-adopt-order-owned-in-memory-store.md), [Architecture](../ARCHITECTURE.md)
+- Learning notes: [SS-049](../learning/ss-049-order-persistence.md)
 
 ## Context
 

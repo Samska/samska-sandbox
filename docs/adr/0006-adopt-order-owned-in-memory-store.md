@@ -4,6 +4,7 @@
 - Date: 2026-09-28
 - Decision makers: Samska (human owner) with AI implementation support
 - Related: [SS-037](https://github.com/Samska/samska-sandbox/issues/63), [ADR 0005](0005-adopt-payment-attempt-store-with-cart-revision.md), [Architecture](../ARCHITECTURE.md)
+- Learning notes: [SS-037](../learning/ss-037-order-creation.md); [SS-039](../learning/ss-039-first-order-journey.md)
 
 ## Context
 

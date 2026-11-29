@@ -237,6 +237,15 @@ Do not bulk migrate historical Learning Records. Their active-recall and checkpo
 
 Modernize a historical record only when its underlying engineering topic is revisited and doing so provides clear value. Never rewrite a record solely for formatting consistency.
 
+## Policy: When A Note Is Worth Writing, And How It Links To ADRs (SS-151)
+
+A learning record exists to teach a decision, so write one only when the work holds a transferable concept someone could be asked about: a new pattern, a trade-off with a real alternative, a failure mode or a security or operations technique. Do not write one for routine changes, copy edits, dependency bumps or work whose lesson is already in an existing note; update that note instead, or say in the pull request that no note is needed and why.
+
+- **ADR first, note second.** The ADR records what was decided and why, for the project. The learning note teaches the concept behind it, for the person. When a decision has an ADR, the note links the ADR in its `ADRs:` header, and the ADR lists the note in a `Learning notes:` line. A note without an ADR is fine; an ADR without a note is fine.
+- **Do not duplicate.** The note explains the concept and links to the ADR for the decision and its alternatives; it does not copy them.
+- **Prune by merging.** When a note is superseded or its lesson is covered by a newer one, mark it Superseded or Historical (see [Historical Learning Records](#historical-learning-records)) and link the replacement instead of keeping parallel versions.
+- **Review.** The policy and the note count are reviewed together with the governance review each year and after each release ([Releasing](../RELEASING.md#yearly-and-per-release-reviews)).
+
 ## Sustainability
 
 Learning density matters more than total file size. Focus on a small set of transferable concepts, repository-specific evidence, and interview-relevant reasoning. Avoid repeated explanation, unsupported claims, generic tutorial material, and unnecessary conditional sections. Verify relative links whenever the journal changes.
