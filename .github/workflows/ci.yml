@@ -118,6 +118,9 @@ jobs:
           TEST_SERVER_URL: postgresql://postgres:backup-test@localhost:5432/postgres
         run: scripts/backup-database-test.sh
 
+      - name: Test the local setup and reset scripts
+        run: scripts/local-scripts-test.sh
+
   container-images:
     name: Container images
     runs-on: ubuntu-24.04
