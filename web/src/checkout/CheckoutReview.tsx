@@ -15,6 +15,8 @@ import {
   type ShippingAddress,
 } from "../order/address";
 import EmptyState, { EmptyNote, EmptyTitle, emptyActionClassName } from "../ui/EmptyState";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 type MutationIntent = {
   kind: "quantity" | "remove";
@@ -51,6 +53,7 @@ export default function CheckoutReview({
   orderError: string | null;
   onPlaceOrder: (address: ShippingAddress, note: string) => Promise<void>;
 }) {
+  useLanguage();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -188,13 +191,13 @@ export default function CheckoutReview({
     >
       <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-3">
         <Button variant="quiet" size="sm" onClick={onBack}>
-          <span aria-hidden="true">&#8592;</span> Back to Market
+          <span aria-hidden="true">&#8592;</span> {t("checkoutReview.backToMarket")}
         </Button>
       </div>
       <div className="grid gap-5 px-5 pb-6">
         <div className="grid gap-1.5">
           <p className="font-mono text-[0.75rem] font-medium uppercase tracking-[0.14em] text-muted">
-            Checkout
+            {t("checkoutReview.checkout")}
           </p>
           <h1
             id="checkout-heading"
@@ -202,19 +205,18 @@ export default function CheckoutReview({
             tabIndex={-1}
             className="text-[clamp(1.5rem,3vw,2.125rem)] leading-[1.15] tracking-[-0.025em] text-ink"
           >
-            Checkout
+            {t("checkoutReview.checkout")}
           </h1>
-          <p className="max-w-prose text-muted">
-            Review and edit your current Cart here. Quantities, subtotals, and totals come from the
-            server and update with every change.
-          </p>
+          <p className="max-w-prose text-muted">{t("checkoutReview.reviewAndEditYour")}</p>
         </div>
-        {isPending ? <StatusMessage tone="pending">Updating Cart...</StatusMessage> : null}
+        {isPending ? (
+          <StatusMessage tone="pending">{t("checkoutReview.updatingCart")}</StatusMessage>
+        ) : null}
         {error !== null ? (
           <div className="grid gap-3">
             <StatusMessage tone="error">{error}</StatusMessage>
             <Button onClick={onRetry} disabled={isPending}>
-              Reload Cart
+              {t("checkoutReview.reloadCart")}
             </Button>
           </div>
         ) : null}
@@ -222,17 +224,17 @@ export default function CheckoutReview({
         {cart.items.length === 0 ? (
           <EmptyState>
             <EmptyTitle as="h2" id="checkout-empty-heading" ref={emptyStateRef} tabIndex={-1}>
-              Your Cart is empty.
+              {t("checkoutReview.yourCartIsEmpty")}
             </EmptyTitle>
-            <EmptyNote>Add a Product from the Market to continue to Checkout.</EmptyNote>
+            <EmptyNote>{t("checkoutReview.addAProductFrom")}</EmptyNote>
             <a className={emptyActionClassName} href="/">
-              Browse the Market
+              {t("checkoutReview.browseTheMarket")}
             </a>
           </EmptyState>
         ) : (
           <>
             <h2 id="checkout-items-heading" className="text-lg leading-[1.15] text-ink">
-              Items
+              {t("checkoutReview.items")}
             </h2>
             <ul
               ref={listRef}
@@ -273,10 +275,10 @@ export default function CheckoutReview({
                 }}
               />
               {orderPending ? (
-                <StatusMessage tone="pending">Placing your order...</StatusMessage>
+                <StatusMessage tone="pending">{t("checkoutReview.placingYourOrder")}</StatusMessage>
               ) : null}
               <Button type="submit" disabled={controlsDisabled || error !== null}>
-                Place order
+                {t("checkoutReview.placeOrder")}
               </Button>
             </form>
           </>

@@ -14,13 +14,25 @@ import {
   type TwoStepSetup,
   type TwoStepStatus,
 } from "./twoStepApi";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 const errorMessages: Record<TwoStepErrorKind, string> = {
-  "invalid-code": "That code did not work. Check the time on your phone and try the newest code.",
-  locked: "Too many wrong codes. Wait 5 minutes before trying again.",
-  unavailable: "Two-step sign-in is not configured on this server.",
-  network: "The server could not be reached. Try again.",
-  server: "Something went wrong. Try again.",
+  get "invalid-code"() {
+    return t("adminSecurity.thatCodeDidNot");
+  },
+  get locked() {
+    return t("adminSecurity.tooManyWrongCodes");
+  },
+  get unavailable() {
+    return t("adminSecurity.unavailable");
+  },
+  get network() {
+    return t("adminSecurity.theServerCouldNot");
+  },
+  get server() {
+    return t("adminSecurity.somethingWentWrongTry");
+  },
 };
 
 type View =
@@ -38,6 +50,7 @@ function messageFor(caught: unknown): string {
 }
 
 export default function AdminSecurity() {
+  useLanguage();
   const [view, setView] = useState<View>({ name: "loading" });
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -59,13 +72,15 @@ export default function AdminSecurity() {
 
   switch (view.name) {
     case "loading":
-      return <StatusMessage tone="pending">Loading security settings...</StatusMessage>;
+      return (
+        <StatusMessage tone="pending">{t("adminSecurity.loadingSecuritySettings")}</StatusMessage>
+      );
     case "failed":
       return (
         <div className="grid max-w-xl gap-4">
           <StatusMessage tone="error">{view.message}</StatusMessage>
           <div>
-            <Button onClick={showStatus}>Try again</Button>
+            <Button onClick={showStatus}>{t("adminSecurity.tryAgain")}</Button>
           </div>
         </div>
       );
@@ -96,9 +111,9 @@ export default function AdminSecurity() {
     case "confirm":
       return (
         <CodeStep
-          title="Confirm the code"
-          intro="Enter the 6-digit code your app shows now. This proves the app is set up correctly."
-          action="Turn on"
+          title={t("adminSecurity.confirmTheCode")}
+          intro={t("adminSecurity.enterThe6Digit")}
+          action={t("adminSecurity.turnOn")}
           headingRef={headingRef}
           steps={2}
           submit={(code) =>
@@ -107,7 +122,7 @@ export default function AdminSecurity() {
             )
           }
           onBack={() => setView({ name: "scan", setup: view.setup })}
-          backLabel="Back"
+          backLabel={t("adminSecurity.back")}
         />
       );
     case "recovery":
@@ -115,28 +130,28 @@ export default function AdminSecurity() {
     case "turn-off":
       return (
         <CodeStep
-          title="Turn off two-step sign-in"
-          intro="Your account will be protected by the password only. Enter a current code to confirm it is you."
-          action="Turn off"
+          title={t("adminSecurity.turnOffTwoStep")}
+          intro={t("adminSecurity.yourAccountWillBe")}
+          action={t("adminSecurity.turnOff")}
           danger
           headingRef={headingRef}
           submit={(code) => disableTwoStep(code).then(showStatus)}
           onBack={showStatus}
-          backLabel="Keep it on"
+          backLabel={t("adminSecurity.keepItOn")}
         />
       );
     case "new-codes":
       return (
         <CodeStep
-          title="Make new recovery codes"
-          intro="New recovery codes replace the old ones. Enter a current code to confirm it is you."
-          action="Make new codes"
+          title={t("adminSecurity.makeNewRecoveryCodes")}
+          intro={t("adminSecurity.newRecoveryCodesReplace2")}
+          action={t("adminSecurity.makeNewCodes")}
           headingRef={headingRef}
           submit={(code) =>
             newRecoveryCodes(code).then((codes) => setView({ name: "recovery", codes }))
           }
           onBack={showStatus}
-          backLabel="Cancel"
+          backLabel={t("adminSecurity.cancel")}
         />
       );
   }
@@ -165,7 +180,12 @@ function Card({ children }: { children: React.ReactNode }) {
 }
 
 function StepList({ current }: { current: 1 | 2 | 3 }) {
-  const names = ["Scan", "Confirm", "Save recovery codes"];
+  useLanguage();
+  const names = [
+    t("adminSecurity.scan"),
+    t("adminSecurity.confirm"),
+    t("adminSecurity.saveRecoveryCodes"),
+  ];
 
   return (
     <ol className="flex flex-wrap gap-2 font-mono text-[0.72rem] uppercase tracking-[0.08em] text-muted">
@@ -195,55 +215,50 @@ function StatusView({
   onTurnOff: () => void;
   onNewCodes: () => void;
 }) {
+  useLanguage();
   return (
     <div className="grid max-w-xl gap-5">
       <div className="grid gap-1">
         <span className="font-mono text-[0.72rem] uppercase tracking-[0.12em] text-muted">
-          Admin · Security
+          {t("adminSecurity.adminSecurity")}
         </span>
-        <Heading headingRef={headingRef}>Security</Heading>
+        <Heading headingRef={headingRef}>{t("adminSecurity.security")}</Heading>
       </div>
       <Card>
         <h2 className="text-lg font-extrabold uppercase">
-          Two-step sign-in{" "}
+          {t("adminSecurity.twoStepHeading")}{" "}
           <span className="rounded-full border-[1.5px] border-current px-2 font-mono text-[0.66rem] font-semibold">
-            {status.enabled ? "On" : "Off"}
+            {status.enabled ? t("adminSecurity.on") : t("adminSecurity.off")}
           </span>
         </h2>
         {status.enabled ? (
           <>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
               <dt className="font-mono text-[0.72rem] uppercase tracking-[0.08em] text-muted">
-                Turned on
+                {t("adminSecurity.turnedOn")}
               </dt>
               <dd>{status.enabledAt === null ? "" : formatDate(status.enabledAt)}</dd>
               <dt className="font-mono text-[0.72rem] uppercase tracking-[0.08em] text-muted">
-                Recovery codes
+                {t("adminSecurity.recoveryCodes")}
               </dt>
-              <dd>{status.recoveryCodesLeft} of 8 unused</dd>
+              <dd>{t("adminSecurity.recoveryLeft", { count: status.recoveryCodesLeft })}</dd>
             </dl>
             <div className="flex flex-wrap gap-2.5">
               <Button variant="secondary" onClick={onNewCodes}>
-                Make new recovery codes
+                {t("adminSecurity.makeNewRecoveryCodes")}
               </Button>
               <Button variant="danger" onClick={onTurnOff}>
-                Turn off
+                {t("adminSecurity.turnOff")}
               </Button>
             </div>
-            <p className="text-sm text-muted">
-              New recovery codes replace the old ones. Turning off asks for a current code.
-            </p>
+            <p className="text-sm text-muted">{t("adminSecurity.newRecoveryCodesReplace")}</p>
           </>
         ) : (
           <>
-            <p className="text-sm text-muted">
-              Your account controls the catalog and every order, and today it is protected by a
-              password only. Two-step sign-in asks for a 6-digit code from an authenticator app
-              (Google Authenticator, 1Password, Authy and others) each time you sign in.
-            </p>
+            <p className="text-sm text-muted">{t("adminSecurity.yourAccountControlsThe")}</p>
             {status.available ? (
               <div>
-                <Button onClick={onSetup}>Set up two-step sign-in</Button>
+                <Button onClick={onSetup}>{t("adminSecurity.setUpTwoStep")}</Button>
               </div>
             ) : (
               <StatusMessage tone="neutral">{errorMessages.unavailable}</StatusMessage>
@@ -252,9 +267,7 @@ function StatusView({
         )}
       </Card>
       {status.enabled ? null : (
-        <p className="text-sm text-muted">
-          Optional. You can turn it off again with a current code.
-        </p>
+        <p className="text-sm text-muted">{t("adminSecurity.optionalYouCanTurn")}</p>
       )}
     </div>
   );
@@ -279,6 +292,7 @@ function ScanView({
   onNext: () => void;
   onCancel: () => void;
 }) {
+  useLanguage();
   const [copied, setCopied] = useState<"copied" | "failed" | null>(null);
   const spaced = setup.secret.replace(/(.{4})/g, "$1 ").trim();
 
@@ -294,23 +308,18 @@ function ScanView({
   return (
     <div className="grid max-w-xl gap-5">
       <StepList current={1} />
-      <Heading headingRef={headingRef}>Scan the code</Heading>
+      <Heading headingRef={headingRef}>{t("adminSecurity.scanTheCode")}</Heading>
       <Card>
         <div className="grid gap-4 sm:grid-cols-[auto_1fr]">
-          <QrCode
-            value={setup.otpauthUri}
-            label="QR code for the authenticator app. The same key is written below as text."
-          />
+          <QrCode value={setup.otpauthUri} label={t("adminSecurity.qrCodeForThe")} />
           <div className="grid content-start gap-3">
-            <p className="text-sm text-muted">
-              Open your authenticator app, add an account and scan this code.
-            </p>
+            <p className="text-sm text-muted">{t("adminSecurity.openYourAuthenticatorApp")}</p>
             <div className="grid gap-1.5">
               <span className="font-mono text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-muted">
-                Can&apos;t scan? Type this key instead
+                {t("adminSecurity.canTScanType")}
               </span>
               <code
-                aria-label="Setup key"
+                aria-label={t("adminSecurity.setupKey")}
                 className="break-all rounded-sm border-[1.5px] border-dashed border-ink bg-surface-muted px-3 py-2.5 font-mono text-base tracking-[0.12em]"
               >
                 {spaced}
@@ -318,25 +327,25 @@ function ScanView({
             </div>
             <div>
               <Button variant="secondary" size="sm" onClick={() => void copyKey()}>
-                Copy key
+                {t("adminSecurity.copyKey")}
               </Button>
             </div>
-            {copied === "copied" ? <StatusMessage tone="success">Key copied.</StatusMessage> : null}
+            {copied === "copied" ? (
+              <StatusMessage tone="success">{t("adminSecurity.keyCopied")}</StatusMessage>
+            ) : null}
             {copied === "failed" ? (
-              <StatusMessage tone="error">Could not copy. Type the key by hand.</StatusMessage>
+              <StatusMessage tone="error">{t("adminSecurity.couldNotCopyType")}</StatusMessage>
             ) : null}
           </div>
         </div>
       </Card>
       <div className="flex flex-wrap gap-2.5">
-        <Button onClick={onNext}>Next</Button>
+        <Button onClick={onNext}>{t("adminSecurity.next")}</Button>
         <Button variant="quiet" onClick={onCancel}>
-          Cancel
+          {t("adminSecurity.cancel")}
         </Button>
       </div>
-      <p className="text-sm text-muted">
-        The key is shown once and is not stored until you confirm in the next step.
-      </p>
+      <p className="text-sm text-muted">{t("adminSecurity.theKeyIsShown")}</p>
     </div>
   );
 }
@@ -362,6 +371,7 @@ function CodeStep({
   onBack: () => void;
   backLabel: string;
 }) {
+  useLanguage();
   const [code, setCode] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -386,7 +396,7 @@ function CodeStep({
       <Card>
         <p className="text-sm text-muted">{intro}</p>
         <form className="grid gap-4" onSubmit={handleSubmit} noValidate>
-          <FormField id="two-step-code" label="6-digit code" error={error}>
+          <FormField id="two-step-code" label={t("adminSecurity.6DigitCode")} error={error}>
             {(control) => (
               <input
                 {...control}
@@ -403,7 +413,7 @@ function CodeStep({
               />
             )}
           </FormField>
-          <p className="-mt-2 text-sm text-muted">Codes change every 30 seconds.</p>
+          <p className="-mt-2 text-sm text-muted">{t("adminSecurity.codesChangeEvery30")}</p>
           <div className="flex flex-wrap gap-2.5">
             <Button
               type="submit"
@@ -431,6 +441,7 @@ function RecoveryView({
   headingRef: HeadingRef;
   onDone: () => void;
 }) {
+  useLanguage();
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState<"copied" | "failed" | null>(null);
   const text = codes.join("\n");
@@ -456,15 +467,12 @@ function RecoveryView({
   return (
     <div className="grid max-w-xl gap-5">
       <StepList current={3} />
-      <Heading headingRef={headingRef}>Save your recovery codes</Heading>
+      <Heading headingRef={headingRef}>{t("adminSecurity.saveYourRecoveryCodes")}</Heading>
       <Card>
-        <StatusMessage tone="success">Two-step sign-in is on.</StatusMessage>
-        <p className="text-sm text-muted">
-          If you lose your phone, each code below signs you in once. They are shown only now. Store
-          them somewhere safe, such as a password manager.
-        </p>
+        <StatusMessage tone="success">{t("adminSecurity.twoStepSignIn")}</StatusMessage>
+        <p className="text-sm text-muted">{t("adminSecurity.ifYouLoseYour")}</p>
         <ul
-          aria-label="Recovery codes"
+          aria-label={t("adminSecurity.recoveryCodes")}
           className="grid grid-cols-2 gap-2 font-mono text-base tracking-[0.08em]"
         >
           {codes.map((code) => (
@@ -478,15 +486,17 @@ function RecoveryView({
         </ul>
         <div className="flex flex-wrap gap-2.5">
           <Button variant="secondary" size="sm" onClick={() => void copyAll()}>
-            Copy all
+            {t("adminSecurity.copyAll")}
           </Button>
           <Button variant="secondary" size="sm" onClick={download}>
-            Download .txt
+            {t("adminSecurity.downloadTxt")}
           </Button>
         </div>
-        {copied === "copied" ? <StatusMessage tone="success">Codes copied.</StatusMessage> : null}
+        {copied === "copied" ? (
+          <StatusMessage tone="success">{t("adminSecurity.codesCopied")}</StatusMessage>
+        ) : null}
         {copied === "failed" ? (
-          <StatusMessage tone="error">Could not copy. Write the codes down.</StatusMessage>
+          <StatusMessage tone="error">{t("adminSecurity.couldNotCopyWrite")}</StatusMessage>
         ) : null}
         <label className="flex items-start gap-2.5">
           <input
@@ -495,11 +505,11 @@ function RecoveryView({
             checked={saved}
             onChange={(event) => setSaved(event.target.checked)}
           />
-          <span>I saved these codes. I understand they will not be shown again.</span>
+          <span>{t("adminSecurity.iSavedTheseCodes")}</span>
         </label>
         <div>
           <Button disabled={!saved} onClick={onDone}>
-            Done
+            {t("adminSecurity.done")}
           </Button>
         </div>
       </Card>

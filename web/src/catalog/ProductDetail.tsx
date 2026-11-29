@@ -5,6 +5,8 @@ import ProductMedia from "./ProductMedia";
 import { productImageSource } from "./mediaCatalog";
 import Button from "../ui/Button";
 import { formatAmount } from "../formatAmount";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 export default function ProductDetail({
   product,
@@ -19,6 +21,7 @@ export default function ProductDetail({
   onAdd: (product: ProductResponse, variantId?: string) => Promise<void>;
   cartTrigger: ReactNode;
 }) {
+  useLanguage();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const images = product.imageIds ?? [];
   const [selected, setSelected] = useState(0);
@@ -49,7 +52,7 @@ export default function ProductDetail({
     >
       <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-ink px-4 py-3 min-[30rem]:gap-4 min-[30rem]:px-5">
         <Button className="whitespace-nowrap" variant="quiet" size="sm" onClick={onBack}>
-          <span aria-hidden="true">&#8592;</span> Back to Products
+          <span aria-hidden="true">&#8592;</span> {t("productDetail.backToProducts")}
         </Button>
         {cartTrigger}
       </div>
@@ -64,12 +67,19 @@ export default function ProductDetail({
               }
             />
             {images.length > 1 ? (
-              <div role="group" aria-label="Product images" className="flex flex-wrap gap-2">
+              <div
+                role="group"
+                aria-label={t("productDetail.productImages")}
+                className="flex flex-wrap gap-2"
+              >
                 {images.map((imageId, index) => (
                   <button
                     key={imageId}
                     type="button"
-                    aria-label={`Show image ${index + 1} of ${images.length}`}
+                    aria-label={t("productDetail.showImage", {
+                      index: index + 1,
+                      total: images.length,
+                    })}
                     aria-pressed={index === shown}
                     onClick={() => setSelected(index)}
                     className="h-16 w-16 overflow-hidden rounded-sm border-[1.5px] border-ink bg-surface-muted p-0 aria-pressed:outline aria-pressed:outline-[3px] aria-pressed:outline-offset-2 aria-pressed:outline-brand"
@@ -88,7 +98,7 @@ export default function ProductDetail({
             ) : null}
             <div className="grid gap-1.5">
               <p className="font-mono text-[0.75rem] font-medium uppercase tracking-[0.14em] text-muted">
-                Product
+                {t("productDetail.product")}
               </p>
               <h1
                 id="product-detail-heading"
@@ -105,7 +115,7 @@ export default function ProductDetail({
         <div className="grid gap-4 rounded-sm border-[1.5px] border-ink bg-surface-muted/60 p-4">
           <div className="grid gap-1">
             <span className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-muted">
-              Price
+              {t("productDetail.price")}
             </span>
             <span className="font-mono text-3xl font-semibold text-ink">
               {formatAmount(shownProduct.price)}
@@ -114,7 +124,7 @@ export default function ProductDetail({
           {variants.length > 0 ? (
             <div className="grid gap-3">
               <OptionGroup
-                label="Size"
+                label={t("productDetail.size")}
                 options={sizes}
                 selected={size}
                 isUnavailable={(option) => unavailable(variants, "size", option, colour)}
@@ -124,7 +134,7 @@ export default function ProductDetail({
                 }}
               />
               <OptionGroup
-                label="Colour"
+                label={t("productDetail.colour")}
                 options={colours}
                 selected={colour}
                 isUnavailable={(option) => unavailable(variants, "colour", option, size)}
@@ -151,17 +161,20 @@ export default function ProductDetail({
               } else if (chosen === undefined) {
                 setChoiceError(
                   size !== null && colour !== null
-                    ? "That size and colour is not offered."
-                    : "Choose a size and a colour.",
+                    ? t("productDetail.sizeNotOffered")
+                    : t("productDetail.chooseSizeColour"),
                 );
               } else {
                 void onAdd(product, chosen.id);
               }
             }}
             disabled={isCartPending || soldOut}
-            aria-label={`${soldOut ? "Sold out" : "Add to Cart"}: ${product.name}`}
+            aria-label={t("productBrowse.actionFor", {
+              action: soldOut ? t("productDetail.soldOut") : t("productDetail.addToCart"),
+              name: product.name,
+            })}
           >
-            {soldOut ? "Sold out" : "Add to Cart"}
+            {soldOut ? t("productDetail.soldOut") : t("productDetail.addToCart")}
           </Button>
         </div>
       </div>
@@ -200,6 +213,7 @@ function OptionGroup({
   isUnavailable: (option: string) => boolean;
   onChoose: (option: string) => void;
 }) {
+  useLanguage();
   const labelId = `variant-${label.toLowerCase()}`;
 
   return (
@@ -221,7 +235,7 @@ function OptionGroup({
               variant="secondary"
               aria-pressed={selected === option}
               disabled={out}
-              aria-label={out ? `${option} – sold out` : option}
+              aria-label={out ? t("productDetail.optionSoldOut", { option }) : option}
               className={out ? "line-through" : undefined}
               onClick={() => onChoose(option)}
             >

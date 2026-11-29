@@ -1,14 +1,16 @@
+import { t } from "../i18n/i18n";
+
 /** The words for a code the server refused or stopped honouring; null when the kind is not about a code. */
 export function discountProblemMessage(kind: string): string | null {
   switch (kind) {
     case "discount-unknown":
-      return "This code does not exist.";
+      return t("discount.unknown");
     case "discount-inactive":
-      return "This code is not active.";
+      return t("discount.inactive");
     case "discount-expired":
-      return "This code has expired.";
+      return t("discount.expired");
     case "discount-used-up":
-      return "This code has been used up.";
+      return t("discount.usedUp");
     default:
       return null;
   }

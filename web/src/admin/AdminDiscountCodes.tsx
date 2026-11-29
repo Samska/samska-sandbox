@@ -12,6 +12,8 @@ import {
   type DiscountCodeInput,
   type DiscountKind,
 } from "./discountApi";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 type Load = { state: "loading" } | { state: "error" } | { state: "ready"; codes: DiscountCode[] };
 type Draft = {
@@ -33,6 +35,7 @@ const emptyDraft: Draft = {
 };
 
 export default function AdminDiscountCodes() {
+  useLanguage();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -78,7 +81,7 @@ export default function AdminDiscountCodes() {
       replace(await updateDiscountCode({ ...inputOf(code), active: !code.active }));
       setNotice(`${code.code} ${code.active ? "deactivated" : "activated"}.`);
     } catch {
-      setFailure("The code could not be changed. Try again.");
+      setFailure(t("adminDiscountCodes.changeFailed"));
     }
   }
 
@@ -91,10 +94,10 @@ export default function AdminDiscountCodes() {
           tabIndex={-1}
           className="text-[clamp(1.5rem,3vw,2.125rem)] tracking-[-0.025em] text-ink"
         >
-          Discount codes
+          {t("adminDiscountCodes.discountCodes")}
         </h1>
         <Button onClick={() => setDraft({ ...emptyDraft })} disabled={draft !== null}>
-          New code
+          {t("adminDiscountCodes.newCode")}
         </Button>
       </div>
       {notice !== null ? <StatusMessage tone="success">{notice}</StatusMessage> : null}
@@ -111,18 +114,19 @@ export default function AdminDiscountCodes() {
         />
       ) : null}
       {load.state === "loading" ? (
-        <StatusMessage tone="neutral">Loading codes...</StatusMessage>
+        <StatusMessage tone="neutral">{t("adminDiscountCodes.loadingCodes")}</StatusMessage>
       ) : null}
       {load.state === "error" ? (
-        <StatusMessage tone="error">
-          The discount codes could not be loaded. Reload the page.
-        </StatusMessage>
+        <StatusMessage tone="error">{t("adminDiscountCodes.theDiscountCodesCould")}</StatusMessage>
       ) : null}
       {load.state === "ready" && load.codes.length === 0 ? (
-        <p className="text-muted">No codes yet. Create the first one.</p>
+        <p className="text-muted">{t("adminDiscountCodes.noCodesYetCreate")}</p>
       ) : null}
       {load.state === "ready" && load.codes.length > 0 ? (
-        <ul className="m-0 grid list-none gap-3 p-0" aria-label="Discount codes">
+        <ul
+          className="m-0 grid list-none gap-3 p-0"
+          aria-label={t("adminDiscountCodes.discountCodes")}
+        >
           {load.codes.map((code) => (
             <li
               key={code.code}
@@ -131,8 +135,12 @@ export default function AdminDiscountCodes() {
               <div>
                 <p className="font-mono text-lg font-semibold">{code.code}</p>
                 <p className="text-sm text-muted">
-                  {code.kind === "PERCENT" ? `${code.value}%` : formatAmount(code.value)} off · used{" "}
-                  {code.used} / {code.usageLimit ?? "∞"} · expires {code.expiresOn ?? "never"}
+                  {t("adminDiscountCodes.summary", {
+                    discount: code.kind === "PERCENT" ? `${code.value}%` : formatAmount(code.value),
+                    used: code.used,
+                    limit: code.usageLimit ?? "∞",
+                    expires: code.expiresOn ?? t("adminDiscountCodes.never"),
+                  })}
                 </p>
               </div>
               <span className="rounded-[3px] border-[1.5px] border-ink px-2 font-mono text-xs font-semibold uppercase">
@@ -144,17 +152,24 @@ export default function AdminDiscountCodes() {
                   size="sm"
                   disabled={draft !== null}
                   onClick={() => setDraft(draftOf(code))}
-                  aria-label={`Edit ${code.code}`}
+                  aria-label={t("adminDiscountCodes.edit", { code: code.code })}
                 >
-                  Edit
+                  {t("adminDiscountCodes.editShort")}
                 </Button>
                 <Button
                   variant="secondary"
                   size="sm"
                   onClick={() => void toggle(code)}
-                  aria-label={`${code.active ? "Deactivate" : "Activate"} ${code.code}`}
+                  aria-label={t("adminDiscountCodes.toggleLabel", {
+                    action: code.active
+                      ? t("adminDiscountCodes.deactivate")
+                      : t("adminDiscountCodes.activate"),
+                    code: code.code,
+                  })}
                 >
-                  {code.active ? "Deactivate" : "Activate"}
+                  {code.active
+                    ? t("adminDiscountCodes.deactivate")
+                    : t("adminDiscountCodes.activate")}
                 </Button>
               </div>
             </li>
@@ -167,18 +182,18 @@ export default function AdminDiscountCodes() {
 
 function status(code: DiscountCode): string {
   if (!code.active) {
-    return "Inactive";
+    return t("adminDiscountCodes.inactive");
   }
 
   if (code.expiresOn !== null && code.expiresOn < new Date().toISOString().slice(0, 10)) {
-    return "Expired";
+    return t("adminDiscountCodes.expired");
   }
 
   if (code.usageLimit !== null && code.used >= code.usageLimit) {
-    return "Used up";
+    return t("adminDiscountCodes.usedUp");
   }
 
-  return "Active";
+  return t("adminDiscountCodes.active");
 }
 
 function inputOf(code: DiscountCode): DiscountCodeInput {
@@ -212,6 +227,7 @@ function CodeForm({
   onCancel: () => void;
   onSaved: (saved: DiscountCode) => void;
 }) {
+  useLanguage();
   const [fields, setFields] = useState(draft);
   const [codeError, setCodeError] = useState<string | null>(null);
   const [valueError, setValueError] = useState<string | null>(null);
@@ -236,7 +252,7 @@ function CodeForm({
     const value = Number(fields.value);
     const limit = fields.usageLimit.trim();
     const expires = fields.expiresOn.trim();
-    const nextCodeError = /^[A-Z0-9]{3,20}$/.test(code) ? null : "Use 3 to 20 letters and digits.";
+    const nextCodeError = /^[A-Z0-9]{3,20}$/.test(code) ? null : t("adminDiscountCodes.codeFormat");
     const nextValueError =
       fields.value.trim() !== "" &&
       Number.isFinite(value) &&
@@ -244,16 +260,16 @@ function CodeForm({
       (fields.kind !== "PERCENT" || value <= 100)
         ? null
         : fields.kind === "PERCENT"
-          ? "Enter a percentage above 0 and up to 100."
-          : "Enter an amount above 0.";
+          ? t("adminDiscountCodes.percentRange")
+          : t("adminDiscountCodes.amountRange");
     const nextExpiryError =
       expires === "" || /^\d{4}-\d{2}-\d{2}$/.test(expires)
         ? null
-        : "Use a date such as 2027-03-31.";
+        : t("adminDiscountCodes.dateFormat");
     const nextLimitError =
       limit === "" || (Number.isInteger(Number(limit)) && Number(limit) > 0)
         ? null
-        : "Enter a whole number above 0.";
+        : t("adminDiscountCodes.limitFormat");
     setCodeError(nextCodeError);
     setValueError(nextValueError);
     setExpiryError(nextExpiryError);
@@ -277,11 +293,11 @@ function CodeForm({
       onSaved(fields.editing ? await updateDiscountCode(input) : await createDiscountCode(input));
     } catch (caught) {
       if (caught instanceof DiscountApiError && caught.kind === "exists") {
-        setCodeError("This code already exists.");
+        setCodeError(t("adminDiscountCodes.exists"));
       } else if (caught instanceof DiscountApiError && caught.kind === "invalid") {
-        setFailure(caught.detail ?? "The code is not valid.");
+        setFailure(caught.detail ?? t("adminDiscountCodes.invalid"));
       } else {
-        setFailure("The code could not be saved. Try again.");
+        setFailure(t("adminDiscountCodes.saveFailed"));
       }
     } finally {
       setPending(false);
@@ -293,12 +309,20 @@ function CodeForm({
       noValidate
       className="grid gap-4 rounded-sm border-[1.5px] border-ink bg-surface p-5 shadow-card"
       onSubmit={(event) => void submit(event)}
-      aria-label={fields.editing ? `Edit ${fields.code}` : "New code"}
+      aria-label={
+        fields.editing
+          ? t("adminDiscountCodes.edit", { code: fields.code })
+          : t("adminDiscountCodes.newCode")
+      }
     >
-      <h2 className="text-lg text-ink">{fields.editing ? `Edit ${fields.code}` : "New code"}</h2>
+      <h2 className="text-lg text-ink">
+        {fields.editing
+          ? t("adminDiscountCodes.edit", { code: fields.code })
+          : t("adminDiscountCodes.newCode")}
+      </h2>
       {failure !== null ? <StatusMessage tone="error">{failure}</StatusMessage> : null}
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField id="code-code" label="Code" error={codeError}>
+        <FormField id="code-code" label={t("adminDiscountCodes.code")} error={codeError}>
           {(control) => (
             <input
               {...control}
@@ -311,19 +335,19 @@ function CodeForm({
             />
           )}
         </FormField>
-        <FormField id="code-kind" label="Type" error={null}>
+        <FormField id="code-kind" label={t("adminDiscountCodes.type")} error={null}>
           {(control) => (
             <select
               {...control}
               value={fields.kind}
               onChange={(event) => set({ kind: event.target.value as DiscountKind })}
             >
-              <option value="PERCENT">Percent</option>
-              <option value="FIXED">Fixed amount</option>
+              <option value="PERCENT">{t("adminDiscountCodes.percent")}</option>
+              <option value="FIXED">{t("adminDiscountCodes.fixedAmount")}</option>
             </select>
           )}
         </FormField>
-        <FormField id="code-value" label="Value" error={valueError}>
+        <FormField id="code-value" label={t("adminDiscountCodes.value")} error={valueError}>
           {(control) => (
             <input
               {...control}
@@ -334,7 +358,11 @@ function CodeForm({
             />
           )}
         </FormField>
-        <FormField id="code-expires" label="Expires (optional)" error={expiryError}>
+        <FormField
+          id="code-expires"
+          label={t("adminDiscountCodes.expiresOptional")}
+          error={expiryError}
+        >
           {(control) => (
             <input
               {...control}
@@ -345,7 +373,11 @@ function CodeForm({
             />
           )}
         </FormField>
-        <FormField id="code-limit" label="Usage limit (optional)" error={limitError}>
+        <FormField
+          id="code-limit"
+          label={t("adminDiscountCodes.usageLimitOptional")}
+          error={limitError}
+        >
           {(control) => (
             <input
               {...control}
@@ -359,10 +391,10 @@ function CodeForm({
       </div>
       <div className="flex gap-3">
         <Button type="submit" disabled={pending}>
-          {fields.editing ? "Save code" : "Create code"}
+          {fields.editing ? t("adminDiscountCodes.saveCode") : t("adminDiscountCodes.createCode")}
         </Button>
         <Button variant="quiet" onClick={onCancel} disabled={pending}>
-          Cancel
+          {t("adminDiscountCodes.cancel")}
         </Button>
       </div>
     </form>

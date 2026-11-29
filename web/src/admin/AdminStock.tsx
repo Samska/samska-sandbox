@@ -17,6 +17,9 @@ import {
   type StockAction,
   type StockMovement,
 } from "./stockApi";
+import { t } from "../i18n/i18n";
+import { tRich } from "../i18n/rich";
+import { useLanguage } from "../i18n/useLanguage";
 
 type Load =
   | { state: "loading" }
@@ -29,12 +32,19 @@ type History =
 type Notice = { tone: "success" | "error"; text: string } | null;
 
 const actionLabels: Record<StockAction, string> = {
-  ADD: "Add units",
-  REMOVE: "Remove units",
-  SET: "Set to exact number",
+  get ADD() {
+    return t("adminStock.addUnits");
+  },
+  get REMOVE() {
+    return t("adminStock.removeUnits");
+  },
+  get SET() {
+    return t("adminStock.setToExactNumber");
+  },
 };
 
 export default function AdminStock() {
+  useLanguage();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [notice, setNotice] = useState<Notice>(null);
   const [adjusting, setAdjusting] = useState<ProductResponse | null>(null);
@@ -125,7 +135,13 @@ export default function AdminStock() {
     const sign = movement.delta > 0 ? "+" : "−";
     setNotice({
       tone: "success",
-      text: `Stock saved. ${product.name}: ${sign}${Math.abs(movement.delta)} · ${movement.reason} · now ${movement.stockAfter}.`,
+      text: t("adminStock.stockSaved", {
+        name: product.name,
+        sign,
+        amount: Math.abs(movement.delta),
+        reason: movement.reason,
+        after: movement.stockAfter,
+      }),
     });
     setAdjusting(null);
     if (historyOf?.id === product.id) {
@@ -148,7 +164,7 @@ export default function AdminStock() {
     );
     setNotice({
       tone: "success",
-      text: `Threshold saved. Products with ${threshold} or fewer show "Few left".`,
+      text: t("adminStock.thresholdSaved", { threshold }),
     });
   }
 
@@ -163,28 +179,23 @@ export default function AdminStock() {
     <section className="grid gap-5">
       <div>
         <p className="font-mono text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-muted">
-          Admin
+          {t("adminStock.admin")}
         </p>
         <h1
           ref={headingRef}
           tabIndex={-1}
           className="text-[clamp(2rem,5vw,3.25rem)] font-black uppercase leading-none"
         >
-          Stock
+          {t("adminStock.stock")}
         </h1>
-        <p className="mt-2 max-w-xl text-sm text-muted">
-          Products that are running low come first. Every change needs a reason and is kept in the
-          Product&apos;s history, together with the stock it left behind.
-        </p>
+        <p className="mt-2 max-w-xl text-sm text-muted">{t("adminStock.productsThatAreRunning")}</p>
       </div>
       {notice !== null ? <StatusMessage tone={notice.tone}>{notice.text}</StatusMessage> : null}
       {load.state === "loading" ? (
-        <StatusMessage tone="pending">Loading stock...</StatusMessage>
+        <StatusMessage tone="pending">{t("adminStock.loadingStock")}</StatusMessage>
       ) : null}
       {load.state === "error" ? (
-        <StatusMessage tone="error">
-          Could not load the stock. Reload the page to try again.
-        </StatusMessage>
+        <StatusMessage tone="error">{t("adminStock.couldNotLoadThe")}</StatusMessage>
       ) : null}
       {load.state === "ready" ? (
         <>
@@ -194,7 +205,7 @@ export default function AdminStock() {
             onSaved={thresholdSaved}
             onError={(text) => setNotice({ tone: "error", text })}
           />
-          <ul className="m-0 grid list-none gap-3 p-0" aria-label="Products by stock">
+          <ul className="m-0 grid list-none gap-3 p-0" aria-label={t("adminStock.productsByStock")}>
             {sorted.map((product) => (
               <StockRow
                 key={product.id}
@@ -218,13 +229,13 @@ export default function AdminStock() {
                 tabIndex={-1}
                 className="text-lg font-bold"
               >
-                History · {historyOf.name}
+                {t("adminStock.historyTitle", { name: historyOf.name })}
               </h2>
               {history.state === "loading" ? (
-                <StatusMessage tone="pending">Loading history...</StatusMessage>
+                <StatusMessage tone="pending">{t("adminStock.loadingHistory")}</StatusMessage>
               ) : null}
               {history.state === "error" ? (
-                <StatusMessage tone="error">Could not load the history.</StatusMessage>
+                <StatusMessage tone="error">{t("adminStock.couldNotLoadThe2")}</StatusMessage>
               ) : null}
               {history.state === "ready" ? (
                 <>
@@ -255,11 +266,11 @@ export default function AdminStock() {
                     page={history.page}
                     size={history.size}
                     total={history.total}
-                    label="History pages"
+                    label={t("adminStock.historyPages")}
                     onPageChange={setHistoryPage}
                   />
                   <p className="text-sm text-muted">
-                    Append-only. Orders, cancellations and manual changes share one list.
+                    {t("adminStock.appendOnlyOrdersCancellations")}
                   </p>
                 </>
               ) : null}
@@ -312,12 +323,13 @@ function StockRow({
   onAdjust: () => void;
   onHistory: () => void;
 }) {
+  useLanguage();
   const stock = product.stock ?? 0;
   const [label, tone] =
     stock === 0
-      ? ["Sold out", "bg-ink text-canvas"]
+      ? [t("adminStock.soldOut"), "bg-ink text-canvas"]
       : product.lowStock === true
-        ? ["Low", "bg-pending-surface text-ink"]
+        ? [t("adminStock.low"), "bg-pending-surface text-ink"]
         : ["OK", "bg-success-surface text-success"];
 
   return (
@@ -325,7 +337,7 @@ function StockRow({
       <div className="grid gap-1">
         <h2 className="text-base font-bold leading-tight">{product.name}</h2>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono">{stock} units</span>
+          <span className="font-mono">{t("adminStock.units", { count: stock })}</span>
           <span
             className={`rounded-[3px] border-[1.5px] border-ink px-1.5 font-mono text-[0.7rem] font-semibold uppercase ${tone}`}
           >
@@ -336,7 +348,7 @@ function StockRow({
       <div className="flex flex-wrap items-center gap-2">
         <div
           role="img"
-          aria-label={`${stock} units`}
+          aria-label={t("adminStock.units", { count: stock })}
           className="h-2.5 w-24 overflow-hidden rounded-full border-[1.5px] border-ink bg-surface-muted"
         >
           <div
@@ -344,16 +356,20 @@ function StockRow({
             style={{ width: `${Math.min(100, stock * 5)}%` }}
           />
         </div>
-        <Button size="sm" onClick={onAdjust} aria-label={`Adjust stock for ${product.name}`}>
-          Adjust
+        <Button
+          size="sm"
+          onClick={onAdjust}
+          aria-label={t("adminStock.adjustFor", { name: product.name })}
+        >
+          {t("adminStock.adjust")}
         </Button>
         <Button
           size="sm"
           variant="secondary"
           onClick={onHistory}
-          aria-label={`Show history for ${product.name}`}
+          aria-label={t("adminStock.historyFor", { name: product.name })}
         >
-          History
+          {t("adminStock.history")}
         </Button>
       </div>
     </li>
@@ -369,6 +385,7 @@ function ThresholdForm({
   onSaved: (threshold: number) => void;
   onError: (text: string) => void;
 }) {
+  useLanguage();
   const [value, setValue] = useState(String(threshold));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -378,7 +395,7 @@ function ThresholdForm({
     const number = Number(value);
 
     if (value.trim() === "" || !Number.isInteger(number) || number < 0 || number > maxThreshold) {
-      setError(`Enter a whole number from 0 to ${maxThreshold}.`);
+      setError(t("adminStock.thresholdRange", { max: maxThreshold }));
       return;
     }
     setError(null);
@@ -387,7 +404,7 @@ function ThresholdForm({
     try {
       onSaved(await setLowStockThreshold(number));
     } catch {
-      onError("Could not save the threshold. Try again.");
+      onError(t("adminStock.couldNotSaveThe"));
     } finally {
       setPending(false);
     }
@@ -400,7 +417,7 @@ function ThresholdForm({
       className="flex flex-wrap items-end gap-3 rounded-sm border-[1.5px] border-ink bg-surface p-4"
     >
       <div className="max-w-[14rem]">
-        <FormField id="stock-threshold" label="Low-stock threshold" error={error}>
+        <FormField id="stock-threshold" label={t("adminStock.lowStockThreshold")} error={error}>
           {(control) => (
             <input
               {...control}
@@ -417,11 +434,11 @@ function ThresholdForm({
           )}
         </FormField>
         <span id="stock-threshold-hint" className="text-sm text-muted">
-          Products at or below this show &quot;Few left&quot;.
+          {t("adminStock.productsAtOrBelow")}
         </span>
       </div>
       <Button type="submit" size="sm" disabled={pending}>
-        Save threshold
+        {t("adminStock.saveThreshold")}
       </Button>
     </form>
   );
@@ -436,6 +453,7 @@ function AdjustDialog({
   onClose: () => void;
   onSaved: (movement: StockMovement) => void;
 }) {
+  useLanguage();
   const current = product.stock ?? 0;
   const [action, setAction] = useState<StockAction>("ADD");
   const [quantity, setQuantity] = useState("1");
@@ -492,14 +510,12 @@ function AdjustDialog({
 
     if (quantity.trim() === "" || stockAfter(current, action, number) === null) {
       found.quantity =
-        action === "SET"
-          ? "Enter a whole number from 0 to 100000 that differs from the current stock."
-          : "Enter a whole number that keeps the stock between 0 and 100000.";
+        action === "SET" ? t("adminStock.enterAWholeNumber") : t("adminStock.enterAWholeNumber2");
     }
     if (reason.trim() === "") {
-      found.reason = "A reason is required.";
+      found.reason = t("adminStock.reasonRequired");
     } else if (reason.trim().length > reasonMaxLength) {
-      found.reason = `Use at most ${reasonMaxLength} characters.`;
+      found.reason = t("adminStock.reasonMax", { max: reasonMaxLength });
     }
     setErrors(found);
     setFailure(null);
@@ -517,8 +533,8 @@ function AdjustDialog({
     } catch (error) {
       setFailure(
         error instanceof StockError && error.kind === "bad-request"
-          ? "The stock cannot change like this. Check the quantity and try again."
-          : "Could not save the adjustment. Try again.",
+          ? t("adminStock.theStockCannotChange")
+          : t("adminStock.couldNotSaveThe2"),
       );
       setPending(false);
     }
@@ -541,12 +557,14 @@ function AdjustDialog({
           className="grid gap-4 rounded-sm border-[1.5px] border-ink bg-surface p-5 shadow-card"
         >
           <h2 id="adjust-heading" className="text-xl font-bold">
-            Adjust stock · {product.name}
+            {t("adminStock.adjustTitle", { name: product.name })}
           </h2>
           <p className="text-muted">
-            Current stock: <b className="font-mono text-ink">{current}</b>
+            {tRich("adminStock.currentStock", {
+              value: <b className="font-mono text-ink">{current}</b>,
+            })}
           </p>
-          <FormField id="adjust-action" label="Action" error={null}>
+          <FormField id="adjust-action" label={t("adminStock.action")} error={null}>
             {(control) => (
               <select
                 {...control}
@@ -561,7 +579,11 @@ function AdjustDialog({
               </select>
             )}
           </FormField>
-          <FormField id="adjust-quantity" label="Quantity" error={errors.quantity ?? null}>
+          <FormField
+            id="adjust-quantity"
+            label={t("adminStock.quantity")}
+            error={errors.quantity ?? null}
+          >
             {(control) => (
               <input
                 {...control}
@@ -573,7 +595,11 @@ function AdjustDialog({
               />
             )}
           </FormField>
-          <FormField id="adjust-reason" label="Reason (required)" error={errors.reason ?? null}>
+          <FormField
+            id="adjust-reason"
+            label={t("adminStock.reasonLabel")}
+            error={errors.reason ?? null}
+          >
             {(control) => (
               <input
                 {...control}
@@ -585,18 +611,21 @@ function AdjustDialog({
             )}
           </FormField>
           <p>
-            New stock:{" "}
-            <b className="font-mono" data-testid="new-stock">
-              {after ?? "—"}
-            </b>
+            {tRich("adminStock.newStock", {
+              value: (
+                <b className="font-mono" data-testid="new-stock">
+                  {after ?? "—"}
+                </b>
+              ),
+            })}
           </p>
           {failure !== null ? <StatusMessage tone="error">{failure}</StatusMessage> : null}
           <div className="flex flex-wrap gap-3">
             <Button type="submit" disabled={pending}>
-              Save adjustment
+              {t("adminStock.saveAdjustment")}
             </Button>
             <Button variant="quiet" onClick={onClose} disabled={pending}>
-              Cancel
+              {t("adminStock.cancel")}
             </Button>
           </div>
         </form>

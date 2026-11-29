@@ -1,5 +1,7 @@
 import type { Ref } from "react";
 import { formatAmount } from "../formatAmount";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 export default function CartTrigger({
   itemCount,
@@ -14,11 +16,18 @@ export default function CartTrigger({
   onClick: () => void;
   buttonRef: Ref<HTMLButtonElement>;
 }) {
-  const itemLabel = itemCount === 1 ? "item" : "items";
+  useLanguage();
+  const itemLabel = t(itemCount === 1 ? "cartTrigger.itemOne" : "cartTrigger.itemMany");
   // Equals the visible text, which keeps the word "items" on narrow screens too, so the name contains what
   // sighted users read (WCAG 2.5.3, axe label-content-name-mismatch).
   const accessibleName =
-    total === null ? "Cart" : `Cart ${itemCount} ${itemLabel} · ${formatAmount(total)}`;
+    total === null
+      ? t("cartTrigger.cart")
+      : t("cartTrigger.accessibleName", {
+          count: itemCount,
+          label: itemLabel,
+          total: formatAmount(total),
+        });
   return (
     <button
       ref={buttonRef}
@@ -29,7 +38,7 @@ export default function CartTrigger({
       aria-label={accessibleName}
       onClick={onClick}
     >
-      <span>Cart</span>
+      <span>{t("cartTrigger.cart")}</span>
       {total === null ? null : (
         <span className="font-medium">
           {" "}

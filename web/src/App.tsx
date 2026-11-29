@@ -5,6 +5,7 @@ import Button from "./ui/Button";
 import StatusMessage from "./ui/StatusMessage";
 import HeaderMenu from "./ui/HeaderMenu";
 import ThemeToggle from "./theme/ThemeToggle";
+import LanguageToggle from "./i18n/LanguageToggle";
 import { pageTitle } from "./pageTitle";
 import NotFound from "./NotFound";
 import {
@@ -21,6 +22,8 @@ import {
   ordersPath,
   usePath,
 } from "./journey/routes";
+import { t } from "./i18n/i18n";
+import { useLanguage } from "./i18n/useLanguage";
 
 // Everything but the Market loads on demand, so the first visit downloads only what it shows.
 const AccountPage = lazy(() => import("./auth/AccountPage"));
@@ -43,6 +46,7 @@ const orderTrackingPattern = /^\/orders\/([^/]+)$/;
 const adminProductEditPattern = /^\/admin\/products\/([^/]+)\/edit$/;
 
 export default function App() {
+  useLanguage();
   const path = usePath();
   const auth = useAuth();
 
@@ -63,7 +67,7 @@ export default function App() {
   if (inAdminArea && canAdminister) {
     return (
       <AdminShell path={path} auth={auth.state} onSignOut={auth.signOut}>
-        <Suspense fallback={<StatusMessage tone="pending">Loading...</StatusMessage>}>
+        <Suspense fallback={<StatusMessage tone="pending">{t("app.loading")}</StatusMessage>}>
           {renderSurface(path, auth.state)}
         </Suspense>
       </AdminShell>
@@ -76,14 +80,14 @@ export default function App() {
         className="absolute left-3 top-3 z-[2] -translate-y-[200%] rounded-sm bg-ink px-3.5 py-2.5 text-canvas focus:translate-y-0"
         href="#main-content"
       >
-        Skip to main content
+        {t("app.skipToMainContent")}
       </a>
       <header className="sticky top-0 z-20 border-b-2 border-ink bg-canvas/95 backdrop-blur-sm print:hidden">
         <div className="mx-auto flex min-h-[3.75rem] w-[min(100%-2.5rem,76rem)] flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1 sm:gap-x-6">
           <a
             className="inline-flex items-center gap-2.5 text-ink no-underline"
             href="/"
-            aria-label="Samska Store home"
+            aria-label={t("app.samskaStoreHome")}
           >
             <svg aria-hidden="true" viewBox="0 0 34 34" className="h-8 w-8 flex-none">
               <circle cx="17" cy="17" r="15" fill="none" stroke="currentColor" strokeWidth="2.5" />
@@ -98,22 +102,22 @@ export default function App() {
               <path d="M17 0v6M17 28v6M0 17h6M28 17h6" stroke="currentColor" strokeWidth="2" />
             </svg>
             <span className="text-[1.3rem] font-black uppercase tracking-[0.02em] [font-stretch:125%]">
-              Samska
+              {t("app.samska")}
             </span>{" "}
             <span
               aria-hidden="true"
               className="self-start rounded-[3px] border-[1.5px] border-ink px-1.5 font-mono text-[0.6rem] font-medium tracking-[0.14em] max-[34rem]:hidden"
             >
-              STORE
+              {t("app.store")}
             </span>
           </a>
-          <HeaderMenu label="Primary">
+          <HeaderMenu label={t("app.primary")}>
             <a
               className={navLinkClassName(isStorefront)}
               href="/"
               aria-current={isStorefront ? "page" : undefined}
             >
-              Market
+              {t("app.market")}
             </a>
             {canAdminister ? (
               <a
@@ -121,7 +125,7 @@ export default function App() {
                 href="/admin/products"
                 aria-current={isAdmin ? "page" : undefined}
               >
-                Admin
+                {t("app.admin")}
               </a>
             ) : null}
             {auth.state.status === "signed-in" ? (
@@ -130,7 +134,7 @@ export default function App() {
                 href={ordersPath}
                 aria-current={isOrders ? "page" : undefined}
               >
-                Orders
+                {t("app.orders")}
               </a>
             ) : null}
             <AccountControls
@@ -138,6 +142,9 @@ export default function App() {
               onSignOut={auth.signOut}
               isCurrent={path === accountPath}
             />
+            <span className="mt-2 min-[40rem]:ml-2 min-[40rem]:mt-0">
+              <LanguageToggle />
+            </span>
             <span className="mt-2 min-[40rem]:ml-2 min-[40rem]:mt-0">
               <ThemeToggle />
             </span>
@@ -149,16 +156,16 @@ export default function App() {
         id="main-content"
         tabIndex={-1}
       >
-        <Suspense fallback={<StatusMessage tone="pending">Loading...</StatusMessage>}>
+        <Suspense fallback={<StatusMessage tone="pending">{t("app.loading")}</StatusMessage>}>
           {renderSurface(path, auth.state)}
         </Suspense>
       </main>
       <footer className="border-t-2 border-ink bg-surface print:hidden">
         <div className="mx-auto flex w-[min(100%-2.5rem,76rem)] flex-wrap items-center justify-between gap-2 py-6 text-sm text-muted">
           <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-ink">
-            Samska Store
+            {t("app.samskaStore")}
           </p>
-          <p>© 2026 Samska Store.</p>
+          <p>{t("app.2026SamskaStore")}</p>
         </div>
       </footer>
     </div>
@@ -177,6 +184,7 @@ function AdminShell({
   onSignOut: () => Promise<void>;
   children: ReactNode;
 }) {
+  useLanguage();
   const inOperations = path === operationsPath;
   const inOrders = path === adminOrdersPath;
   const inSecurity = path === adminSecurityPath;
@@ -193,81 +201,81 @@ function AdminShell({
         className="absolute left-3 top-3 z-[2] -translate-y-[200%] rounded-sm bg-ink px-3.5 py-2.5 text-canvas focus:translate-y-0"
         href="#main-content"
       >
-        Skip to main content
+        {t("app.skipToMainContent")}
       </a>
       <header className="sticky top-0 z-20 border-b-2 border-ink bg-ink text-canvas print:hidden">
         <div className="mx-auto flex min-h-[3.75rem] w-[min(100%-2.5rem,76rem)] flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1 sm:gap-x-6">
           <a
             className="inline-flex items-center gap-2.5 text-canvas no-underline"
             href={adminProductsPath}
-            aria-label="Samska Admin home"
+            aria-label={t("app.samskaAdminHome")}
           >
             <span className="text-[1.3rem] font-black uppercase tracking-[0.02em] [font-stretch:125%]">
-              Samska
+              {t("app.samska")}
             </span>{" "}
             <span className="self-start rounded-[3px] border-[1.5px] border-canvas px-1.5 font-mono text-[0.6rem] font-medium tracking-[0.14em]">
-              ADMIN
+              {t("app.admin2")}
             </span>
           </a>
-          <HeaderMenu label="Admin" inverted>
+          <HeaderMenu label={t("app.admin")} inverted>
             <a
               className={adminNavClassName(inProducts)}
               href={adminProductsPath}
               aria-current={inProducts ? "page" : undefined}
             >
-              Products
+              {t("app.products")}
             </a>
             <a
               className={adminNavClassName(inOrders)}
               href={adminOrdersPath}
               aria-current={inOrders ? "page" : undefined}
             >
-              Orders
+              {t("app.orders")}
             </a>
             <a
               className={adminNavClassName(inStock)}
               href={adminStockPath}
               aria-current={inStock ? "page" : undefined}
             >
-              Stock
+              {t("app.stock")}
             </a>
             <a
               className={adminNavClassName(inCodes)}
               href={adminDiscountCodesPath}
               aria-current={inCodes ? "page" : undefined}
             >
-              Codes
+              {t("app.codes")}
             </a>
             <a
               className={adminNavClassName(inCsv)}
               href={adminCatalogCsvPath}
               aria-current={inCsv ? "page" : undefined}
             >
-              CSV
+              {t("app.csv")}
             </a>
             <a
               className={adminNavClassName(inAudit)}
               href={adminAuditLogPath}
               aria-current={inAudit ? "page" : undefined}
             >
-              Audit
+              {t("app.audit")}
             </a>
             <a
               className={adminNavClassName(inOperations)}
               href={operationsPath}
               aria-current={inOperations ? "page" : undefined}
             >
-              Operations
+              {t("app.operations")}
             </a>
             <a
               className={adminNavClassName(inSecurity)}
               href={adminSecurityPath}
               aria-current={inSecurity ? "page" : undefined}
             >
-              Security
+              {t("app.security")}
             </a>
             <a className={adminNavClassName(false)} href="/">
-              View store
+              {t("app.viewStore")}
             </a>
             {auth.status === "signed-in" ? (
               <Button
@@ -276,9 +284,12 @@ function AdminShell({
                 size="sm"
                 onClick={() => void onSignOut().then(() => window.location.assign("/"))}
               >
-                Sign out
+                {t("app.signOut")}
               </Button>
             ) : null}
+            <span className="mt-2 min-[40rem]:ml-2 min-[40rem]:mt-0">
+              <LanguageToggle inverted />
+            </span>
             <span className="mt-2 min-[40rem]:ml-2 min-[40rem]:mt-0">
               <ThemeToggle inverted />
             </span>
@@ -313,6 +324,7 @@ function AccountControls({
   onSignOut: () => Promise<void>;
   isCurrent: boolean;
 }) {
+  useLanguage();
   if (state.status === "signed-in") {
     return (
       <>
@@ -325,7 +337,7 @@ function AccountControls({
           size="sm"
           onClick={() => void onSignOut().then(() => window.location.assign("/"))}
         >
-          Sign out
+          {t("app.signOut")}
         </Button>
       </>
     );
@@ -338,7 +350,7 @@ function AccountControls({
         href={accountPath}
         aria-current={isCurrent ? "page" : undefined}
       >
-        Sign in
+        {t("app.signIn")}
       </a>
     );
   }
@@ -367,7 +379,7 @@ function renderSurface(path: string, auth: AuthState) {
     path === adminOrdersPath;
 
   if ((isCheckout || isAdminPath || isOrdersPath) && auth.status === "loading") {
-    return <StatusMessage tone="pending">Checking your session...</StatusMessage>;
+    return <StatusMessage tone="pending">{t("app.checkingYourSession")}</StatusMessage>;
   }
 
   if ((isCheckout || isAdminPath || isOrdersPath) && auth.status === "anonymous") {
@@ -375,10 +387,10 @@ function renderSurface(path: string, auth: AuthState) {
       <AccountPage
         notice={
           isAdminPath
-            ? "Sign in with the administrator account to manage the store."
+            ? t("app.signInAdmin")
             : isOrdersPath
-              ? "Sign in to see your orders."
-              : "Sign in to check out."
+              ? t("app.signInOrders")
+              : t("app.signInCheckout")
         }
       />
     );
@@ -399,11 +411,11 @@ function renderSurface(path: string, auth: AuthState) {
   if (isAdminPath && auth.status === "signed-in" && auth.account.role !== "ADMIN") {
     return (
       <section className="grid gap-3">
-        <h1 className="text-4xl font-black uppercase">Not allowed</h1>
-        <p>Your account cannot manage the store.</p>
+        <h1 className="text-4xl font-black uppercase">{t("app.notAllowed")}</h1>
+        <p>{t("app.yourAccountCannotManage")}</p>
         <p>
           <a className="font-bold underline" href="/">
-            Back to the market
+            {t("app.backToTheMarket")}
           </a>
         </p>
       </section>

@@ -35,6 +35,10 @@ Stock is owned by the Inventory boundary (`Inventory`, `JdbcInventory`; the in-m
 
 Placing an Order also sends a delivery address (full name, address line, city, postal code, country) and an optional note of at most 200 characters (SS-130). The server validates both with the same rules as the form, trims them and refuses an invalid request with `400` before anything is stored. The address is a snapshot in `ship_*` columns of `orders` (`V16`), all present or all absent, so changing the address later never rewrites an old Order; Orders placed before SS-130 have none and the screens simply omit the block. `GET /api/orders/last-address` returns the address of the account's latest Order, or `204` when there is none, and Checkout offers it again as an editable default. All addresses are synthetic.
 
+## Interface Language (SS-138)
+
+The web application is available in English and Portuguese (pt-BR). A small in-house layer in `web/src/i18n/` provides `t`, `tCount` (plural forms), `tRich` and the language switch; the text lives in two typed catalogs, so a missing translation is a compile error, and `noHardcodedText.test.ts` fails on English written directly in a component. The choice is kept in the browser (`localStorage`) and `<html lang>` follows it. Text produced by the server stays in English. The Market name search ignores accents on the server. See [ADR 0028](adr/0028-interface-language-is-a-small-in-house-catalog.md).
+
 ## Evidence-Driven Evolution
 
 Architecture evolves when observed engineering problems justify a change. Examples include catalog read pressure motivating cache evaluation, problematic synchronous processing motivating message-broker evaluation, concurrent stock updates requiring transaction and locking strategy, or independently evolving boundaries motivating service-extraction evaluation.

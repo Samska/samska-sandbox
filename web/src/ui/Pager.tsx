@@ -1,4 +1,6 @@
 import { pageCount } from "../paging";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 /** The page numbers to show: the first, the last and the neighbours of the current page, with gaps as null. */
 export function visiblePages(current: number, last: number): Array<number | null> {
@@ -25,7 +27,7 @@ export default function Pager({
   size,
   total,
   onPageChange,
-  label = "Pagination",
+  label = t("pager.pagination"),
 }: {
   page: number;
   size: number;
@@ -33,6 +35,7 @@ export default function Pager({
   onPageChange: (page: number) => void;
   label?: string;
 }) {
+  useLanguage();
   const last = pageCount(total, size);
 
   if (total === 0 || last === 1) {
@@ -54,7 +57,7 @@ export default function Pager({
           type="button"
           className={pageButton}
           disabled={page <= 1}
-          aria-label="Previous page"
+          aria-label={t("pager.previousPage")}
           onClick={() => onPageChange(page - 1)}
         >
           ‹
@@ -74,7 +77,7 @@ export default function Pager({
               type="button"
               className={pageButton}
               aria-current={entry === page ? "page" : undefined}
-              aria-label={`Page ${entry}`}
+              aria-label={t("pager.page", { number: entry })}
               onClick={() => onPageChange(entry)}
             >
               {entry}
@@ -85,7 +88,7 @@ export default function Pager({
           type="button"
           className={pageButton}
           disabled={page >= last}
-          aria-label="Next page"
+          aria-label={t("pager.nextPage")}
           onClick={() => onPageChange(page + 1)}
         >
           ›

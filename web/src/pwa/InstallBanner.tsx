@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import Button from "../ui/Button";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 // The install affordance of SS-139: shown only when the browser says the store is installable (the
 // `beforeinstallprompt` event), hidden for 30 days after "Not now".
@@ -21,6 +23,7 @@ function recentlyDismissed(now: number): boolean {
 }
 
 export default function InstallBanner() {
+  useLanguage();
   const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null);
 
   useEffect(() => {
@@ -55,16 +58,16 @@ export default function InstallBanner() {
 
   return (
     <section
-      aria-label="Install the app"
+      aria-label={t("installBanner.installTheApp")}
       className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-ink px-4 py-2.5 font-mono text-[0.78rem] text-canvas print:hidden"
     >
-      <p className="m-0">Install Samska Store on your home screen.</p>
+      <p className="m-0">{t("installBanner.installSamskaStoreOn")}</p>
       <div className="flex gap-2">
         <Button size="sm" onClick={() => void install()}>
-          Install
+          {t("installBanner.install")}
         </Button>
         <Button size="sm" variant="quiet" className="text-canvas hover:text-ink" onClick={notNow}>
-          Not now
+          {t("installBanner.notNow")}
         </Button>
       </div>
     </section>

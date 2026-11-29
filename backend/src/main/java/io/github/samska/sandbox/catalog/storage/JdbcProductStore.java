@@ -181,7 +181,8 @@ public class JdbcProductStore implements ProductStore {
         var pattern = nameQuery == null ? null : "%" + escapeLike(nameQuery) + "%";
         long total = jdbc.sql("""
                         SELECT COUNT(*) FROM products p
-                        WHERE (CAST(:pattern AS text) IS NULL OR p.name ILIKE :pattern ESCAPE '\\')
+                        WHERE (CAST(:pattern AS text) IS NULL OR translate(lower(p.name), 'áàâãäåçéèêëíìîïñóòôõöúùûü', 'aaaaaaceeeeiiiinooooouuuu')
+                              LIKE translate(lower(:pattern), 'áàâãäåçéèêëíìîïñóòôõöúùûü', 'aaaaaaceeeeiiiinooooouuuu') ESCAPE '\\')
                           AND (CAST(:category AS text) IS NULL OR p.category = :category)
                         """)
                 .param("pattern", pattern, java.sql.Types.VARCHAR)
@@ -191,7 +192,8 @@ public class JdbcProductStore implements ProductStore {
         // Listing carries media IDs only; image bytes are loaded for a single Product on demand.
         var items = jdbc.sql("SELECT " + SNAPSHOT_COLUMNS + """
                         FROM products p LEFT JOIN product_media m ON m.product_id = p.product_id AND m.position = 1
-                        WHERE (CAST(:pattern AS text) IS NULL OR p.name ILIKE :pattern ESCAPE '\\')
+                        WHERE (CAST(:pattern AS text) IS NULL OR translate(lower(p.name), 'áàâãäåçéèêëíìîïñóòôõöúùûü', 'aaaaaaceeeeiiiinooooouuuu')
+                              LIKE translate(lower(:pattern), 'áàâãäåçéèêëíìîïñóòôõöúùûü', 'aaaaaaceeeeiiiinooooouuuu') ESCAPE '\\')
                           AND (CAST(:category AS text) IS NULL OR p.category = :category)
                         ORDER BY\s""" + orderBy(sort) + "\n" + """
                         LIMIT :limit OFFSET :offset
@@ -214,6 +216,9 @@ public class JdbcProductStore implements ProductStore {
             case NEWEST -> "p.position DESC";
         };
     }
+
+    // The name search ignores case and accents ("cafe" finds "Café") by folding both sides with translate(),
+    // which needs no extension: the Market is searched in Portuguese as well as English (SS-138).
 
     /** Makes a search term literal inside a LIKE pattern. */
     static String escapeLike(String term) {

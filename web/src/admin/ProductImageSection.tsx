@@ -4,9 +4,8 @@ import ProductMedia from "../catalog/ProductMedia";
 import { hasCuratedMedia } from "../catalog/mediaCatalog";
 import Button from "../ui/Button";
 import FormField from "../ui/FormField";
-
-const IMAGE_GUIDANCE =
-  "JPEG only, up to 2 MiB, up to 2048 pixels per side, and at most 4 million pixels. The image is validated and re-encoded; EXIF rotation may be lost, so some phone photos can appear sideways.";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 export default function ProductImageSection({
   idPrefix,
@@ -37,6 +36,7 @@ export default function ProductImageSection({
   onStageRemoval: () => void;
   onUndoRemoval: () => void;
 }) {
+  useLanguage();
   const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false);
   const [fileInputKey, setFileInputKey] = useState(0);
   const confirmHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -58,7 +58,7 @@ export default function ProductImageSection({
 
   const placeholder = {
     id: "",
-    name: name.trim().length > 0 ? name : "New Product",
+    name: name.trim().length > 0 ? name : t("productImageSection.newProduct"),
     mediaKey: null,
     uploadedMediaId: null,
   };
@@ -86,7 +86,7 @@ export default function ProductImageSection({
       aria-labelledby={`${idPrefix}-image`}
     >
       <h2 id={`${idPrefix}-image`} className="text-lg leading-[1.15] text-ink">
-        Product image
+        {t("productImageSection.productImage")}
       </h2>
       <div className="grid gap-5 min-[44rem]:grid-cols-[10rem_minmax(0,1fr)]">
         <div className="w-40 max-w-full">
@@ -96,7 +96,11 @@ export default function ProductImageSection({
           <p className="text-sm leading-relaxed text-muted">
             {stateText({ mode, product, selectedFile, removalStaged })}
           </p>
-          <FormField id={`${idPrefix}-file`} label="Image file" error={null}>
+          <FormField
+            id={`${idPrefix}-file`}
+            label={t("productImageSection.imageFile")}
+            error={null}
+          >
             {(control) => (
               <input
                 {...control}
@@ -108,11 +112,11 @@ export default function ProductImageSection({
               />
             )}
           </FormField>
-          <p className="text-xs leading-relaxed text-muted">{IMAGE_GUIDANCE}</p>
+          <p className="text-xs leading-relaxed text-muted">{t("productImageSection.guidance")}</p>
           <div className="flex flex-wrap gap-2">
             {selectedFile !== null ? (
               <Button variant="secondary" size="sm" onClick={onClearSelection} disabled={isBusy}>
-                Clear selection
+                {t("productImageSection.clearSelection")}
               </Button>
             ) : removalStaged ? (
               <Button
@@ -122,7 +126,7 @@ export default function ProductImageSection({
                 onClick={onUndoRemoval}
                 disabled={isBusy}
               >
-                Keep uploaded image
+                {t("productImageSection.keepUploadedImage")}
               </Button>
             ) : showRemoval && hasSavedUpload ? (
               <Button
@@ -132,7 +136,7 @@ export default function ProductImageSection({
                 onClick={() => setIsConfirmingRemoval(true)}
                 disabled={isBusy}
               >
-                Remove image
+                {t("productImageSection.removeImage")}
               </Button>
             ) : null}
           </div>
@@ -148,11 +152,10 @@ export default function ProductImageSection({
                 tabIndex={-1}
                 className="font-bold text-ink"
               >
-                Remove the uploaded image?
+                {t("productImageSection.removeTheUploadedImage")}
               </h3>
               <p className="text-sm text-muted">
-                The Market will show {removalFallback(product)} after you save. Nothing changes
-                until then.
+                {t("productImageSection.willShow", { fallback: removalFallback(product) })}
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -162,10 +165,10 @@ export default function ProductImageSection({
                   onClick={cancelRemoval}
                   disabled={isBusy}
                 >
-                  Cancel
+                  {t("productImageSection.cancel")}
                 </Button>
                 <Button variant="danger" size="sm" onClick={confirmRemoval} disabled={isBusy}>
-                  Remove on save
+                  {t("productImageSection.removeOnSave")}
                 </Button>
               </div>
             </div>
@@ -189,37 +192,37 @@ function stateText({
 }): string {
   if (selectedFile !== null) {
     return mode === "create"
-      ? "A new image is selected. It will be uploaded after the Product is created."
-      : "A new image is selected. It will replace the saved image when you save.";
+      ? t("productImageSection.aNewImageIs")
+      : t("productImageSection.aNewImageIs2");
   }
 
   if (removalStaged && product !== null) {
-    return `The saved image will be removed when you save. The Market will show ${removalFallback(product)}.`;
+    return t("productImageSection.removalStaged", { fallback: removalFallback(product) });
   }
 
   if (product === null) {
-    return "No image yet. The Market shows a placeholder.";
+    return t("productImageSection.noImageYetThe");
   }
 
   if (product.uploadedMediaId !== null) {
-    return "This is the current uploaded image.";
+    return t("productImageSection.thisIsTheCurrent");
   }
 
   if (product.mediaKey === null) {
-    return "No image yet. The Market shows a placeholder.";
+    return t("productImageSection.noImageYetThe");
   }
 
   return hasCuratedMedia(product.mediaKey)
-    ? `This is the current curated image "${product.mediaKey}".`
-    : `Media key "${product.mediaKey}" has no matching local asset; the monogram is shown.`;
+    ? t("productImageSection.curated", { key: product.mediaKey })
+    : t("productImageSection.noAsset", { key: product.mediaKey });
 }
 
 function removalFallback(product: ProductResponse): string {
   if (product.mediaKey === null) {
-    return "a placeholder";
+    return t("productImageSection.placeholder");
   }
 
   return hasCuratedMedia(product.mediaKey)
-    ? `the curated image "${product.mediaKey}"`
-    : `a placeholder because media key "${product.mediaKey}" has no matching local asset`;
+    ? t("productImageSection.fallbackCurated", { key: product.mediaKey })
+    : t("productImageSection.fallbackNoAsset", { key: product.mediaKey });
 }

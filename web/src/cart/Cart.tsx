@@ -6,6 +6,8 @@ import CartTotals from "./CartTotals";
 import Button from "../ui/Button";
 import StatusMessage from "../ui/StatusMessage";
 import EmptyState, { EmptyNote, EmptyTitle } from "../ui/EmptyState";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 export default function CartPanel({
   cart,
@@ -32,6 +34,7 @@ export default function CartPanel({
   onClose?: () => void;
   onCheckout?: () => void;
 }) {
+  useLanguage();
   const itemCount = cart?.items.reduce((total, item) => total + item.quantity, 0) ?? 0;
 
   return (
@@ -43,7 +46,7 @@ export default function CartPanel({
           tabIndex={-1}
           className="text-xl font-extrabold tracking-[-0.02em] text-ink"
         >
-          Your Cart
+          {t("cart.yourCart")}
         </h2>
         <div className="flex items-center gap-2">
           {cart !== null ? (
@@ -56,7 +59,7 @@ export default function CartPanel({
               type="button"
               className="grid h-9 w-9 place-items-center rounded-full border-[1.5px] border-ink bg-surface text-lg font-extrabold text-ink hover:bg-surface-muted"
               onClick={onClose}
-              aria-label="Close Cart"
+              aria-label={t("cart.closeCart")}
             >
               &times;
             </button>
@@ -64,28 +67,28 @@ export default function CartPanel({
         </div>
       </div>
       {isPending && cart === null ? (
-        <StatusMessage tone="neutral">Loading Cart...</StatusMessage>
+        <StatusMessage tone="neutral">{t("cart.loadingCart")}</StatusMessage>
       ) : null}
       {isPending && cart !== null ? (
-        <StatusMessage tone="pending">Updating Cart...</StatusMessage>
+        <StatusMessage tone="pending">{t("cart.updatingCart")}</StatusMessage>
       ) : null}
       {error !== null ? (
         <div className="grid gap-3">
           <StatusMessage tone="error">{error}</StatusMessage>
           <Button onClick={onRetry} disabled={isPending}>
-            Reload Cart
+            {t("cart.reloadCart")}
           </Button>
         </div>
       ) : null}
       {cart !== null && cart.items.length === 0 ? (
         <EmptyState>
-          <EmptyTitle>Your Cart is empty.</EmptyTitle>
-          <EmptyNote>Products you add from the storefront appear here.</EmptyNote>
+          <EmptyTitle>{t("cart.yourCartIsEmpty")}</EmptyTitle>
+          <EmptyNote>{t("cart.productsYouAddFrom")}</EmptyNote>
         </EmptyState>
       ) : null}
       {cart !== null && cart.items.length > 0 ? (
         <>
-          <ul className="grid list-none gap-3 p-0 m-0" aria-label="Cart items">
+          <ul className="grid list-none gap-3 p-0 m-0" aria-label={t("cart.cartItems")}>
             {cart.items.map((item) => (
               <CartItemRow
                 key={lineKey(item)}
@@ -108,7 +111,7 @@ export default function CartPanel({
           <CartTotals cart={cart} />
           {onCheckout === undefined ? null : (
             <Button className="w-full" onClick={onCheckout} disabled={isPending}>
-              Checkout
+              {t("cart.checkout")}
             </Button>
           )}
         </>

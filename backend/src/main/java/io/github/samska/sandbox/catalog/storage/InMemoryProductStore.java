@@ -132,10 +132,10 @@ public class InMemoryProductStore implements ProductStore {
             String nameQuery, String category, ProductSort sort, PageRequest request) {
         lock.lock();
         try {
-            var needle = nameQuery == null ? null : nameQuery.toLowerCase(Locale.ROOT);
+            var needle = nameQuery == null ? null : fold(nameQuery);
             var matching = products.values().stream()
                     .filter(stored -> needle == null
-                            || stored.toSnapshot().product().name().toLowerCase(Locale.ROOT).contains(needle))
+                            || fold(stored.toSnapshot().product().name()).contains(needle))
                     .filter(stored -> category == null || category.equals(stored.product().category()))
                     .map(StoredProduct::toSnapshot)
                     .toList();
@@ -360,5 +360,12 @@ public class InMemoryProductStore implements ProductStore {
         } finally {
             lock.unlock();
         }
+    }
+
+    /** Lower case without accents, so "cafe" finds "Café": the same rule the SQL store applies with translate(). */
+    static String fold(String text) {
+        return java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "")
+                .toLowerCase(Locale.ROOT);
     }
 }

@@ -1,4 +1,6 @@
 import type { ProductResponse } from "./catalogApi";
+import { useLanguage } from "../i18n/useLanguage";
+import { t } from "../i18n/i18n";
 
 export const lowStockThreshold = 5;
 
@@ -11,6 +13,7 @@ export function isSoldOut(product: ProductResponse): boolean {
  * Servers that do not send {@code lowStock} fall back to five or fewer. Nothing is shown without stock.
  */
 export default function StockBadge({ product }: { product: ProductResponse }) {
+  useLanguage();
   const stock = product.stock;
 
   if (stock === undefined) {
@@ -19,10 +22,10 @@ export default function StockBadge({ product }: { product: ProductResponse }) {
 
   const [label, className] =
     stock === 0
-      ? ["Sold out", "bg-ink text-canvas"]
+      ? [t("stockBadge.soldOut"), "bg-ink text-canvas"]
       : (product.lowStock ?? stock <= lowStockThreshold)
-        ? [`${stock} left`, "bg-pending-surface text-ink"]
-        : ["In stock", "bg-surface text-ink"];
+        ? [t("stockBadge.left", { count: stock }), "bg-pending-surface text-ink"]
+        : [t("stockBadge.inStock"), "bg-surface text-ink"];
 
   return (
     <span

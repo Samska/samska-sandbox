@@ -1,3 +1,5 @@
+import { t } from "../i18n/i18n";
+
 /** A synthetic shipping address, as the server stores and returns it. */
 export interface ShippingAddress {
   fullName: string;
@@ -28,12 +30,23 @@ const limits: Record<AddressField, number> = {
   country: 60,
 };
 
+/** Getters, so the label follows the current language each time it is read. */
 export const addressLabels: Record<AddressField, string> = {
-  fullName: "Full name",
-  line: "Address",
-  city: "City",
-  postalCode: "Postal code",
-  country: "Country",
+  get fullName() {
+    return t("address.fullName");
+  },
+  get line() {
+    return t("address.line");
+  },
+  get city() {
+    return t("address.city");
+  },
+  get postalCode() {
+    return t("address.postalCode");
+  },
+  get country() {
+    return t("address.country");
+  },
 };
 
 const postalCodePattern = /^[A-Za-z0-9][A-Za-z0-9 -]{1,10}[A-Za-z0-9]$/;
@@ -48,18 +61,18 @@ export function validateAddress(address: ShippingAddress, note: string): Address
     const value = address[field].trim();
 
     if (value === "") {
-      errors[field] = "This field is required.";
+      errors[field] = t("address.required");
     } else if (value.length > limits[field]) {
-      errors[field] = `Use at most ${limits[field]} characters.`;
+      errors[field] = t("address.atMost", { max: limits[field] });
     }
   }
 
   if (errors.postalCode === undefined && !postalCodePattern.test(address.postalCode.trim())) {
-    errors.postalCode = "Enter a valid postal code.";
+    errors.postalCode = t("address.invalidPostal");
   }
 
   if (note.trim().length > noteMaxLength) {
-    errors.note = `Use at most ${noteMaxLength} characters.`;
+    errors.note = t("address.atMost", { max: noteMaxLength });
   }
 
   return errors;

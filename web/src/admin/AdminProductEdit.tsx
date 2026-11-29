@@ -32,10 +32,13 @@ import {
   adminSaveErrorMessage,
   isNetworkError,
 } from "./messages";
+import { t } from "../i18n/i18n";
+import { useLanguage } from "../i18n/useLanguage";
 
 type MediaOperation = { kind: "upload"; file: File } | { kind: "remove" };
 
 export default function AdminProductEdit({ productId }: { productId: string }) {
+  useLanguage();
   const [product, setProduct] = useState<ProductResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -215,9 +218,7 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
         if (reconciled !== null && fieldsMatch(reconciled, submitted)) {
           saved = reconciled;
         } else {
-          setUncertainMessage(
-            "The Product service could not be reached, so the save result is unknown. Reload the Product before saving again.",
-          );
+          setUncertainMessage(t("adminProductEdit.theProductServiceCould"));
           setIsSaving(false);
           return;
         }
@@ -239,7 +240,7 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
 
     if (operation === null) {
       setIsSaving(false);
-      setSuccessMessage(`${saved.name} was saved.`);
+      setSuccessMessage(t("adminProductEdit.saved", { name: saved.name }));
       return;
     }
 
@@ -268,7 +269,7 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
         setSelectedFile(null);
         setRemovalStaged(false);
         setPendingMedia(null);
-        setSuccessMessage(`${updated.name} was saved.`);
+        setSuccessMessage(t("adminProductEdit.saved", { name: updated.name }));
       } else {
         await removeProductMedia(productId);
         const reconciled = await tryGetProduct();
@@ -283,7 +284,7 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
         });
         setRemovalStaged(false);
         setPendingMedia(null);
-        setSuccessMessage(`${next.name} was saved.`);
+        setSuccessMessage(t("adminProductEdit.saved", { name: next.name }));
       }
     } catch (caughtError) {
       if (isNetworkError(caughtError)) {
@@ -301,24 +302,21 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
           setSelectedFile(null);
           setRemovalStaged(false);
           setPendingMedia(null);
-          setSuccessMessage(`${reconciled.name} was saved.`);
+          setSuccessMessage(t("adminProductEdit.saved", { name: reconciled.name }));
         } else if (reconciled !== null) {
           setProduct(reconciled);
-          setMediaMessage(
-            "The Product details were saved, but the image change could not be confirmed. The current image is shown; retry the image action if needed.",
-          );
+          setMediaMessage(t("adminProductEdit.theProductDetailsWere"));
         } else {
-          setUncertainMessage(
-            "The Product details were saved, but the image change could not be confirmed, and the Product could not be reloaded. Retry the image action or reload the Product.",
-          );
+          setUncertainMessage(t("adminProductEdit.theProductDetailsWere2"));
         }
       } else {
         setMediaMessage(
-          `The Product details were saved, but ${
+          t(
             operation.kind === "upload"
-              ? "the image could not be uploaded"
-              : "the image could not be removed"
-          }. ${adminMediaErrorMessage(caughtError)}`,
+              ? "adminProductEdit.savedImageUploadFailed"
+              : "adminProductEdit.savedImageRemoveFailed",
+            { detail: adminMediaErrorMessage(caughtError) },
+          ),
         );
       }
     } finally {
@@ -338,9 +336,7 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
     setIsSaving(false);
 
     if (reconciled === null) {
-      setUncertainMessage(
-        "The Product could not be reloaded. Retry the image action or try again.",
-      );
+      setUncertainMessage(t("adminProductEdit.theProductCouldNot"));
       return;
     }
 
@@ -359,9 +355,9 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
       setPendingMedia(null);
       setSelectedFile(null);
       setRemovalStaged(false);
-      setSuccessMessage(`${reconciled.name} was saved.`);
+      setSuccessMessage(t("adminProductEdit.saved", { name: reconciled.name }));
     } else if (pendingMedia !== null) {
-      setMediaMessage("The image change is still pending. Retry the image action when ready.");
+      setMediaMessage(t("adminProductEdit.theImageChangeIs"));
     }
   }
 
@@ -419,9 +415,9 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
           id="admin-edit-heading"
           className="text-[clamp(1.75rem,3.5vw,2.5rem)] leading-[1.1] tracking-[-0.03em] text-ink"
         >
-          Edit Product
+          {t("adminProductEdit.editProduct")}
         </h1>
-        <StatusMessage tone="neutral">Loading Product...</StatusMessage>
+        <StatusMessage tone="neutral">{t("adminProductEdit.loadingProduct")}</StatusMessage>
       </section>
     );
   }
@@ -433,20 +429,20 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
           id="admin-edit-heading"
           className="text-[clamp(1.75rem,3.5vw,2.5rem)] leading-[1.1] tracking-[-0.03em] text-ink"
         >
-          Edit Product
+          {t("adminProductEdit.editProduct")}
         </h1>
         <StatusMessage tone="error">
-          {loadError ?? "This Product could not be loaded."}
+          {loadError ?? t("adminProductEdit.thisProductCouldNot")}
         </StatusMessage>
         <div className="flex flex-wrap gap-3">
           <Button onClick={() => void loadProduct()} disabled={isLoading}>
-            Retry Product
+            {t("adminProductEdit.retryProduct")}
           </Button>
           <a
             className="self-center text-sm font-bold text-brand-dark underline decoration-brand decoration-2 underline-offset-4"
             href="/admin/products"
           >
-            Back to Product list
+            {t("adminProductEdit.backToProductList")}
           </a>
         </div>
       </section>
@@ -455,32 +451,30 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
 
   const submitLabel =
     pendingMedia === null
-      ? "Save changes"
+      ? t("adminProductEdit.saveChanges")
       : pendingMedia.kind === "upload"
-        ? "Retry image upload"
-        : "Retry image removal";
+        ? t("adminProductEdit.retryImageUpload")
+        : t("adminProductEdit.retryImageRemoval");
 
   return (
     <section className="mx-auto grid w-full max-w-3xl gap-6" aria-labelledby="admin-edit-heading">
       <div className="grid gap-1.5">
         <p className="font-mono text-[0.75rem] font-medium uppercase tracking-[0.14em] text-muted">
-          Admin
+          {t("adminProductEdit.admin")}
         </p>
         <h1
           id="admin-edit-heading"
           className="text-[clamp(1.75rem,3.5vw,2.5rem)] leading-[1.1] tracking-[-0.03em] text-ink"
         >
-          Edit Product
+          {t("adminProductEdit.editProduct")}
         </h1>
-        <p className="max-w-prose text-muted">
-          Update Product details and its JPEG image. Cancel discards unsaved changes.
-        </p>
+        <p className="max-w-prose text-muted">{t("adminProductEdit.updateProductDetailsAnd")}</p>
       </div>
       <a
         className="inline-flex min-h-11 items-center justify-center justify-self-start rounded-sm border-[1.5px] border-ink bg-surface px-4 py-2.5 font-mono text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-ink no-underline hover:bg-ink hover:text-canvas"
         href="/admin/products"
       >
-        <span aria-hidden="true">&#8592;</span> Back to Product list
+        <span aria-hidden="true">&#8592;</span> {t("adminProductEdit.backToList")}
       </a>
 
       {successMessage !== null ? (
@@ -491,7 +485,9 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
 
       <form className="grid gap-6" onSubmit={handleSave} aria-busy={isSaving} noValidate>
         <div className="grid gap-4 rounded-sm border-[1.5px] border-ink bg-surface p-5">
-          <h2 className="text-lg leading-[1.15] text-ink">Product details</h2>
+          <h2 className="text-lg leading-[1.15] text-ink">
+            {t("adminProductEdit.productDetails")}
+          </h2>
           <ProductFields
             idPrefix="admin-edit"
             values={values}
@@ -533,22 +529,22 @@ export default function AdminProductEdit({ productId }: { productId: string }) {
         {pendingMedia !== null ? (
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => void reconcileEdit()} disabled={isSaving}>
-              Reload Product
+              {t("adminProductEdit.reloadProduct")}
             </Button>
             <Button variant="quiet" onClick={discardImageChange} disabled={isSaving}>
-              Discard image change
+              {t("adminProductEdit.discardImageChange")}
             </Button>
           </div>
         ) : null}
         <div className="flex flex-wrap items-center gap-3">
           <Button ref={submitRef} type="submit" disabled={isSaving}>
-            {isSaving ? "Saving changes..." : submitLabel}
+            {isSaving ? t("adminProductEdit.savingChanges") : submitLabel}
           </Button>
           <a
             className="text-sm font-bold text-brand-dark underline decoration-brand decoration-2 underline-offset-4"
             href="/admin/products"
           >
-            Cancel
+            {t("adminProductEdit.cancel")}
           </a>
         </div>
       </form>

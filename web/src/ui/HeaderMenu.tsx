@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useLanguage } from "../i18n/useLanguage";
+import { t } from "../i18n/i18n";
 
 /**
  * Header navigation. From 40rem up it is the inline link row. Below that the links, account and theme controls
@@ -14,6 +16,7 @@ export default function HeaderMenu({
   inverted?: boolean;
   children: ReactNode;
 }) {
+  useLanguage();
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -54,7 +57,7 @@ export default function HeaderMenu({
             fill="none"
           />
         </svg>
-        {open ? "Close" : "Menu"}
+        {open ? t("headerMenu.close") : t("headerMenu.menu")}
       </button>
       <nav
         id={panelId}
