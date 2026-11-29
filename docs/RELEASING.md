@@ -24,6 +24,7 @@ Concise guidance for preparing, approving, and publishing a Samska Sandbox produ
   - **Issues.** Every Issue delivered in the release is closed with a comment naming its pull request. Pull requests merged into `staging` do not trigger automatic closing, because `staging` is not the default branch, so this is done by hand when the release pull request is prepared.
   - **Version.** `backend/pom.xml` and `web/package.json` (with the two root entries of `web/package-lock.json`) are set to the release version in the preparation pull request, and the README and `docs/GITHUB.md` release references are updated.
   - **Dependabot.** Open Dependabot pull requests are triaged: safe updates are merged through `staging` ahead of the release, major or failing ones are closed with a reason or scheduled in their own Issue, and none is left open without a decision.
+  - **README and social preview.** The README (capabilities, stack, architecture diagram, screenshots, run and test commands) is checked against the release. If the version line or the screenshot changed, edit `docs/images/social-preview.html` and render `social-preview.png` (1280 by 640 pixels, under 1 MB) with `node scripts/render-social-preview.mjs`, then the owner uploads it under repository Settings, General, Social preview (GitHub has no API for it).
 
 ## Release Notes And Release Body
 
