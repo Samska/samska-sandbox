@@ -70,7 +70,7 @@ fi
 if [ "$target" = "backend" ]; then
   check "backend health" 200 "/actuator/health" '"status" *: *"UP"'
 fi
-check "catalog is readable" 200 "/api/products" '^\['
+check "catalog is readable" 200 "/api/products" '^\{"items":\['
 check "visitor has no session" 204 "/api/auth/me"
 check "orders need sign-in" 401 "/api/orders"
 check "admin screen needs sign-in" 401 "/api/admin/two-step"

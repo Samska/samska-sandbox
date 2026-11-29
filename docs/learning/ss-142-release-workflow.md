@@ -37,3 +37,7 @@ The tag name must match `vMAJOR.MINOR.PATCH`; the notes file must exist and have
 ## Repository evidence
 
 `.github/workflows/release.yml`, `scripts/strip-pr-attribution.py`, [Releasing](../RELEASING.md).
+
+## Fix found at the first real dry run (v1.2.0)
+
+The manual run first checked out `refs/tags/<tag>`, so a dry run before the tag existed failed at checkout (`couldn't find remote ref`), which defeated its purpose. A manual run now checks out the commit it was started on and reads the notes from there. A pushed tag still checks out the tagged commit. Lesson: a pre-release check must be run against the real state it is meant to guard, here a tag that does not exist yet, before it is trusted.

@@ -69,7 +69,7 @@ function isComparisonOrLookup(node: ts.Node): boolean {
   );
 }
 
-const sentenceLike = /^[A-Z][a-z]*(?:[ ,'’][A-Za-z0-9.,'’:;!?()-]+)+$/;
+const sentenceLike = /^[A-Z][a-z]*[ ,'’][A-Za-z0-9.,'’:;!?() -]+$/;
 
 function findings(file: string): string[] {
   const text = readFileSync(file, "utf8");
