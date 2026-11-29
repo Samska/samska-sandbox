@@ -15,8 +15,6 @@ import {
   type TwoStepStatus,
 } from "./twoStepApi";
 
-export const adminSecurityPath = "/admin/security";
-
 const errorMessages: Record<TwoStepErrorKind, string> = {
   "invalid-code": "That code did not work. Check the time on your phone and try the newest code.",
   locked: "Too many wrong codes. Wait 5 minutes before trying again.",

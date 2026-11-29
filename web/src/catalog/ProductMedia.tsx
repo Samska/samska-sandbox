@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ProductResponse } from "./catalogApi";
-import { productMediaSource } from "./mediaCatalog";
+import { productMediaImage, productMediaSource, type MediaImage } from "./mediaCatalog";
 import { productArt, type ProductArtTone } from "./productArt";
 
 const stageClassName = [
@@ -32,6 +32,14 @@ const mediaVariantClassName: Record<ProductMediaVariant, string> = {
   square: "aspect-square rounded-md",
 };
 
+/** How wide each variant is shown, so the browser picks the smallest candidate that is sharp enough. */
+const mediaSizes: Record<ProductMediaVariant, string> = {
+  card: "(min-width: 48rem) 22rem, 50vw",
+  detail: "(min-width: 48rem) 40rem, 100vw",
+  thumbnail: "48px",
+  square: "10rem",
+};
+
 const monogramVariantClassName: Record<ProductMediaVariant, string> = {
   card: "h-28 w-28 text-6xl",
   detail: "h-32 w-32 text-7xl",
@@ -53,6 +61,8 @@ export default function ProductMedia({
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const source =
     sourceOverride !== undefined ? (sourceOverride ?? undefined) : productMediaSource(product);
+  const image: MediaImage | undefined =
+    sourceOverride === undefined ? productMediaImage(product) : undefined;
 
   if (source !== undefined && failedSource !== source) {
     return (
@@ -60,15 +70,23 @@ export default function ProductMedia({
         className={`relative overflow-hidden border-[1.5px] border-ink bg-surface-muted ${mediaVariantClassName[variant]}`}
         aria-hidden="true"
       >
-        <img
-          src={source}
-          alt=""
-          width={800}
-          height={500}
-          loading="lazy"
-          className="h-full w-full object-cover"
-          onError={() => setFailedSource(source)}
-        />
+        <picture>
+          {image?.webpSrcSet === undefined ? null : (
+            <source type="image/webp" srcSet={image.webpSrcSet} sizes={mediaSizes[variant]} />
+          )}
+          <img
+            src={source}
+            srcSet={image?.srcSet}
+            sizes={image?.srcSet === undefined ? undefined : mediaSizes[variant]}
+            alt=""
+            width={800}
+            height={500}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover"
+            onError={() => setFailedSource(source)}
+          />
+        </picture>
       </div>
     );
   }

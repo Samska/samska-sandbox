@@ -92,7 +92,7 @@ Gate: every item marked "Prototype" waits for owner approval of the v1.2 prototy
 | 9 | SS-134 | Discount codes | Yes | in review; ADR 0025 |
 | 10 | SS-146 | Admin audit log | Yes | in review; ADR 0026 |
 | 11 | SS-136 | Catalog import and export (CSV) | Yes | in review; ADR 0027 |
-| 12 | SS-140 | Route-level code splitting and image optimization | No | Numbers measured before and after |
+| 12 | SS-140 | Route-level code splitting and image optimization | No | in review; first JavaScript 434.40 kB to 294.51 kB |
 | 13 | SS-139 | Installable PWA | Yes | After SS-140 |
 | 14 | SS-137 | Full accessibility pass | No | After the UI items so it covers them |
 | 15 | SS-138 | Portuguese (pt-BR) interface | Yes (switch) | Last UI item so strings are stable |

@@ -2,7 +2,7 @@
 
 These images are the repository-owned local assets behind the storefront media reference. `web/src/catalog/mediaCatalog.ts` maps each curated `mediaKey` to one file; Products receive media only by explicit assignment, never automatically.
 
-Each file is a locally stored copy of the source below, resized to 800 pixels wide and re-encoded as a progressive JPEG at quality 82. No other changes were made.
+Each file is a locally stored copy of the source below, resized to 800 pixels wide and re-encoded as a progressive JPEG at quality 82. No other changes were made to the JPEG. For faster loading each JPEG also has two WebP copies (400 and 800 pixels wide, quality 80) with the same content and the same license; the storefront serves them through `<picture>` and keeps the JPEG as the fallback.
 
 | Media key                 | File                          | Source page                                                                                                                                                                    | Author     | License                                                       |
 | ------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------------- |

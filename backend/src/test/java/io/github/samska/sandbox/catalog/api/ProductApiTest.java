@@ -417,7 +417,7 @@ class ProductApiTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.IMAGE_JPEG))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
-                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(header().string("Cache-Control", "public, max-age=31536000, immutable"))
                 .andReturn()
                 .getResponse()
                 .getContentAsByteArray();
@@ -428,6 +428,30 @@ class ProductApiTest {
 
         mockMvc.perform(get("/api/products/{id}/media/{mediaId}", id, UUID.randomUUID()))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void servesSmallerCopiesOfAnImageForSrcsetAndRefusesOtherWidths() throws Exception {
+        String id = createProduct("Canvas Tote", "A sturdy everyday tote.", 12.50, null);
+        String mediaId = uploadMedia(id, JpegTestImages.jpeg(1000, 600));
+
+        byte[] small = mockMvc.perform(get("/api/products/{id}/media/{mediaId}?w=320", id, mediaId))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_JPEG))
+                .andExpect(header().string("Cache-Control", "public, max-age=31536000, immutable"))
+                .andReturn().getResponse().getContentAsByteArray();
+        var decoded = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(small));
+        assertThat(decoded.getWidth()).isEqualTo(320);
+        assertThat(decoded.getHeight()).isEqualTo(192);
+
+        byte[] full = mockMvc.perform(get("/api/products/{id}/media/{mediaId}", id, mediaId))
+                .andReturn().getResponse().getContentAsByteArray();
+        assertThat(small.length).isLessThan(full.length);
+
+        mockMvc.perform(get("/api/products/{id}/media/{mediaId}?w=999", id, mediaId))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/products/{id}/media/{mediaId}?w=abc", id, mediaId))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
