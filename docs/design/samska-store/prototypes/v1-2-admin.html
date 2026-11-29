@@ -210,7 +210,7 @@ function audit(st){const l=st==="filtered"?LOG.filter(x=>x[1].startsWith("Produc
  return `${head("Admin","Audit log")}<div class="chips" role="group" aria-label="Action type">${chips}</div><ul class="slips">${l.map(x=>`<li class="slip"><div><div class="no">${x[1]}</div><div class="sub">${x[0]} · ${x[3]}</div></div><div></div><div class="acts" style="border:0;padding:0"><span>${x[2]}</span></div></li>`).join("")}</ul>${pager(1,4,st==="filtered"?2:38,10,"Page")}
  <div class="spec"><b>SS-146 audit log.</b> Read-only list, newest first, filtered by type and paged. Each row: when, what was touched, a one-line before/after summary, and who. No edit or delete control exists.</div>`}
 const VIEWS={orders,stock,edit,codes,csv,audit};
-function render(){if(!SCREENS[route[0]])route=["orders","default"];if(!SCREENS[route[0]].includes(route[1]))route[1]=SCREENS[route[0]][0];
+function render(){if(!Object.hasOwn(SCREENS,route[0]))route=["orders","default"];if(!SCREENS[route[0]].includes(route[1]))route[1]=SCREENS[route[0]][0];
  $("nav").innerHTML=NAV.map(([k,l])=>`<a class="nl" href="#${k}" data-go="${k}" ${route[0]===k?'aria-current="page"':""}>${l}</a>`).join("");
  $("proto").innerHTML=Object.keys(SCREENS).map(s=>`<button data-s="${s}" aria-pressed="${route[0]===s}">${s}</button>`).join("")+`<i>|</i><button data-th="system">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button>`;
  $("states").innerHTML=`<span class="lbl" style="font-size:.64rem">state</span>`+SCREENS[route[0]].map(s=>`<button data-st="${s}" aria-pressed="${route[1]===s}">${s}</button>`).join("");
