@@ -7,7 +7,7 @@ Update rule: this snapshot must be updated in the same change when project state
 ## Current state (2026-11-28)
 
 - **Product.** Samska Store, a single-owner store: the administrator is the only user, there is no sign-up, orders are approved at checkout and the administrator sets their status, and the catalog is a fixed set of 18 example Products with Bench illustrations. Data is synthetic and there is no payment.
-- **v1.1.0 "Solid Ground"** is published ([release notes](docs/releases/v1.1.0.md)). Production, <https://store.samska.dev>, deploys from `main` on Railway, so every merge into `main` goes live. Staging, <https://staging.samska.dev>, follows the permanent `staging` branch (no `release/x.y` branches any more).
+- **v1.2.1 "Case Study and Foundations"** is published ([release notes](docs/releases/v1.2.1.md)): the `/case-study` page and the cross-cutting tracks (setup script and dev container, pre-commit checks, governance and threat-model reviews, milestones), shipped alongside the planned v1.3 scope. **v1.2.0 "A Better Store"** before it is published ([release notes](docs/releases/v1.2.0.md)); v1.1.0 "Solid Ground" before it ([release notes](docs/releases/v1.1.0.md)). Production, <https://store.samska.dev>, deploys from `main` on Railway, so every merge into `main` goes live. Staging, <https://staging.samska.dev>, follows the permanent `staging` branch (no `release/x.y` branches any more).
 - **Delivered in v1.1:** Dependabot, ESLint, Prettier and Spotless checks in CI, axe accessibility checks, sessions stored in PostgreSQL (cookie `SESSION`), automatic removal of tool attribution lines from pull request bodies, optional two-step sign-in (TOTP) for the administrator ([ADR 0023](docs/adr/0023-adopt-optional-totp-for-the-administrator.md)), a growing wait after repeated failed sign-ins, a post-deploy smoke test with a scheduled uptime check, and the [operations runbook](docs/OPERATIONS.md). After the release, SS-121 added a daily encrypted production database backup with a restore check.
 - The plan and the status of each item are in the [roadmap](docs/ROADMAP.md).
 
@@ -22,12 +22,12 @@ Update rule: this snapshot must be updated in the same change when project state
 ## Pending
 
 - Owner actions: run `scripts/setup-database-backup.ps1` once (secret and variable for the daily backup, SS-121) and practise a restore; Railway alerts and the two-step key variable in production and staging.
-- SS-141 (in review) retires the VPS and Caddy path, which the Issue recommended; the owner confirms or reverses it in the pull request. The other P2 items left from v1.1 are v1.2 Issues.
+- SS-141 retired the VPS and Caddy path (ADR 0029 records the single-user decision); deployment is Railway only.
 
 ## v1.2 "A Better Store"
 
-The owner chose the full scope on 2026-11-28: all v1.2 candidate items plus the P2 items left from v1.1 (Issues SS-126 to SS-147, listed with the build order in the [roadmap](docs/ROADMAP.md)). Work lands on `staging`.
+Published 2026-11-29 (all of Issues SS-126 to SS-147; the full list is in the [release notes](docs/releases/v1.2.0.md) and the [roadmap](docs/ROADMAP.md)). The 1.2.0 tag was created by the owner from the PC because cloud sessions cannot create tags, and the Release workflow created the GitHub Release. `staging` is brought level with `main` after each release by a pull request that merges `main` into it.
 
 ## Next step
 
-Prototypes (SS-127) are merged. Pagination (SS-129) and the Market filters (SS-128) are merged into `staging`; the shipping address (SS-130) and the printable receipt (SS-131) are merged; the stock history and adjustments (SS-132) are merged; the Product gallery (SS-133) is merged; the Product variants (SS-135) are merged; the discount codes (SS-134) are merged; the audit log (SS-146), the catalog CSV (SS-136) and the web performance work (SS-140) are merged; the installable PWA (SS-139) is merged; the accessibility pass (SS-137) is merged; the Portuguese interface (SS-138, ADR 0028) is merged; the release workflow (SS-142), coverage reports (SS-143), the Firefox and WebKit journey (SS-144), the sharded CI (SS-145), the VPS retirement with `security.txt` and CSP reports (SS-141, pending owner confirmation) and the CodeQL notes (SS-147, alert count to confirm) are merged. Next: the `staging` to `main` promotion pull request for v1.2.0.
+The owner chooses what comes after v1.2.1 (the v1.3 scope in the roadmap or a short list of fixes). Also pending: re-upload `docs/images/social-preview.png` in repository settings. Pending owner actions: the daily backup setup and a restore practice (SS-121), Railway alerts, the two-step key in production and staging, and reading the Portuguese wording in `web/src/i18n/messages.pt-BR.ts` on a phone.
