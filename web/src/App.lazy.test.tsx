@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import App from "./App";
 import { AuthProvider } from "./auth/AuthContext";
 
@@ -35,9 +36,16 @@ describe("lazy routes", () => {
     );
 
     expect(await screen.findByText("Loading...")).toBeInTheDocument();
-    // The loading state holds a screen of height so the footer does not jump when the page arrives (SS-165).
-    expect(screen.getByTestId("page-fallback")).toHaveClass("min-h-[100svh]");
+    // The loading state is marked, and index.css hides the footer while a marked fallback is on screen (SS-165).
+    expect(document.querySelector("[data-page-fallback]")).not.toBeNull();
     expect(await screen.findByRole("heading", { name: "Audit log", level: 1 })).toBeInTheDocument();
     expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+  });
+
+  it("hides the footer while a page loads so nothing drops when it arrives", () => {
+    const css = readFileSync("src/index.css", "utf8");
+    expect(css).toMatch(
+      /main:has\(\[data-page-fallback\]\)\s*\+\s*footer\s*\{\s*visibility:\s*hidden/,
+    );
   });
 });

@@ -200,3 +200,8 @@
     font-weight: 700;
   }
 }
+
+/* The footer waits for the page: while a lazy screen loads it would sit high and drop when the page arrives (SS-165). */
+main:has([data-page-fallback]) + footer {
+  visibility: hidden;
+}

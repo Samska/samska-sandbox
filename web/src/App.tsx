@@ -27,11 +27,12 @@ import { t } from "./i18n/i18n";
 import { useLanguage } from "./i18n/useLanguage";
 
 // Everything but the Market loads on demand, so the first visit downloads only what it shows.
-// While a screen's code arrives, hold roughly a screen of height. A short "Loading" line would let the footer jump
-// down when the page replaces it, which Lighthouse counted as a large layout shift (SS-165).
+// While a screen's code arrives, the footer stays hidden (see index.css). Otherwise the short loading line lets the
+// footer sit high on the page and fall when the page replaces it, which Lighthouse counted as a layout shift of up
+// to 1.0 on the case study (SS-165). A hidden element does not count as a shift when it appears.
 function PageFallback() {
   return (
-    <div data-testid="page-fallback" className="min-h-[100svh]">
+    <div data-page-fallback="">
       <StatusMessage tone="pending">{t("app.loading")}</StatusMessage>
     </div>
   );
