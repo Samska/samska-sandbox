@@ -414,7 +414,7 @@ jobs:
             echo "## Lighthouse (mobile profile, every run)"
             echo "| Page | Performance | Accessibility | Best practices | LCP ms | TBT ms | CLS | Script KiB |"
             echo "| --- | --- | --- | --- | --- | --- | --- | --- |"
-            for f in lhci-report/lhr-*.json; do
+            for f in .lighthouseci/lhr-*.json; do
               [ -f "$f" ] || continue
               jq -r '"| \(.finalUrl) | \(.categories.performance.score) | \(.categories.accessibility.score) | \(.categories["best-practices"].score) | \(.audits["largest-contentful-paint"].numericValue | floor) | \(.audits["total-blocking-time"].numericValue | floor) | \(.audits["cumulative-layout-shift"].numericValue) | \(([.audits["resource-summary"].details.items[] | select(.resourceType == "script") | .transferSize] | add // 0) / 1024 | floor) |"' "$f"
             done
@@ -425,7 +425,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lighthouse-report
-          path: web/lhci-report/
+          path: |
+            web/lhci-report/
+            web/.lighthouseci/
           retention-days: 14
           if-no-files-found: ignore
 
