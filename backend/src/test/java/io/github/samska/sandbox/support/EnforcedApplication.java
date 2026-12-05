@@ -40,6 +40,11 @@ public final class EnforcedApplication implements AutoCloseable {
     }
 
     public static EnforcedApplication start(String... extraArguments) {
+        return startWith(new Class<?>[0], extraArguments);
+    }
+
+    /** Starts the application with extra configuration classes, for example a test span collector (SS-158). */
+    public static EnforcedApplication startWith(Class<?>[] extraSources, String... extraArguments) {
         var container = PostgresTestDatabase.container();
         var arguments = new ArrayList<>(List.of(
                 "--server.port=0",
@@ -52,7 +57,9 @@ public final class EnforcedApplication implements AutoCloseable {
                 "--samska.admin.password=" + ADMIN_PASSWORD,
                 "--samska.security.two-step-key=" + TWO_STEP_KEY));
         arguments.addAll(Arrays.asList(extraArguments));
-        var context = new SpringApplicationBuilder(SamskaSandboxApplication.class)
+        var sources = new ArrayList<Class<?>>(List.of(SamskaSandboxApplication.class));
+        sources.addAll(Arrays.asList(extraSources));
+        var context = new SpringApplicationBuilder(sources.toArray(Class<?>[]::new))
                 .web(WebApplicationType.SERVLET)
                 .run(arguments.toArray(String[]::new));
         var app = new EnforcedApplication(context);
