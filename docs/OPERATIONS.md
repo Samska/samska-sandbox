@@ -121,6 +121,10 @@ There is no change-password screen. The administrator password and the other sec
 - The Operations screen in Admin shows request counts, status classes and latency since the last start.
 - `GET /actuator/health` (backend) and `GET /healthz` (web) are public and show only up or down.
 
+## HTTP Caching Of Product Reads (SS-162)
+
+`GET /api/products` and `GET /api/products/{id}` carry a weak `ETag` and `Cache-Control: no-cache`: the browser asks every time and the backend answers `304 Not Modified` with no body when nothing changed, so a price, stock or edit change shows at once. Nothing is cached by time, and carts, Orders, accounts and Admin endpoints stay `no-store`. The tag is computed from the response body (`ProductEtagFilter`), so the saving is transfer, not backend work; whether more is needed is decided from the load test (SS-161) before any Redis.
+
 ## Who Can Do What
 
 Pull requests, CI and the staging branch are normal repository work. Anything in Railway (variables, backups, alerts, branch switches) and any merge into `main` needs the owner's own action or explicit written approval naming it.
