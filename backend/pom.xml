@@ -13,7 +13,7 @@
 
     <groupId>io.github.samska</groupId>
     <artifactId>backend</artifactId>
-    <version>1.2.1</version>
+    <version>1.3.0</version>
     <name>Samska Sandbox Backend</name>
     <description>Backend foundation for Samska Sandbox</description>
 

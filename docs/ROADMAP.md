@@ -109,6 +109,8 @@ The design system page (originally a P1 Design item) is delivered inside SS-127 
 
 ### v1.3 — Performance and Visibility
 
+Status: prepared as v1.3.0 (SS-157 to SS-165), awaiting publication; the log-shipping item below is deferred.
+
 Exit criteria: the owner can answer "is it healthy and is it fast?" from data, and performance has budgets.
 
 | Area | Pri | Item | Why |
