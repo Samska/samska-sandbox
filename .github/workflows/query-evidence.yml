@@ -1,0 +1,85 @@
+name: Query evidence
+on:
+  pull_request:
+    branches: [staging]
+    paths: [".github/workflows/query-evidence.yml"]
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Start PostgreSQL
+        env:
+          POSTGRES_PASSWORD: ${{ github.run_id }}
+        run: docker compose up -d --wait
+      - name: Start the backend
+        working-directory: backend
+        env:
+          POSTGRES_PASSWORD: ${{ github.run_id }}
+          SAMSKA_ADMIN_EMAIL: admin@samska.test
+          SAMSKA_ADMIN_PASSWORD: synthetic-evidence-pass
+          SAMSKA_RATELIMIT_ENABLED: "false"
+          SAMSKA_DEMO_SEED_PRODUCTS: "true"
+        run: |
+          nohup ./mvnw --batch-mode --no-transfer-progress spring-boot:run > ../backend.log 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8080/actuator/health | grep -q UP; then exit 0; fi
+            sleep 3
+          done
+          tail -50 ../backend.log
+          exit 1
+      - name: Install k6
+        run: |
+          version=1.4.0
+          file="k6-v${version}-linux-amd64.tar.gz"
+          curl -fsSL -o "$file" "https://github.com/grafana/k6/releases/download/v${version}/${file}"
+          echo "58fa87283f5d5b11bc6824d9204e8a38266c9977f2c4d0a960ce1b5beeaae517  $file" | sha256sum -c -
+          tar xzf "$file" --strip-components=1 --wildcards '*/k6'
+      - name: Generate a large catalog
+        run: |
+          docker compose exec -T postgres psql -U samska_dev -d samska -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO products (product_id, name, description, price, category)
+          SELECT gen_random_uuid(),
+                 (ARRAY['Oak','Linen','Canvas','Enamel','Walnut','Clay','Stoneware','Brass'])[1 + (g % 8)] || ' ' ||
+                 (ARRAY['Bench','Lamp','Mug','Shelf','Tote','Vessel','Clock','Kettle'])[1 + ((g / 8) % 8)] || ' ' || g,
+                 'Generated product ' || g, round((random() * 200 + 5)::numeric, 2),
+                 (ARRAY['Bags','Kitchen','Home','Workshop', NULL])[1 + (g % 5)]
+          FROM generate_series(1, 20000) g;
+          INSERT INTO stock_levels (product_id, on_hand) SELECT product_id, 25 FROM products ON CONFLICT DO NOTHING;
+          ANALYZE;
+          SELECT count(*) AS products FROM products;
+          SQL
+      - name: Plans
+        run: |
+          q() { echo "=== $1"; docker compose exec -T postgres psql -U samska_dev -d samska -At -c "EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, SUMMARY ON) $2" | grep -E "Scan|Sort|Limit|Aggregate|Index|Planning|Execution|Filter|Rows Removed|Sort Method" ; }
+          NORM="translate(lower(p.name), 'áàâãäåçéèêëíìîïñóòôõöúùûü', 'aaaaaaceeeeiiiinooooouuuu')"
+          for ord in "lower(p.name), p.position" "p.price, p.position" "p.price DESC, p.position" "p.position DESC"; do
+            q "list ALL order by $ord" "SELECT p.product_id, p.name FROM products p LEFT JOIN product_media m ON m.product_id = p.product_id AND m.position = 1 ORDER BY $ord LIMIT 8 OFFSET 0"
+          done
+          q "count ALL" "SELECT COUNT(*) FROM products p"
+          q "search 'bench' list" "SELECT p.product_id FROM products p WHERE $NORM LIKE '%bench%' ORDER BY lower(p.name), p.position LIMIT 8"
+          q "search 'bench' count" "SELECT COUNT(*) FROM products p WHERE $NORM LIKE '%bench%'"
+          q "category Kitchen list" "SELECT p.product_id FROM products p WHERE p.category = 'Kitchen' ORDER BY lower(p.name), p.position LIMIT 8"
+          q "category Kitchen count" "SELECT COUNT(*) FROM products p WHERE p.category = 'Kitchen'"
+          q "deep page offset 10000" "SELECT p.product_id FROM products p ORDER BY lower(p.name), p.position LIMIT 8 OFFSET 10000"
+      - name: Browse with 20000 products
+        env:
+          BASE_URL: http://127.0.0.1:8080
+          VUS: "10"
+        run: ./k6 run perf/browse.js 2>&1 | grep -E "^\s+(http_req_duration|http_req_failed|iterations)|p\(95\)|checks_" | cut -c1-200
+      - name: Stop
+        if: always()
+        env:
+          POSTGRES_PASSWORD: ${{ github.run_id }}
+        run: docker compose down -v
