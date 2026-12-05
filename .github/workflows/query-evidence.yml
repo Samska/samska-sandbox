@@ -47,6 +47,8 @@ jobs:
           echo "58fa87283f5d5b11bc6824d9204e8a38266c9977f2c4d0a960ce1b5beeaae517  $file" | sha256sum -c -
           tar xzf "$file" --strip-components=1 --wildcards '*/k6'
       - name: Generate a large catalog
+        env:
+          POSTGRES_PASSWORD: ${{ github.run_id }}
         run: |
           docker compose exec -T postgres psql -U samska_dev -d samska -v ON_ERROR_STOP=1 <<'SQL'
           INSERT INTO products (product_id, name, description, price, category)
@@ -61,6 +63,8 @@ jobs:
           SELECT count(*) AS products FROM products;
           SQL
       - name: Plans
+        env:
+          POSTGRES_PASSWORD: ${{ github.run_id }}
         run: |
           q() { echo "=== $1"; docker compose exec -T postgres psql -U samska_dev -d samska -At -c "EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, SUMMARY ON) $2" | grep -E "Scan|Sort|Limit|Aggregate|Index|Planning|Execution|Filter|Rows Removed|Sort Method" ; }
           NORM="translate(lower(p.name), 'áàâãäåçéèêëíìîïñóòôõöúùûü', 'aaaaaaceeeeiiiinooooouuuu')"
