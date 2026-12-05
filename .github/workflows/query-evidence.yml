@@ -59,6 +59,7 @@ jobs:
                  (ARRAY['Bags','Kitchen','Home','Workshop', NULL])[1 + (g % 5)]
           FROM generate_series(1, 20000) g;
           INSERT INTO stock_levels (product_id, on_hand) SELECT product_id, 25 FROM products ON CONFLICT DO NOTHING;
+          CREATE INDEX products_name_sort ON products (lower(name), position);
           ANALYZE;
           SELECT count(*) AS products FROM products;
           SQL
