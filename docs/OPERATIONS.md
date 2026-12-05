@@ -121,6 +121,19 @@ There is no change-password screen. The administrator password and the other sec
 - The Operations screen in Admin shows request counts, status classes and latency since the last start.
 - `GET /actuator/health` (backend) and `GET /healthz` (web) are public and show only up or down.
 
+## Traces And Metrics (SS-158)
+
+The backend can send traces, metrics and logs to any OpenTelemetry receiver ([ADR 0030](adr/0030-trace-and-measure-with-opentelemetry-over-otlp.md)). It is off by default. To turn it on for an environment set these variables on the Railway `backend` service (staging first):
+
+| Variable | Value |
+| --- | --- |
+| `SAMSKA_OTLP_ENABLED` | `true` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | the OTLP address of the receiver |
+| `OTEL_EXPORTER_OTLP_HEADERS` | `Authorization=Basic <token>` (the receiver's credential; never commit it) |
+| `SAMSKA_TRACING_SAMPLE_RATE` | optional, default `0.1` (10 percent of requests) |
+
+Every `/api/` request becomes a trace with one span for the HTTP request and one for each SQL statement. A request that arrives with a `traceparent` header continues that trace; nginx forwards the header. The request log line carries `traceId` and `spanId`, so a slow trace and its log lines are found from one another. Spans never contain query strings, cookies, authorization headers or SQL parameter values. With `SAMSKA_OTLP_ENABLED` unset nothing is sent. The hosted viewer setup is the next step (SS-159).
+
 ## HTTP Caching Of Product Reads (SS-162)
 
 `GET /api/products` and `GET /api/products/{id}` carry a weak `ETag` and `Cache-Control: no-cache`: the browser asks every time and the backend answers `304 Not Modified` with no body when nothing changed, so a price, stock or edit change shows at once. Nothing is cached by time, and carts, Orders, accounts and Admin endpoints stay `no-store`. The tag is computed from the response body (`ProductEtagFilter`), so the saving is transfer, not backend work; whether more is needed is decided from the load test (SS-161) before any Redis.
