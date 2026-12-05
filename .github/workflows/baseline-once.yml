@@ -30,6 +30,7 @@ jobs:
           SAMSKA_ADMIN_EMAIL: admin@samska.test
           SAMSKA_ADMIN_PASSWORD: synthetic-baseline-pass
           SAMSKA_RATELIMIT_ENABLED: "false"
+          SAMSKA_DEMO_SEED_PRODUCTS: "true"
         run: |
           nohup ./mvnw --batch-mode --no-transfer-progress spring-boot:run > ../backend.log 2>&1 &
           for i in $(seq 1 90); do
