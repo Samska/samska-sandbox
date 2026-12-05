@@ -35,6 +35,8 @@ describe("lazy routes", () => {
     );
 
     expect(await screen.findByText("Loading...")).toBeInTheDocument();
+    // The loading state holds a screen of height so the footer does not jump when the page arrives (SS-165).
+    expect(screen.getByTestId("page-fallback")).toHaveClass("min-h-[100svh]");
     expect(await screen.findByRole("heading", { name: "Audit log", level: 1 })).toBeInTheDocument();
     expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
   });
