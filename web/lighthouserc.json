@@ -2,7 +2,7 @@
   "ci": {
     "collect": {
       "startServerCommand": "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort",
-      "startServerReadyPattern": "127.0.0.1:4173",
+      "startServerReadyPattern": "4173",
       "startServerReadyTimeout": 60000,
       "url": ["http://127.0.0.1:4173/", "http://127.0.0.1:4173/checkout", "http://127.0.0.1:4173/case-study"],
       "numberOfRuns": 3,

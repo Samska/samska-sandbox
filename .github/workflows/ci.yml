@@ -411,14 +411,14 @@ jobs:
         working-directory: web
         run: |
           {
-            echo "## Lighthouse (median of 3 runs, mobile profile)"
-            echo "| Page | Performance | Accessibility | Best practices |"
-            echo "| --- | --- | --- | --- |"
+            echo "## Lighthouse (mobile profile, every run)"
+            echo "| Page | Performance | Accessibility | Best practices | LCP ms | TBT ms | CLS | Script KiB |"
+            echo "| --- | --- | --- | --- | --- | --- | --- | --- |"
             for f in lhci-report/lhr-*.json; do
               [ -f "$f" ] || continue
-              jq -r '"| \(.finalUrl) | \(.categories.performance.score) | \(.categories.accessibility.score) | \(.categories["best-practices"].score) |"' "$f"
+              jq -r '"| \(.finalUrl) | \(.categories.performance.score) | \(.categories.accessibility.score) | \(.categories["best-practices"].score) | \(.audits["largest-contentful-paint"].numericValue | floor) | \(.audits["total-blocking-time"].numericValue | floor) | \(.audits["cumulative-layout-shift"].numericValue) | \(([.audits["resource-summary"].details.items[] | select(.resourceType == "script") | .transferSize] | add // 0) / 1024 | floor) |"' "$f"
             done
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the Lighthouse reports
         if: ${{ always() }}
