@@ -1,6 +1,6 @@
 # Web image: builds the single-page application and serves it with nginx. The image runs on Railway
 # (WEB_ACCESS=private or none) and locally; see docs/DEPLOYMENT.md.
-FROM node:24.20.0-slim AS build
+FROM node:26.14.0-slim AS build
 WORKDIR /build
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
