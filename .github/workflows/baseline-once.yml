@@ -1,0 +1,65 @@
+name: Baseline once
+on:
+  pull_request:
+    branches: [staging]
+    paths: [".github/workflows/baseline-once.yml"]
+permissions:
+  contents: read
+jobs:
+  k6:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Start PostgreSQL
+        env:
+          POSTGRES_PASSWORD: ${{ github.run_id }}
+        run: docker compose up -d --wait
+      - name: Start the backend
+        working-directory: backend
+        env:
+          POSTGRES_PASSWORD: ${{ github.run_id }}
+          SAMSKA_ADMIN_EMAIL: admin@samska.test
+          SAMSKA_ADMIN_PASSWORD: synthetic-baseline-pass
+          SAMSKA_RATELIMIT_ENABLED: "false"
+        run: |
+          nohup ./mvnw --batch-mode --no-transfer-progress spring-boot:run > ../backend.log 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8080/actuator/health | grep -q UP; then exit 0; fi
+            sleep 3
+          done
+          tail -50 ../backend.log
+          exit 1
+      - name: Install k6
+        run: |
+          version=1.4.0
+          file="k6-v${version}-linux-amd64.tar.gz"
+          curl -fsSL -o "$file" "https://github.com/grafana/k6/releases/download/v${version}/${file}"
+          echo "58fa87283f5d5b11bc6824d9204e8a38266c9977f2c4d0a960ce1b5beeaae517  $file" | sha256sum -c -
+          tar xzf "$file" --strip-components=1 --wildcards '*/k6'
+      - name: Browse
+        env:
+          BASE_URL: http://127.0.0.1:8080
+          VUS: "10"
+        run: ./k6 run perf/browse.js 2>&1 | grep -E "http_req_duration|http_req_failed|iterations|checks|http_reqs|✓|✗|ERRO" | cut -c1-200
+      - name: Checkout
+        env:
+          BASE_URL: http://127.0.0.1:8080
+          ADMIN_EMAIL: admin@samska.test
+          ADMIN_PASSWORD: synthetic-baseline-pass
+        run: ./k6 run perf/checkout.js 2>&1 | grep -E "http_req_duration|http_req_failed|iterations|checks|http_reqs|✓|✗|ERRO|WARN" | cut -c1-200
+      - name: Machine
+        run: nproc; free -m | head -2
+      - name: Stop
+        if: always()
+        env:
+          POSTGRES_PASSWORD: ${{ github.run_id }}
+        run: docker compose down -v
