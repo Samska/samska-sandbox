@@ -21,6 +21,9 @@ export function setup() {
 
 export default function () {
   if (!__ENV.ADMIN_EMAIL || !__ENV.ADMIN_PASSWORD) throw new Error('set ADMIN_EMAIL and ADMIN_PASSWORD');
+  // One second of think time per iteration on every path, so a shopper places about one Order a second and the
+  // example stock (25 each) is not exhausted in the first seconds.
+  sleep(1);
   login();
   const list = http.get(`${BASE}/api/products?size=50`, { tags: { name: 'list' } });
   const candidates = (list.json('items') || []).filter((p) => (p.stock || 0) > 5 && !(p.variants && p.variants.length));
@@ -33,5 +36,4 @@ export default function () {
     JSON.stringify({ requestId: uuid(), cartRevision: add.json('revision'), address: ADDRESS }),
     { headers: headers(), tags: { name: 'order' } });
   check(order, { 'order 201': (r) => r.status === 201 });
-  sleep(1);
 }
