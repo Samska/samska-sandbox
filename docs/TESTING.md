@@ -100,6 +100,9 @@ Coverage is measured for information only: there is no threshold and no check fa
 ## Lighthouse Budgets (SS-163)
 
 The CI job `Lighthouse` builds the web app, runs it with `vite preview` in front of a real backend and audits `/`, `/checkout` and `/case-study` three times each on Lighthouse's mobile profile (`web/lighthouserc.json`). The job fails when the median of a page breaks a budget: performance score 0.75, accessibility 0.9, best practices 0.95, largest contentful paint 4000 ms, cumulative layout shift 0.25, total blocking time 300 ms, and script transfer size 160 KiB. The first measurement (2026-12-05, CI runner) gave performance 0.83 to 0.93, accessibility 0.96, best practices 1.0, LCP 2.7 to 3.4 s, TBT 0 ms, CLS 0.11 to 0.19 and scripts 114 to 117 KiB, so budgets sit a little looser than today and only catch real regressions. The scores and the full reports are in the job summary and the `lighthouse-report` artifact. To change a budget, edit the file and say why in the pull request; the numbers are CI-runner numbers and a laptop will differ. Lighthouse runs through `npx` at a pinned version and is deliberately not a project dependency. The product detail view has no URL of its own, so it is not audited separately.
+## Product ETag Checks (SS-162)
+
+`ProductEtagApiTest` (no database) proves the filter: a Product read gets a weak `ETag` and `Cache-Control: no-cache`, an unchanged repeat with `If-None-Match` returns `304` with no body, an edit changes the tag so nothing stale is served, the list is tagged, and other endpoints are not. `ProductEtagEnforcedTest` (needs the PostgreSQL Testcontainer, so it runs in CI) proves the same through the real security chain and that the signed-in cart stays `no-store` and untagged.
 
 ## Cross-Browser Journey (SS-144)
 
