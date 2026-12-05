@@ -341,6 +341,100 @@ jobs:
         if: ${{ steps.test.outcome == 'success' }}
         run: npm run build
 
+  lighthouse:
+    name: Lighthouse
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    # Performance budgets for the built web app (SS-163): the production bundle is served by `vite preview`
+    # in front of a real backend, and Lighthouse audits the Market, Checkout and case-study pages on the
+    # mobile profile. Budgets live in web/lighthouserc.json.
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Eclipse Temurin 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: web
+        run: npm ci --ignore-scripts
+
+      - name: Build the web app
+        working-directory: web
+        run: npm run build
+
+      - name: Start PostgreSQL
+        env:
+          POSTGRES_PASSWORD: ${{ github.run_id }}
+        run: docker compose up -d --wait
+
+      - name: Start the backend
+        working-directory: backend
+        env:
+          POSTGRES_PASSWORD: ${{ github.run_id }}
+          SAMSKA_ADMIN_EMAIL: admin@samska.test
+          SAMSKA_ADMIN_PASSWORD: synthetic-lighthouse-pass
+          SAMSKA_RATELIMIT_ENABLED: "false"
+        run: |
+          nohup ./mvnw --batch-mode --no-transfer-progress spring-boot:run > ../backend.log 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8080/actuator/health | grep -q UP; then exit 0; fi
+            sleep 3
+          done
+          tail -50 ../backend.log
+          exit 1
+
+      # Pinned and run without installing it into the project: it is a measuring tool, not a dependency, so the
+      # lockfile and the shipped bundle do not change (SS-163).
+      - name: Run Lighthouse CI
+        working-directory: web
+        run: npx --yes @lhci/cli@0.16.1 autorun --config=lighthouserc.json
+
+      - name: Summarize Lighthouse scores
+        if: ${{ always() }}
+        working-directory: web
+        run: |
+          {
+            echo "## Lighthouse (median of 3 runs, mobile profile)"
+            echo "| Page | Performance | Accessibility | Best practices |"
+            echo "| --- | --- | --- | --- |"
+            for f in lhci-report/lhr-*.json; do
+              [ -f "$f" ] || continue
+              jq -r '"| \(.finalUrl) | \(.categories.performance.score) | \(.categories.accessibility.score) | \(.categories["best-practices"].score) |"' "$f"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the Lighthouse reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-report
+          path: web/lhci-report/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Stop PostgreSQL
+        if: ${{ always() }}
+        env:
+          POSTGRES_PASSWORD: ${{ github.run_id }}
+        run: docker compose down -v
+
   browser-e2e:
     name: Browser E2E (${{ matrix.shard }}/3)
     runs-on: ubuntu-24.04
