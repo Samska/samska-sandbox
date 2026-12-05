@@ -39,7 +39,7 @@ Each year, and after any release that changes who can do what or where data live
 
 ## Final Candidate Gate
 
-Performed after the authorized squash merge of the preparation pull request, before any tag exists:
+Performed after the authorized merge of the preparation pull request (merge commit method), before any tag exists:
 
 1. Record the full resulting `main` SHA.
 2. Verify tree equivalence to the approved pull request head (for example, `git diff --quiet <approved-head> <main-sha>` reports no differences) and record the result; stop on material divergence.
@@ -55,7 +55,8 @@ Documented for the approved release; publication follows the final candidate gat
 3. Create an annotated, immutable tag `vX.Y.Z` targeting that SHA, and push the tag.
 4. The `Release` workflow (SS-142) creates the GitHub Release for the pushed tag: a normal milestone release (not marked prerelease) whose title is the first line of `docs/releases/vX.Y.Z.md` and whose body is the rest of that file, source-only with GitHub-generated source archives, and no binary, package, or container assets. It fails, publishing nothing, if the notes file is missing or empty, if the release already exists, or if the text mentions an AI tool. Before the tag, the owner can run it from the Actions tab with `workflow_dispatch` (a dry run unless "publish" is ticked) to see the exact body; GitHub only offers that button once the workflow is on `main`, the first real dry run happened with the v1.2 release, where it exposed and fixed a checkout of a tag that did not exist yet (SS-142 learning record).
 5. Verify the tag, the release, and the rendered notes. A published tag is immutable: never move or reuse it. If a release is wrong, document the correction and publish a new version.
-6. Reconcile documentation after publication as described below.
+6. Fast-forward `staging` to `main` as described below.
+7. Reconcile documentation after publication as described below.
 
 The workflow uses only `GITHUB_TOKEN` with `contents: write`, pins its actions by commit SHA and attaches no artifact. No SBOM or artifact attestation exists or is planned by this guidance.
 
