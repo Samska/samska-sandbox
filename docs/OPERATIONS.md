@@ -146,6 +146,18 @@ The owner's viewer is Grafana Cloud (the `samska` stack, region `prod-sa-east-1`
 - **Known gap:** logs are not sent to Grafana (no OTLP log appender yet). Logs stay in Railway as JSON lines and carry `traceId`; shipping them is on the [roadmap](ROADMAP.md).
 - **Secrets:** the Grafana token lives only in Railway variables.
 
+## Alerts And What To Do (SS-164)
+
+Three Grafana alert rules are kept as code in [observability/alert-rules.yaml](observability/alert-rules.yaml). Import them in Grafana (Alerting, Alert rules, Import), set the Prometheus data source uid, and create a contact point of type Email for the owner's address (the address is entered in Grafana only, never committed), then route the `Samska` folder to it. No paging or paid on-call tool is used.
+
+| Alert | Fires when | Meaning | What to do |
+| --- | --- | --- | --- |
+| Backend 5xx error rate above 5% | 5xx share is over 5 percent for 5 minutes | The backend answers with errors | Open the dashboard, find the route in "Requests by status", then the failing trace in Explore (traces); read the Railway log for its `traceId`. If a deploy just finished, roll back in Railway. |
+| Backend p95 latency above 500 ms | p95 is over 500 ms for 10 minutes | Slow requests; normal browse p95 is about 6 ms and login about 100 ms ([baseline](performance/baseline.md)) | Check "Database query time" and the Hikari pool panel; a slow trace shows which SQL statement or step is slow. |
+| Backend sends no metrics | No metrics for 5 minutes | Backend down, restarting, or the export is blocked | Check `/actuator/health` and the Railway deployment; if the app is healthy, check the OTLP variables and Grafana `429` limits. |
+
+The limits are far above the baseline to avoid noise on a single-user store; tighten them from dashboard history. Verification on staging (stop the backend, inject 5xx, slow a route) is recorded in the pull request and needs the alerts imported in Grafana first.
+
 ## HTTP Caching Of Product Reads (SS-162)
 
 `GET /api/products` and `GET /api/products/{id}` carry a weak `ETag` and `Cache-Control: no-cache`: the browser asks every time and the backend answers `304 Not Modified` with no body when nothing changed, so a price, stock or edit change shows at once. Nothing is cached by time, and carts, Orders, accounts and Admin endpoints stay `no-store`. The tag is computed from the response body (`ProductEtagFilter`), so the saving is transfer, not backend work; whether more is needed is decided from the load test (SS-161) before any Redis.
