@@ -132,7 +132,19 @@ The backend can send traces, metrics and logs to any OpenTelemetry receiver ([AD
 | `OTEL_EXPORTER_OTLP_HEADERS` | `Authorization=Basic <token>` (the receiver's credential; never commit it) |
 | `SAMSKA_TRACING_SAMPLE_RATE` | optional, default `0.1` (10 percent of requests) |
 
-Every `/api/` request becomes a trace with one span for the HTTP request and one for each SQL statement. A request that arrives with a `traceparent` header continues that trace; nginx forwards the header. The request log line carries `traceId` and `spanId`, so a slow trace and its log lines are found from one another. Spans never contain query strings, cookies, authorization headers or SQL parameter values. With `SAMSKA_OTLP_ENABLED` unset nothing is sent. The hosted viewer setup is the next step (SS-159).
+Every `/api/` request becomes a trace with one span for the HTTP request and one for each SQL statement. A request that arrives with a `traceparent` header continues that trace; nginx forwards the header. The request log line carries `traceId` and `spanId`, so a slow trace and its log lines are found from one another. Spans never contain query strings, cookies, authorization headers or SQL parameter values. With `SAMSKA_OTLP_ENABLED` unset nothing is sent. The hosted viewer is Grafana Cloud (SS-159, next section).
+
+## Health Dashboard In Grafana (SS-159)
+
+The owner's viewer is Grafana Cloud (the `samska` stack, region `prod-sa-east-1`). The backend sends metrics and traces over OTLP; the dashboard lives in this repository as [observability/health-dashboard.json](observability/health-dashboard.json) so it can be rebuilt.
+
+- **Import:** Grafana, Dashboards, New, Import, upload the JSON file, pick the Prometheus data source (`grafanacloud-samska-prom`). The `Environment` selector filters `staging` and `production`.
+- **Panels:** requests per second, 5xx rate, p95 latency, uptime, requests by status, p50/p95/p99, slowest routes, database query time, Hikari pool, JVM heap, CPU and GC pause.
+- **Explore, metrics:** data source `grafanacloud-samska-prom`, query `{job="samska-store-backend"}`.
+- **Explore, traces:** data source `grafanacloud-samska-traces`, query `{resource.service.name="samska-store-backend"}`. Only SQL statement spans are kept (`jdbc.includes=query`), not connection spans.
+- **Export rate:** metrics go out every 30 seconds by default. If Grafana answers `429` (`err-mimir-tenant-max-request-rate`) on the Free plan, set `SAMSKA_OTLP_METRICS_STEP=60s` on the `backend` service; a 429 only drops a sample and never affects requests.
+- **Known gap:** logs are not sent to Grafana (no OTLP log appender yet). Logs stay in Railway as JSON lines and carry `traceId`; shipping them is on the [roadmap](ROADMAP.md).
+- **Secrets:** the Grafana token lives only in Railway variables.
 
 ## HTTP Caching Of Product Reads (SS-162)
 
