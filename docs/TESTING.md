@@ -97,6 +97,10 @@ Coverage is measured for information only: there is no threshold and no check fa
 
 `perf/` holds two k6 scripts: `browse.js` (list, search, sort, product detail; read-only) and `checkout.js` (sign in, cart, order; it creates Orders). They are not part of the normal test run. CI only checks that they parse. The manual workflow `Load test` (Actions, Run workflow) installs a pinned k6, runs the browse journey against an address you type (staging by default; production is refused) and optionally the checkout journey, which needs the `STAGING_ADMIN_EMAIL` and `STAGING_ADMIN_PASSWORD` secrets. Results appear in the run summary and as the `k6-results` artifact. Locally: `k6 run -e BASE_URL=http://localhost:8080 perf/browse.js` against a running backend. Thresholds in the scripts only mark a run; nothing enforces them yet. The recorded numbers and how to repeat them are in [performance baseline](performance/baseline.md).
 
+## Product ETag Checks (SS-162)
+
+`ProductEtagApiTest` (no database) proves the filter: a Product read gets a weak `ETag` and `Cache-Control: no-cache`, an unchanged repeat with `If-None-Match` returns `304` with no body, an edit changes the tag so nothing stale is served, the list is tagged, and other endpoints are not. `ProductEtagEnforcedTest` (needs the PostgreSQL Testcontainer, so it runs in CI) proves the same through the real security chain and that the signed-in cart stays `no-store` and untagged.
+
 ## Cross-Browser Journey (SS-144)
 
 The browser suite runs on Chromium (`npm run test:e2e`). The main journey (browse, add to Cart, change the quantity, check out, place the Order, track it) and the Portuguese switch also run on Firefox and WebKit through `web/e2e/cross-browser.spec.ts`, in a separate CI job, `Browser E2E (Firefox and WebKit)` (`npm run test:e2e:engines`), so the Chromium job stays fast. Only that one file is assigned to the two extra engines in `web/playwright.config.ts`; the rest of the suite is not repeated on them. The spec uses plain clicks; keyboard and focus rules are checked on Chromium. Locally, install the engines with `npx playwright install firefox webkit` first.

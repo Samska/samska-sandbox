@@ -118,6 +118,14 @@ public final class EnforcedApplication implements AutoCloseable {
             return send("GET", path, null, true);
         }
 
+        /** A GET that sends {@code If-None-Match}, as a browser revalidating a cached response does. */
+        public Reply getIfNoneMatch(String path, String etag) throws Exception {
+            var builder = HttpRequest.newBuilder(base.resolve(path)).timeout(Duration.ofSeconds(10))
+                    .header("If-None-Match", etag).GET();
+            var response = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+            return new Reply(response.statusCode(), response.body(), response);
+        }
+
         public Reply post(String path, String json) throws Exception {
             return send("POST", path, json, true);
         }
