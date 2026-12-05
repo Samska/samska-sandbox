@@ -124,6 +124,12 @@ jobs:
       - name: Test the local setup and reset scripts
         run: scripts/local-scripts-test.sh
 
+      - name: Check the k6 load test scripts parse
+        run: |
+          for f in perf/*.js; do
+            node --input-type=module --check < "$f" || { echo "Syntax error in $f"; exit 1; }
+          done
+
   container-images:
     name: Container images
     runs-on: ubuntu-24.04
