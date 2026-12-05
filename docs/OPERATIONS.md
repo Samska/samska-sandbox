@@ -117,6 +117,7 @@ There is no change-password screen. The administrator password and the other sec
 ## Logs And Health
 
 - Each request logs method, path, status, duration and a request id; every response carries the same id in its `X-Request-Id` header, so a reported problem can be found in the logs. Read logs in Railway, service, Logs. They never contain passwords, codes or secrets.
+- Since SS-157 the backend writes each log entry as one JSON object per line when the `prod` profile is active (Railway), in the Logstash layout: `@timestamp`, `level`, `logger_name`, `message`, `requestId` and, for an error, `stack_trace`. The same fields are what a hosted viewer indexes (SS-159). Local runs keep the readable text format. Find one request with `requestId`, for example by filtering for `"requestId":"<id>"` in the Railway log search.
 - The Operations screen in Admin shows request counts, status classes and latency since the last start.
 - `GET /actuator/health` (backend) and `GET /healthz` (web) are public and show only up or down.
 
