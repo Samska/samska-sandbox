@@ -138,7 +138,7 @@ Every `/api/` request becomes a trace with one span for the HTTP request and one
 
 The owner's viewer is Grafana Cloud (the `samska` stack, region `prod-sa-east-1`). The backend sends metrics and traces over OTLP; the dashboard lives in this repository as [observability/health-dashboard.json](observability/health-dashboard.json) so it can be rebuilt.
 
-- **Import:** Grafana, Dashboards, New, Import, upload the JSON file, pick the Prometheus data source (`grafanacloud-samska-prom`). The `Environment` selector filters `staging` and `production`.
+- **Import:** Grafana, Dashboards, New, Import, upload the JSON file, pick the Prometheus data source (`grafanacloud-samska-prom`). The metric and label names are the ones Grafana Cloud stores (`status`, `uri`, `area`, `process_uptime_milliseconds`, `jdbc_query_milliseconds`; times are in milliseconds). The `Environment` selector filters `staging` and `production`.
 - **Panels:** requests per second, 5xx rate, p95 latency, uptime, requests by status, p50/p95/p99, slowest routes, database query time, Hikari pool, JVM heap, CPU and GC pause.
 - **Explore, metrics:** data source `grafanacloud-samska-prom`, query `{job="samska-store-backend"}`.
 - **Explore, traces:** data source `grafanacloud-samska-traces`, query `{resource.service.name="samska-store-backend"}`. Only SQL statement spans are kept (`jdbc.includes=query`), not connection spans.
@@ -148,7 +148,7 @@ The owner's viewer is Grafana Cloud (the `samska` stack, region `prod-sa-east-1`
 
 ## Alerts And What To Do (SS-164)
 
-Three Grafana alert rules are kept as code in [observability/alert-rules.yaml](observability/alert-rules.yaml). Import them in Grafana (Alerting, Alert rules, Import), set the Prometheus data source uid, and create a contact point of type Email for the owner's address (the address is entered in Grafana only, never committed), then route the `Samska` folder to it. No paging or paid on-call tool is used.
+Three Grafana alert rules are kept as code in [observability/alert-rules.yaml](observability/alert-rules.yaml). The Grafana import screen does not accept this provisioning format, so create the three rules by hand in Alerting, Alert rules, New alert rule, copying the query, threshold and pending period from the file (it also loads through Grafana's provisioning API with the data source uid filled in). Create a contact point of type Email for the owner's address (the address is entered in Grafana only, never committed), then route the `Samska` folder to it. No paging or paid on-call tool is used.
 
 | Alert | Fires when | Meaning | What to do |
 | --- | --- | --- | --- |
@@ -156,7 +156,7 @@ Three Grafana alert rules are kept as code in [observability/alert-rules.yaml](o
 | Backend p95 latency above 500 ms | p95 is over 500 ms for 10 minutes | Slow requests; normal browse p95 is about 6 ms and login about 100 ms ([baseline](performance/baseline.md)) | Check "Database query time" and the Hikari pool panel; a slow trace shows which SQL statement or step is slow. |
 | Backend sends no metrics | No metrics for 5 minutes | Backend down, restarting, or the export is blocked | Check `/actuator/health` and the Railway deployment; if the app is healthy, check the OTLP variables and Grafana `429` limits. |
 
-The limits are far above the baseline to avoid noise on a single-user store; tighten them from dashboard history. Verification on staging (stop the backend, inject 5xx, slow a route) is recorded in the pull request and needs the alerts imported in Grafana first.
+The limits are far above the baseline to avoid noise on a single-user store; tighten them from dashboard history. Firing test, 2026-12-06: the three rules were created in Grafana (folder `Samska`, group `samska-backend`, evaluated every minute, contact point `grafana-default-email`). With the thresholds lowered for the test (p95 above 1 ms, the 5xx rule counting 2xx responses, the no-metrics limit raised to 100) and about 240 reads sent to staging, all three reached Firing within a few evaluations; the original thresholds and pending periods were restored and the three returned to Normal. The test did not stop the backend or produce real 5xx responses, and the delivery of the e-mail to the owner's inbox was not confirmed by the tester.
 
 ## HTTP Caching Of Product Reads (SS-162)
 

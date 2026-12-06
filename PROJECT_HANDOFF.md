@@ -31,4 +31,4 @@ Published 2026-11-29 (all of Issues SS-126 to SS-147; the full list is in the [r
 
 ## Next step
 
-Pending owner actions for v1.3: import the dashboard and alert rules in Grafana and fire the alerts on staging, run the `Load test` workflow against staging, and re-upload `docs/images/social-preview.png` in repository settings. Then v1.4 is chosen from the roadmap.
+Pending owner actions for v1.3: import the dashboard and alert rules in Grafana and fire the alerts on staging, run the `Load test` workflow against staging, and re-upload `docs/images/social-preview.png` once (it no longer shows a version). Then v1.4 is chosen from the roadmap.
