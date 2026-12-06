@@ -138,7 +138,7 @@ Every `/api/` request becomes a trace with one span for the HTTP request and one
 
 The owner's viewer is Grafana Cloud (the `samska` stack, region `prod-sa-east-1`). The backend sends metrics and traces over OTLP; the dashboard lives in this repository as [observability/health-dashboard.json](observability/health-dashboard.json) so it can be rebuilt.
 
-- **Import:** Grafana, Dashboards, New, Import, upload the JSON file, pick the Prometheus data source (`grafanacloud-samska-prom`). The `Environment` selector filters `staging` and `production`.
+- **Import:** Grafana, Dashboards, New, Import, upload the JSON file, pick the Prometheus data source (`grafanacloud-samska-prom`). The metric and label names are the ones Grafana Cloud stores (`status`, `uri`, `area`, `process_uptime_milliseconds`, `jdbc_query_milliseconds`; times are in milliseconds). The `Environment` selector filters `staging` and `production`.
 - **Panels:** requests per second, 5xx rate, p95 latency, uptime, requests by status, p50/p95/p99, slowest routes, database query time, Hikari pool, JVM heap, CPU and GC pause.
 - **Explore, metrics:** data source `grafanacloud-samska-prom`, query `{job="samska-store-backend"}`.
 - **Explore, traces:** data source `grafanacloud-samska-traces`, query `{resource.service.name="samska-store-backend"}`. Only SQL statement spans are kept (`jdbc.includes=query`), not connection spans.
@@ -148,7 +148,7 @@ The owner's viewer is Grafana Cloud (the `samska` stack, region `prod-sa-east-1`
 
 ## Alerts And What To Do (SS-164)
 
-Three Grafana alert rules are kept as code in [observability/alert-rules.yaml](observability/alert-rules.yaml). Import them in Grafana (Alerting, Alert rules, Import), set the Prometheus data source uid, and create a contact point of type Email for the owner's address (the address is entered in Grafana only, never committed), then route the `Samska` folder to it. No paging or paid on-call tool is used.
+Three Grafana alert rules are kept as code in [observability/alert-rules.yaml](observability/alert-rules.yaml). The Grafana import screen does not accept this provisioning format, so create the three rules by hand in Alerting, Alert rules, New alert rule, copying the query, threshold and pending period from the file (it also loads through Grafana's provisioning API with the data source uid filled in). Create a contact point of type Email for the owner's address (the address is entered in Grafana only, never committed), then route the `Samska` folder to it. No paging or paid on-call tool is used.
 
 | Alert | Fires when | Meaning | What to do |
 | --- | --- | --- | --- |
