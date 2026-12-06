@@ -109,12 +109,15 @@ The design system page (originally a P1 Design item) is delivered inside SS-127 
 
 ### v1.3 — Performance and Visibility
 
+Status: prepared as v1.3.0 (SS-157 to SS-165), awaiting publication; the log-shipping item below is deferred.
+
 Exit criteria: the owner can answer "is it healthy and is it fast?" from data, and performance has budgets.
 
 | Area | Pri | Item | Why |
 | --- | --- | --- | --- |
 | Observability | P1 | Structured logs and metrics shipped to a hosted viewer (Grafana Cloud or similar) | Metrics today reset on restart and live in one screen |
 | Observability | P1 | OpenTelemetry tracing across web, backend and database | Request correlation IDs exist; traces show where time goes |
+| Observability | P3 | Ship application logs to the hosted viewer through an OTLP log appender (deferred from v1.3; metrics and traces are live, logs stay in Railway) | Lets a trace open its log lines inside Grafana |
 | Observability | P2 | Alerts on error rate, latency and failed health checks | Turns dashboards into action |
 | Performance | P1 | Baseline load test (k6) of browse and checkout with recorded results | No performance number exists to improve against |
 | Performance | P1 | Database indexes and query review driven by the load test | Pagination and filters add query patterns |

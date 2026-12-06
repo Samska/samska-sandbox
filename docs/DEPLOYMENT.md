@@ -35,6 +35,7 @@ On Railway the project has three services, all built from this repository's Dock
 | `SAMSKA_ADMIN_EMAIL`, `SAMSKA_ADMIN_PASSWORD` | The administrator account; the password has at least 12 characters. |
 | `SAMSKA_SECURITY_TWO_STEP_KEY` | Optional. Base64 of 32 random bytes (`openssl rand -base64 32`) that encrypts the administrator's authenticator secret. Without it two-step sign-in is unavailable. Keep it out of version control, and do not change it while two-step is on: the stored secret could no longer be read and sign-in would fail until two-step is reset in the database. |
 | `SAMSKA_DEMO_ENABLED` | `false` while private; `true` only changes the wording the web shows. `SAMSKA_DEMO_RESET_CRON` is no longer read and can be deleted. |
+| `SAMSKA_OTLP_ENABLED` | Optional: `true` exports traces, metrics and logs over OTLP; also needs `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS` (see [Operations](OPERATIONS.md#traces-and-metrics-ss-158)). |
 | `SAMSKA_DEMO_SEED_PRODUCTS` | Optional: `true` creates the sample Products when the catalog is empty (see [Demo mode](#demo-mode)). |
 
 `web`:
@@ -88,7 +89,7 @@ The Railway project has a second environment, `staging`, at <https://staging.sam
 
 1. Pull requests target `staging` and merge there after green CI; staging redeploys.
 2. When the release is ready, one pull request from `staging` into `main` is merged only with the owner's explicit authorization, then the release is tagged.
-3. The release pull request from `staging` into `main` is merged with the merge commit method (task pull requests into `staging` stay squash), so `main` receives the commits of `staging`. Right after the release, fast-forward `staging` to `main` so it also holds the merge commit (see [Keeping Staging Level With Main](RELEASING.md#keeping-staging-level-with-main)).
+3. The repository squash-merges, so `main` gets one new commit that `staging` does not have. Open a pull request from `main` into `staging` right after the release so both branches hold the same content again.
 4. If a new release has migrations that do not apply cleanly to the existing staging data, delete the staging `Postgres` volume contents (or recreate the service) so the schema is built from scratch.
 
 Never point a production service at `staging`; production follows `main` only.
