@@ -156,7 +156,7 @@ Three Grafana alert rules are kept as code in [observability/alert-rules.yaml](o
 | Backend p95 latency above 500 ms | p95 is over 500 ms for 10 minutes | Slow requests; normal browse p95 is about 6 ms and login about 100 ms ([baseline](performance/baseline.md)) | Check "Database query time" and the Hikari pool panel; a slow trace shows which SQL statement or step is slow. |
 | Backend sends no metrics | No metrics for 5 minutes | Backend down, restarting, or the export is blocked | Check `/actuator/health` and the Railway deployment; if the app is healthy, check the OTLP variables and Grafana `429` limits. |
 
-The limits are far above the baseline to avoid noise on a single-user store; tighten them from dashboard history. Verification on staging (stop the backend, inject 5xx, slow a route) is recorded in the pull request and needs the alerts imported in Grafana first.
+The limits are far above the baseline to avoid noise on a single-user store; tighten them from dashboard history. Firing test, 2026-12-06: the three rules were created in Grafana (folder `Samska`, group `samska-backend`, evaluated every minute, contact point `grafana-default-email`). With the thresholds lowered for the test (p95 above 1 ms, the 5xx rule counting 2xx responses, the no-metrics limit raised to 100) and about 240 reads sent to staging, all three reached Firing within a few evaluations; the original thresholds and pending periods were restored and the three returned to Normal. The test did not stop the backend or produce real 5xx responses, and the delivery of the e-mail to the owner's inbox was not confirmed by the tester.
 
 ## HTTP Caching Of Product Reads (SS-162)
 
