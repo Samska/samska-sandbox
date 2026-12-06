@@ -7,9 +7,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends unzip && rm -rf
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
 RUN chmod +x mvnw
-RUN ./mvnw -B -q dependency:go-offline
+# Maven Central answers HTTP 429 now and then when a build starts many downloads at once (the wrapper's own
+# download of Maven included), so each download step retries with a growing pause instead of failing the build.
+RUN for attempt in 1 2 3 4 5; do ./mvnw -B -q dependency:go-offline && exit 0; echo "Maven download failed (attempt $attempt), retrying"; sleep $((attempt * 20)); done; exit 1
 COPY src src
-RUN ./mvnw -B -q -DskipTests package && cp target/*.jar app.jar
+RUN for attempt in 1 2 3; do ./mvnw -B -q -DskipTests package && cp target/*.jar app.jar && exit 0; echo "Maven build failed (attempt $attempt), retrying"; sleep $((attempt * 20)); done; exit 1
 
 FROM eclipse-temurin:25-jre
 RUN useradd --system --uid 10001 --no-create-home samska
