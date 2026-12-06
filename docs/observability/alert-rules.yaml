@@ -1,0 +1,95 @@
+# Grafana-managed alert rules for the Samska Store backend (SS-164).
+# Import: Grafana > Alerting > Alert rules > More > Import (or the provisioning API).
+# Replace PROM_DATASOURCE_UID with the uid of the Prometheus data source
+# (Connections > Data sources > grafanacloud-samska-prom). No secret is stored here.
+# Thresholds come from the SS-160 baseline (browse p95 about 6 ms, order about 12 ms,
+# login about 100 ms by design): the limits below are far above normal on purpose.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: samska-backend
+    folder: Samska
+    interval: 1m
+    rules:
+      - uid: samska-error-rate
+        title: Backend 5xx error rate above 5%
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: critical }
+        annotations:
+          summary: More than 5 percent of backend responses are 5xx.
+          runbook: docs/OPERATIONS.md#alerts-and-what-to-do-ss-164
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: PROM_DATASOURCE_UID
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                100 * sum(rate({__name__=~"http_server_requests_(milliseconds_)?count",job="samska-store-backend",deployment_environment=~"staging|production",http_response_status_code=~"5.."}[5m]))
+                / sum(rate({__name__=~"http_server_requests_(milliseconds_)?count",job="samska-store-backend",deployment_environment=~"staging|production"}[5m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [5] }
+      - uid: samska-latency-p95
+        title: Backend p95 latency above 500 ms
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: warning }
+        annotations:
+          summary: The 95th percentile request time has been above 500 ms for 10 minutes.
+          runbook: docs/OPERATIONS.md#alerts-and-what-to-do-ss-164
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: PROM_DATASOURCE_UID
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                histogram_quantile(0.95, sum by (le) (rate({__name__=~"http_server_requests_(milliseconds_)?bucket",job="samska-store-backend",deployment_environment=~"staging|production"}[5m])))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [500] }
+      - uid: samska-backend-down
+        title: Backend sends no metrics (down or unhealthy)
+        condition: C
+        for: 5m
+        noDataState: Alerting
+        execErrState: Error
+        labels: { severity: critical }
+        annotations:
+          summary: No metrics from the backend for 5 minutes; it is down, restarting or cannot export.
+          runbook: docs/OPERATIONS.md#alerts-and-what-to-do-ss-164
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: PROM_DATASOURCE_UID
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                count(process_uptime_seconds{job="samska-store-backend",deployment_environment=~"staging|production"})
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }

@@ -15,7 +15,7 @@ Each environment has `web` (nginx and the application), `backend` (Spring Boot) 
 
 1. Work lands in the permanent `staging` branch through pull requests with green CI; staging redeploys from it.
 2. Check staging: run the [smoke test](DEPLOYMENT.md#smoke-test-and-uptime-check-ss-117) against it, then use the changed screens by hand.
-3. A release is one pull request from `staging` into `main`, merged only with the owner's explicit authorization. The merge deploys production. Use the **merge commit** method for this release pull request only (task pull requests into `staging` stay squash), so `main` receives the same commits as `staging` and the ahead and behind counts stay at zero. After the tag, fast-forward `staging` to `main` (see [Keeping Staging Level With Main](RELEASING.md#keeping-staging-level-with-main)); `staging` is never deleted.
+3. A release is one pull request from `staging` into `main`, merged only with the owner's explicit authorization. The merge deploys production. Afterwards open a pull request from `main` into `staging` so the branch carries the squash commit and the next release merges cleanly; `staging` is never deleted.
 4. Check production the same way, and read the backend logs for start-up errors.
 
 A deploy that fails its health check (`/actuator/health` on `backend`, `/healthz` on `web`) is not switched in: Railway keeps the previous deployment serving.
@@ -117,8 +117,50 @@ There is no change-password screen. The administrator password and the other sec
 ## Logs And Health
 
 - Each request logs method, path, status, duration and a request id; every response carries the same id in its `X-Request-Id` header, so a reported problem can be found in the logs. Read logs in Railway, service, Logs. They never contain passwords, codes or secrets.
+- Since SS-157 the backend writes each log entry as one JSON object per line when the `prod` profile is active (Railway), in the Logstash layout: `@timestamp`, `level`, `logger_name`, `message`, `requestId` and, for an error, `stack_trace`. The same fields are what a hosted viewer indexes (SS-159). Local runs keep the readable text format. Find one request with `requestId`, for example by filtering for `"requestId":"<id>"` in the Railway log search.
 - The Operations screen in Admin shows request counts, status classes and latency since the last start.
 - `GET /actuator/health` (backend) and `GET /healthz` (web) are public and show only up or down.
+
+## Traces And Metrics (SS-158)
+
+The backend can send traces, metrics and logs to any OpenTelemetry receiver ([ADR 0030](adr/0030-trace-and-measure-with-opentelemetry-over-otlp.md)). It is off by default. To turn it on for an environment set these variables on the Railway `backend` service (staging first):
+
+| Variable | Value |
+| --- | --- |
+| `SAMSKA_OTLP_ENABLED` | `true` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | the OTLP address of the receiver |
+| `OTEL_EXPORTER_OTLP_HEADERS` | `Authorization=Basic <token>` (the receiver's credential; never commit it) |
+| `SAMSKA_TRACING_SAMPLE_RATE` | optional, default `0.1` (10 percent of requests) |
+
+Every `/api/` request becomes a trace with one span for the HTTP request and one for each SQL statement. A request that arrives with a `traceparent` header continues that trace; nginx forwards the header. The request log line carries `traceId` and `spanId`, so a slow trace and its log lines are found from one another. Spans never contain query strings, cookies, authorization headers or SQL parameter values. With `SAMSKA_OTLP_ENABLED` unset nothing is sent. The hosted viewer is Grafana Cloud (SS-159, next section).
+
+## Health Dashboard In Grafana (SS-159)
+
+The owner's viewer is Grafana Cloud (the `samska` stack, region `prod-sa-east-1`). The backend sends metrics and traces over OTLP; the dashboard lives in this repository as [observability/health-dashboard.json](observability/health-dashboard.json) so it can be rebuilt.
+
+- **Import:** Grafana, Dashboards, New, Import, upload the JSON file, pick the Prometheus data source (`grafanacloud-samska-prom`). The `Environment` selector filters `staging` and `production`.
+- **Panels:** requests per second, 5xx rate, p95 latency, uptime, requests by status, p50/p95/p99, slowest routes, database query time, Hikari pool, JVM heap, CPU and GC pause.
+- **Explore, metrics:** data source `grafanacloud-samska-prom`, query `{job="samska-store-backend"}`.
+- **Explore, traces:** data source `grafanacloud-samska-traces`, query `{resource.service.name="samska-store-backend"}`. Only SQL statement spans are kept (`jdbc.includes=query`), not connection spans.
+- **Export rate:** metrics go out every 30 seconds by default. If Grafana answers `429` (`err-mimir-tenant-max-request-rate`) on the Free plan, set `SAMSKA_OTLP_METRICS_STEP=60s` on the `backend` service; a 429 only drops a sample and never affects requests.
+- **Known gap:** logs are not sent to Grafana (no OTLP log appender yet). Logs stay in Railway as JSON lines and carry `traceId`; shipping them is on the [roadmap](ROADMAP.md).
+- **Secrets:** the Grafana token lives only in Railway variables.
+
+## Alerts And What To Do (SS-164)
+
+Three Grafana alert rules are kept as code in [observability/alert-rules.yaml](observability/alert-rules.yaml). Import them in Grafana (Alerting, Alert rules, Import), set the Prometheus data source uid, and create a contact point of type Email for the owner's address (the address is entered in Grafana only, never committed), then route the `Samska` folder to it. No paging or paid on-call tool is used.
+
+| Alert | Fires when | Meaning | What to do |
+| --- | --- | --- | --- |
+| Backend 5xx error rate above 5% | 5xx share is over 5 percent for 5 minutes | The backend answers with errors | Open the dashboard, find the route in "Requests by status", then the failing trace in Explore (traces); read the Railway log for its `traceId`. If a deploy just finished, roll back in Railway. |
+| Backend p95 latency above 500 ms | p95 is over 500 ms for 10 minutes | Slow requests; normal browse p95 is about 6 ms and login about 100 ms ([baseline](performance/baseline.md)) | Check "Database query time" and the Hikari pool panel; a slow trace shows which SQL statement or step is slow. |
+| Backend sends no metrics | No metrics for 5 minutes | Backend down, restarting, or the export is blocked | Check `/actuator/health` and the Railway deployment; if the app is healthy, check the OTLP variables and Grafana `429` limits. |
+
+The limits are far above the baseline to avoid noise on a single-user store; tighten them from dashboard history. Verification on staging (stop the backend, inject 5xx, slow a route) is recorded in the pull request and needs the alerts imported in Grafana first.
+
+## HTTP Caching Of Product Reads (SS-162)
+
+`GET /api/products` and `GET /api/products/{id}` carry a weak `ETag` and `Cache-Control: no-cache`: the browser asks every time and the backend answers `304 Not Modified` with no body when nothing changed, so a price, stock or edit change shows at once. Nothing is cached by time, and carts, Orders, accounts and Admin endpoints stay `no-store`. The tag is computed from the response body (`ProductEtagFilter`), so the saving is transfer, not backend work; whether more is needed is decided from the load test (SS-161) before any Redis.
 
 ## Who Can Do What
 
