@@ -7,6 +7,7 @@ Update rule: this snapshot must be updated in the same change when project state
 ## Current state (2026-11-28)
 
 - **Product.** Samska Store, a single-owner store: the administrator is the only user, there is no sign-up, orders are approved at checkout and the administrator sets their status, and the catalog is a fixed set of 18 example Products with Bench illustrations. Data is synthetic and there is no payment.
+- **v1.3.0 "Performance and Visibility"** is published 2026-12-06 ([release notes](docs/releases/v1.3.0.md)): JSON logs, OpenTelemetry traces and metrics to Grafana Cloud, a dashboard and alert rules as code, a k6 baseline, a Product name index, ETag caching and Lighthouse budgets. Owner actions: import the dashboard and alerts in Grafana and fire them on staging, run the `Load test` workflow on staging.
 - **v1.2.1 "Case Study and Foundations"** is published ([release notes](docs/releases/v1.2.1.md)): the `/case-study` page and the cross-cutting tracks (setup script and dev container, pre-commit checks, governance and threat-model reviews, milestones), shipped alongside the planned v1.3 scope. **v1.2.0 "A Better Store"** before it is published ([release notes](docs/releases/v1.2.0.md)); v1.1.0 "Solid Ground" before it ([release notes](docs/releases/v1.1.0.md)). Production, <https://store.samska.dev>, deploys from `main` on Railway, so every merge into `main` goes live. Staging, <https://staging.samska.dev>, follows the permanent `staging` branch (no `release/x.y` branches any more).
 - **Delivered in v1.1:** Dependabot, ESLint, Prettier and Spotless checks in CI, axe accessibility checks, sessions stored in PostgreSQL (cookie `SESSION`), automatic removal of tool attribution lines from pull request bodies, optional two-step sign-in (TOTP) for the administrator ([ADR 0023](docs/adr/0023-adopt-optional-totp-for-the-administrator.md)), a growing wait after repeated failed sign-ins, a post-deploy smoke test with a scheduled uptime check, and the [operations runbook](docs/OPERATIONS.md). After the release, SS-121 added a daily encrypted production database backup with a restore check.
 - The plan and the status of each item are in the [roadmap](docs/ROADMAP.md).
@@ -14,7 +15,7 @@ Update rule: this snapshot must be updated in the same change when project state
 ## Decisions that still apply
 
 - Repository documentation outranks conversation and session memory ([AGENTS.md](AGENTS.md)). Build and pull request creation need no separate approval; merging into `main` needs the owner's explicit authorization; a user-facing feature needs an owner-approved prototype under [docs/design/](docs/design/samska-store/README.md) first.
-- Work for the next release lands on the permanent `staging` branch, which staging follows and which is never deleted; the release is one pull request from `staging` into `main` with the owner's authorization, merged with the merge commit method (task pull requests stay squash), then tagged, then `staging` is fast-forwarded to `main` (see `docs/RELEASING.md`).
+- Work for the next release lands on the permanent `staging` branch, which staging follows and which is never deleted; the release is one pull request from `staging` into `main` with the owner's authorization, then tagged, then `main` is merged back into `staging`.
 - Commits and pull requests carry no tool attribution; the cleanup workflow removes it from pull request bodies ([GitHub](docs/GITHUB.md)).
 - The `CUSTOMER` role remains as the non-administrator role that authorization tests rely on; no code path creates one in production.
 - Two-step sign-in is optional and needs the deployment secret `SAMSKA_SECURITY_TWO_STEP_KEY` (see [Deployment](docs/DEPLOYMENT.md)); without it the Security screen says it is not configured.
@@ -26,8 +27,8 @@ Update rule: this snapshot must be updated in the same change when project state
 
 ## v1.2 "A Better Store"
 
-Published 2026-11-29 (all of Issues SS-126 to SS-147; the full list is in the [release notes](docs/releases/v1.2.0.md) and the [roadmap](docs/ROADMAP.md)). The 1.2.0 tag was created by the owner from the PC because cloud sessions cannot create tags, and the Release workflow created the GitHub Release. `staging` is brought level with `main` after each release by a fast-forward (from v1.3 the release pull request uses a merge commit; until then the squash history leaves `staging` showing commits ahead and behind with identical content).
+Published 2026-11-29 (all of Issues SS-126 to SS-147; the full list is in the [release notes](docs/releases/v1.2.0.md) and the [roadmap](docs/ROADMAP.md)). The 1.2.0 tag was created by the owner from the PC because cloud sessions cannot create tags, and the Release workflow created the GitHub Release. `staging` is brought level with `main` after each release by a pull request that merges `main` into it.
 
 ## Next step
 
-The owner chooses what comes after v1.2.1 (the v1.3 scope in the roadmap or a short list of fixes). Also pending: re-upload `docs/images/social-preview.png` in repository settings. Pending owner actions: the daily backup setup and a restore practice (SS-121), Railway alerts, the two-step key in production and staging, and reading the Portuguese wording in `web/src/i18n/messages.pt-BR.ts` on a phone.
+Pending owner actions for v1.3: import the dashboard and alert rules in Grafana and fire the alerts on staging, run the `Load test` workflow against staging, and re-upload `docs/images/social-preview.png` in repository settings. Then v1.4 is chosen from the roadmap.

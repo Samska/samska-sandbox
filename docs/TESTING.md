@@ -10,18 +10,18 @@ The Backend job publishes the JUnit-compatible Surefire XML generated at `backen
 
 ## Intended Testing Layers
 
-| Risk or Behavior | Preferred Verification |
-| --- | --- |
-| Business and domain rules | Unit tests |
-| Persistence behavior | Integration tests, preferably against PostgreSQL with Testcontainers rather than H2 substitutes |
-| Backend and API behavior | Component-level tests where appropriate |
+| Risk or Behavior                     | Preferred Verification                                                                                      |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Business and domain rules            | Unit tests                                                                                                  |
+| Persistence behavior                 | Integration tests, preferably against PostgreSQL with Testcontainers rather than H2 substitutes             |
+| Backend and API behavior             | Component-level tests where appropriate                                                                     |
 | Cross-module coordination invariants | Focused application tests with controlled thread interleavings, stating the guaranteed scope and its limits |
-| Critical user journeys | Playwright and TypeScript end-to-end tests |
-| Published cross-boundary behavior | Contract tests when independently evolving consumers or providers justify them |
-| Capacity and latency risks | Performance tests when measurable performance questions exist |
-| Security-relevant behavior | Security tests guided by threat and risk assessment |
-| User accessibility | Accessibility tests for relevant UI changes and critical journeys |
-| Failure behavior | Resilience tests when dependencies and failure modes exist |
+| Critical user journeys               | Playwright and TypeScript end-to-end tests                                                                  |
+| Published cross-boundary behavior    | Contract tests when independently evolving consumers or providers justify them                              |
+| Capacity and latency risks           | Performance tests when measurable performance questions exist                                               |
+| Security-relevant behavior           | Security tests guided by threat and risk assessment                                                         |
+| User accessibility                   | Accessibility tests for relevant UI changes and critical journeys                                           |
+| Failure behavior                     | Resilience tests when dependencies and failure modes exist                                                  |
 
 ## Test Selection
 
@@ -92,6 +92,18 @@ warning for the same reason.
 ## Coverage Reports (SS-143)
 
 Coverage is measured for information only: there is no threshold and no check fails because of a number. The backend job's `./mvnw verify` runs JaCoCo (`prepare-agent` and `report`, in `backend/pom.xml`); the frontend job runs `npm test -- --coverage` (Vitest with the v8 provider, `@vitest/coverage-v8`, a development dependency used only to measure). `scripts/coverage-summary.py` writes a table of line and branch coverage per backend module and per web folder into each job's summary, and the full HTML reports are uploaded as the `backend-coverage` and `frontend-coverage` artifacts (7 days). Locally, `cd web && npm run test:coverage` writes `web/coverage/` and `./mvnw verify` writes `backend/target/site/jacoco/`. Read the numbers as a map of where tests are thin, not as a goal: the Testcontainers-backed tests count toward the backend figures in CI, so a local run without Docker shows less. A threshold would be a separate decision.
+
+## Load Test Baseline (SS-160)
+
+`perf/` holds two k6 scripts: `browse.js` (list, search, sort, product detail; read-only) and `checkout.js` (sign in, cart, order; it creates Orders). They are not part of the normal test run. CI only checks that they parse. The manual workflow `Load test` (Actions, Run workflow) installs a pinned k6, runs the browse journey against an address you type (staging by default; production is refused) and optionally the checkout journey, which needs the `STAGING_ADMIN_EMAIL` and `STAGING_ADMIN_PASSWORD` secrets. Results appear in the run summary and as the `k6-results` artifact. Locally: `k6 run -e BASE_URL=http://localhost:8080 perf/browse.js` against a running backend. Thresholds in the scripts only mark a run; nothing enforces them yet. The recorded numbers and how to repeat them are in [performance baseline](performance/baseline.md).
+
+## Lighthouse Budgets (SS-163)
+
+The CI job `Lighthouse` builds the web app, runs it with `vite preview` in front of a real backend and audits `/`, `/checkout` and `/case-study` three times each on Lighthouse's mobile profile (`web/lighthouserc.json`). The job fails when the median of a page breaks a budget: performance score 0.75, accessibility 0.9, best practices 0.95, largest contentful paint 4000 ms, cumulative layout shift 0.25, total blocking time 300 ms, and script transfer size 160 KiB. The first measurement (2026-12-05, CI runner) gave performance 0.83 to 0.93, accessibility 0.96, best practices 1.0, LCP 2.7 to 3.4 s, TBT 0 ms, CLS 0.11 to 0.19 and scripts 114 to 117 KiB, so budgets sit a little looser than today and only catch real regressions. The scores and the full reports are in the job summary and the `lighthouse-report` artifact. To change a budget, edit the file and say why in the pull request; the numbers are CI-runner numbers and a laptop will differ. Lighthouse runs through `npx` at a pinned version and is deliberately not a project dependency. The case study used to jump (cumulative layout shift 0.19 to 1.0) because its loading line was short and the footer fell when the page replaced it; the loading state now holds a screen of height and the mono font is preloaded (SS-165). The product detail view has no URL of its own, so it is not audited separately.
+
+## Product ETag Checks (SS-162)
+
+`ProductEtagApiTest` (no database) proves the filter: a Product read gets a weak `ETag` and `Cache-Control: no-cache`, an unchanged repeat with `If-None-Match` returns `304` with no body, an edit changes the tag so nothing stale is served, the list is tagged, and other endpoints are not. `ProductEtagEnforcedTest` (needs the PostgreSQL Testcontainer, so it runs in CI) proves the same through the real security chain and that the signed-in cart stays `no-store` and untagged.
 
 ## Cross-Browser Journey (SS-144)
 

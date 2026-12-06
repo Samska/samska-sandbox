@@ -23,7 +23,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * It logs the method, path, status and duration only: never headers, query strings, bodies or identities.
  */
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
+// Just inside Spring's observation filter (HIGHEST_PRECEDENCE + 1), so the request line below is written while the
+// request's span is current and carries traceId and spanId (SS-158).
+@Order(Ordered.HIGHEST_PRECEDENCE + 2)
 public class RequestObservabilityFilter extends OncePerRequestFilter {
 
     public static final String HEADER = "X-Request-Id";

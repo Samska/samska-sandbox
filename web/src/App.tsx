@@ -27,6 +27,17 @@ import { t } from "./i18n/i18n";
 import { useLanguage } from "./i18n/useLanguage";
 
 // Everything but the Market loads on demand, so the first visit downloads only what it shows.
+// While a screen's code arrives, the footer stays hidden (see index.css). Otherwise the short loading line lets the
+// footer sit high on the page and fall when the page replaces it, which Lighthouse counted as a layout shift of up
+// to 1.0 on the case study (SS-165). A hidden element does not count as a shift when it appears.
+function PageFallback() {
+  return (
+    <div data-page-fallback="">
+      <StatusMessage tone="pending">{t("app.loading")}</StatusMessage>
+    </div>
+  );
+}
+
 const AccountPage = lazy(() => import("./auth/AccountPage"));
 const CaseStudyPage = lazy(() => import("./casestudy/CaseStudyPage"));
 const AdminAuditLog = lazy(() => import("./admin/AdminAuditLog"));
@@ -69,9 +80,7 @@ export default function App() {
   if (inAdminArea && canAdminister) {
     return (
       <AdminShell path={path} auth={auth.state} onSignOut={auth.signOut}>
-        <Suspense fallback={<StatusMessage tone="pending">{t("app.loading")}</StatusMessage>}>
-          {renderSurface(path, auth.state)}
-        </Suspense>
+        <Suspense fallback={<PageFallback />}>{renderSurface(path, auth.state)}</Suspense>
       </AdminShell>
     );
   }
@@ -158,9 +167,7 @@ export default function App() {
         id="main-content"
         tabIndex={-1}
       >
-        <Suspense fallback={<StatusMessage tone="pending">{t("app.loading")}</StatusMessage>}>
-          {renderSurface(path, auth.state)}
-        </Suspense>
+        <Suspense fallback={<PageFallback />}>{renderSurface(path, auth.state)}</Suspense>
       </main>
       <footer className="border-t-2 border-ink bg-surface print:hidden">
         <div className="mx-auto flex w-[min(100%-2.5rem,76rem)] flex-wrap items-center justify-between gap-2 py-6 text-sm text-muted">

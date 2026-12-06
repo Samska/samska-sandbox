@@ -81,6 +81,8 @@ The first accepted decision is [ADR 0001: Adopt a Modular Monolith for v0.1](000
 
 [ADR 0029: The Store Has One User And No Sign-Up](0029-the-store-has-one-user-and-no-sign-up.md) records that SS-095 removed self sign-up, the administrator is the only account, and ownership stays per account.
 
+[ADR 0030: Trace And Measure With OpenTelemetry Over OTLP](0030-trace-and-measure-with-opentelemetry-over-otlp.md) records the choice of Spring Boot's OpenTelemetry starter and OTLP push over an agent or a vendor SDK, SQL spans from a datasource observation library, export off by default, and what spans must never contain.
+
 ## Learning Notes
 
 When a decision also has a learning note in [docs/learning/](../learning/README.md#policy-when-a-note-is-worth-writing-and-how-it-links-to-adrs-ss-151), the ADR carries a `Learning notes:` line in its header and the note links back in its `ADRs:` header. A link is metadata and does not change the decision's recorded rationale.

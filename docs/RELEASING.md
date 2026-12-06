@@ -8,8 +8,8 @@ Concise guidance for preparing, approving, and publishing a Samska Sandbox produ
 
 - Samska Sandbox uses Semantic Versioning at the product level. There is one product version; work-item (SS) identifiers and product versions are independent, and an identifier is allocated only when its Issue is created.
 - Releases are milestone-based rather than Issue-based, and Git tags use `vMAJOR.MINOR.PATCH`.
-- Versions below `1.0.0` were evolving, pre-stable product milestones (`v0.1.0 — First Order` was the first). `v1.0.0` is the first stable version, and the current release is `v1.2.1`.
-- Build metadata is not the product release: the backend (`backend/pom.xml`) and the private frontend package (`web/package.json`) carry the product version number (`1.2.1` as of the v1.2.1 preparation), updated by hand when a release is prepared. The Git tag and the GitHub Release remain the evidence that a release exists.
+- Versions below `1.0.0` were evolving, pre-stable product milestones (`v0.1.0 — First Order` was the first). `v1.0.0` is the first stable version, and the current release is `v1.3.0`.
+- Build metadata is not the product release: the backend (`backend/pom.xml`) and the private frontend package (`web/package.json`) carry the product version number (`1.3.0` as of the v1.3.0 preparation), updated by hand when a release is prepared. The Git tag and the GitHub Release remain the evidence that a release exists.
 - A release is prepared in a normal short-lived branch and pull request, and published only after separate owner approval. Preparation never creates a tag or a GitHub Release.
 
 ## Release Readiness
@@ -59,16 +59,6 @@ Documented for the approved release; publication follows the final candidate gat
 7. Reconcile documentation after publication as described below.
 
 The workflow uses only `GITHUB_TOKEN` with `contents: write`, pins its actions by commit SHA and attaches no artifact. No SBOM or artifact attestation exists or is planned by this guidance.
-
-## Keeping Staging Level With Main
-
-The release pull request from `staging` into `main` is merged with the **merge commit** method (the repository allows it besides squash). Task pull requests into `staging` stay squash, one clean commit each. Because the release merge keeps the `staging` commits, `main` and `staging` share history and GitHub does not report them as diverged. The merge commit itself exists only on `main`, so after the tag:
-
-1. `git fetch origin main staging`.
-2. `git merge-base --is-ancestor origin/staging origin/main` succeeds (otherwise stop: `staging` holds work that is not in `main`).
-3. `git push origin origin/main:refs/heads/staging`, a plain fast-forward with no force. Staging redeploys from it.
-
-`staging` is never deleted. Earlier releases were squash-merged, so the first release pull request after SS-156 is the one that reconciles the old divergence; no force-push is needed.
 
 ## Post-Publication Documentation Reconciliation
 
