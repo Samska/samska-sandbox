@@ -19,4 +19,9 @@ WORKDIR /app
 COPY --from=build /build/app.jar app.jar
 USER 10001
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
+# Railway bills memory by the gigabyte-minute. With no container limit, -XX:MaxRAMPercentage=75 let the heap grow to
+# about 6 GB, so the fixed caps below keep one backend near 300 MB (SS-167). Change them here and redeploy; flags on
+# this command line win over JAVA_TOOL_OPTIONS.
+# SerialGC is enough for one small heap and has the smallest footprint; an out-of-memory error ends the process so
+# Railway restarts it instead of leaving it half alive.
+ENTRYPOINT ["java", "-XX:+UseSerialGC", "-Xms64m", "-Xmx256m", "-XX:MaxMetaspaceSize=160m", "-XX:ReservedCodeCacheSize=64m", "-Xss512k", "-XX:+ExitOnOutOfMemoryError", "-jar", "/app/app.jar"]
