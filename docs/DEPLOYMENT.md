@@ -83,7 +83,17 @@ The Railway project has a second environment, `staging`, at <https://staging.sam
 - **Branch.** The `web` and `backend` services of the `staging` environment deploy from the `staging` branch, so every push or merge into it publishes to staging. Production keeps deploying from `main`. The branch is never deleted and never changes between releases, so Railway needs no change when a release ends.
 - **Access.** `WEB_ACCESS=none`: the site is open and holds only synthetic data. Set `WEB_ACCESS=private` with `DEMO_ACCESS_USER` and `DEMO_ACCESS_HASH` on staging `web` to close it.
 - **Administrator.** The account was created from variables copied from production. The password is stored as a hash, so changing `SAMSKA_ADMIN_PASSWORD` later does not change it, and the application has no change-password screen: follow "Rotate Secrets" in the [Operations Runbook](OPERATIONS.md#rotate-secrets), or reset the staging database.
-- **Cost.** A second set of services consumes plan credits; remove the environment if staging is not needed.
+- **Cost.** A second set of services consumes plan credits; see [Keeping the Railway bill at the Hobby plan](#keeping-the-railway-bill-at-the-hobby-plan). Remove the environment if staging is not needed.
+
+### Keeping the Railway bill at the Hobby plan
+
+The Hobby plan costs $5 a month and includes $5 of usage; usage above that is billed. Memory is almost all of the usage (about $10 per GB per month), and the backend is the only large consumer, so the bill follows the JVM heap and the number of hours each backend runs (SS-167). In the first cycle both environments ran 24 hours with an average near 0.8 GB each, and the projection was about $9.76.
+
+- **Heap caps.** `backend/Dockerfile` starts the JVM with `-Xmx256m`, `-XX:MaxMetaspaceSize=160m`, `-XX:ReservedCodeCacheSize=64m`, `-Xss512k` and the serial collector, which keeps one backend near 300 MB. The earlier `-XX:MaxRAMPercentage=75` had no container limit to divide, so the heap could grow to several gigabytes. An out-of-memory error ends the process (`-XX:+ExitOnOutOfMemoryError`) and Railway restarts it. If the Railway memory graph shows the backend near its cap or restarts for that reason, raise `-Xmx` in the Dockerfile.
+- **Staging sleeps.** In Railway, open the `staging` environment, then each of `backend` and `web`, Settings, and turn on Serverless ("App Sleeping"). A service sleeps after 10 minutes without outbound traffic and wakes on the next request; the first request waits for the Spring Boot start-up (tens of seconds), and the scheduled smoke test already waits up to two minutes. Staging therefore needs `SAMSKA_OTLP_ENABLED` unset: the metrics export sends data every 30 seconds, which keeps a service awake. Grafana then shows no staging metrics, which is expected. Production never sleeps.
+- **Agent.** Railway's own AI Agent is billed as usage; leave it off unless it is wanted.
+- **Ceiling.** Railway, Settings, Usage, Set limits, accepts a hard limit. When it is reached, services stop, so choose it above the expected bill (for example $8) as a guard against surprises, not as the target.
+- **Check.** After a full week, Railway, Usage, shows the estimate for the cycle. Expected: backend about $2.5 (production only, plus a few staging hours), Postgres about $1, web and the rest under $0.5, so the usage stays under $5 and the bill stays at the plan fee.
 
 ### Release flow with the `staging` branch
 
